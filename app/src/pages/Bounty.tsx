@@ -132,7 +132,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
   const [looking, setLooking] = useState<number | null>(null), [looked, setLooked] = useState(''), [peek, setPeek] = useState(false), [more, setMore] = useState(false);
   const refresh = () => readEntry(account).then(setEntry, () => {});
   const [pot, setPot] = useState<{ usd: number; reports: number } | null>(null);
-  useEffect(() => { let on = true, t = 0; const ask = (left: number) => readPot().then((p) => on && setPot(p), () => { if (on && left) t = window.setTimeout(() => ask(left - 1), 4000); }); ask(3); return () => { on = false; clearTimeout(t); }; }, [entry?.reported, entry?.claimed]);
+  useEffect(() => { let on = true, t = 0; const ask = (left: number) => readPot().then((p) => on && setPot(p), () => { if (on && left) t = window.setTimeout(() => ask(left - 1), left > 2 ? 800 : 4000); }); ask(3); return () => { on = false; clearTimeout(t); }; }, [entry?.reported, entry?.claimed]);
   useEffect(() => { let on = true; readEntry(account).then((e) => on && setEntry(e), () => {}); return () => { on = false; }; }, [account]);
   useEffect(() => { if (entry?.reported) readWinners().then(setWin, () => {}); }, [entry?.reported]);
 

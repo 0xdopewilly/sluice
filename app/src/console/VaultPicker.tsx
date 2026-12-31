@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type Address, formatEther } from 'viem';
 import { ADDR, pub, vaultAbi } from '../chain';
-import { balanceOf, vaultOfCard, vaultsMadeBy } from '../actions';
+import { balanceOf, vaultsMadeBy, vaultsOfCard } from '../actions';
 import { keystore, loadWarmBlob } from '../keystore';
 import { island } from './tx';
 import { readWalletKey, type WalletKey } from '../walletKey';
@@ -56,13 +56,14 @@ export function VaultPicker({ account, vault, setVault, connect, log, onAway }: 
       try { seed = String(JSON.parse(await file.text()).sluiceColdSeed ?? '').trim().replace(/^0x/, ''); } catch { /* said below */ }
       if (!seed) return miss('That file is not a Recovery Card.');
       const { slhRootPk } = await keystore.verifyCold(seed), own = mine?.find((v) => v.root === slhRootPk.toLowerCase());
-      // Not one of this wallet's? The card still opens it, whoever made it.
-      const at = own?.at ?? await vaultOfCard(slhRootPk);
+      // Not one of this wallet's? The card still opens it, whoever made it. If somebody copied its public key, the oldest is the real one.
+      const all = own ? [] : await vaultsOfCard(slhRootPk), at = own?.at ?? all[0];
       if (!at) return miss('No Sluice vault was made with that card. Choose another card.');
       const here = own?.here ?? !!loadWarmBlob(await pub.readContract({ address: at, abi: vaultAbi, functionName: 'mldsaPkHash' }) as string), name = own ? `Vault ${own.n}` : 'Your vault';
       setVault(at); log(`Your card belongs to vault ${at}.`); island.mined(`${name} is open`, undefined, short(at));
-      if (here) setNote({ text: `That card belongs to ${own ? `vault ${own.n}` : 'vault'} ${short(at)}, and it is on screen now. Type its password to use it.` });
-      else onAway(seed);
+      if (all.length > 1) setNote({ bad: true, text: `${all.length} vaults use the public key of this card, and somebody else may have made the newer ones to trick you. This is the oldest, ${at}. Check that address before you add money.` });
+      else if (here) setNote({ text: `That card belongs to ${own ? `vault ${own.n}` : 'vault'} ${short(at)}, and it is on screen now. Type its password to use it.` });
+      if (!here) onAway(seed);
     } catch { miss('X Layer did not answer. Try again in a moment.'); } finally { setBusy(false); }
   }
 
@@ -82,7 +83,7 @@ export function VaultPicker({ account, vault, setVault, connect, log, onAway }: 
         </label>
       </div>
       {(key === 'on' || key === 'off') && <p className="vp-key">{key === 'off' ? 'Your wallet is quantum ready. Its old key is switched off.' : 'Your wallet still uses its old key. That key cannot open your savings here.'} <a href="#/proof">What is this?</a></p>}
-      {mine && vault && !now && <p className="vp-note" role="status">Another wallet made this vault. Whoever has its Recovery Card can empty it, so add money only if that card is yours.</p>}
+      {mine && vault && !now && <p className="vp-note" role="status">Another wallet made this vault. Anyone with a copy of its Recovery Card can empty it, so add money only if you made that card yourself.</p>}
       {note && <p className={note.bad ? 'cv-error' : 'vp-note'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>}
     </div>
   );

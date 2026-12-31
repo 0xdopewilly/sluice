@@ -39,7 +39,7 @@
 .df-freeze .no dd { color: var(--danger); }
 .df > h3 { margin-bottom: var(--s-4); }
 @media (max-width: 900px) { .df-grid, .df-wide, .df-arena, .df-canary { grid-template-columns: minmax(0, 1fr); } .df-moves { min-width: 0; } .df-tool, .df-arena { padding: var(--s-5); } }
-@media (min-width: 900px) { .df-arena .df-key { letter-spacing: -.03em; } }   /* a whole key on one line */
+@media (min-width: 900px) { .df-arena > div:first-child { container-type: inline-size; } .df-arena .df-key { letter-spacing: -.03em; font-size: min(1em, 2.6cqw); } }   /* a whole key on one line */
 
 /* the robbery, in two turns. A number turns into a tick when its turn is done. */
 .df-arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }

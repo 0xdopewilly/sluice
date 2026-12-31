@@ -178,6 +178,13 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
       </section>
       <AttackBoard list={list} said={said} busy={!!busy} onTry={attempt} />
       {!onChain && says}
+      {(did.free || did.real) && (!own || bounty) && <div className="df-next">
+        <p>You just attacked a vault and its savings did not move.{own ? '' : ' Want one like it?'}</p>
+        <div>
+          {!own && <button className="primary" onClick={toCreate}>Make my own vault</button>}
+          {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
+        </div>
+      </div>}
       <section className="df-turnbox df-real">
         <h4><Turn n={2} done={did.real} /> Now for real</h4>
         <p>{wallet
@@ -190,13 +197,6 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
         </div>
       </section>
       {onChain && says}
-      {(did.free || did.real) && (!own || bounty) && <div className="df-next">
-        <p>You just attacked a vault and its savings did not move.{own ? '' : ' Want one like it?'}</p>
-        <div>
-          {!own && <button className="primary" onClick={toCreate}>Make my own vault</button>}
-          {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
-        </div>
-      </div>}
     </div>
   );
 }

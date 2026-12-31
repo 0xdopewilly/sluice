@@ -1,13 +1,16 @@
 /* The attack tiles on the Rob page. Black tiles on the green plate. */
-.ab { grid-column: 1 / -1; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding: 0; }
+.ab { grid-column: 1 / -1; display: grid; gap: var(--s-5); }
+.ab h4 { margin: 0 0 var(--s-3); color: var(--plate-ink); font-size: var(--t-body); font-weight: 700; }
+.ab ul { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding: 0; }
+.ab ul[data-n='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ab li { display: grid; }
 .df-arena .ab button { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: var(--s-2); justify-items: start; width: 100%; height: 100%; min-height: 10.5rem; padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--r-md, 1rem); background: #0b0c0c; color: #f4f4f6; text-align: left; white-space: normal; text-transform: none; letter-spacing: 0; opacity: 1; cursor: pointer; transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
 .df-arena .ab button:disabled { cursor: default; }
 @media (hover: hover) { .df-arena .ab button:not(:disabled):hover { background: #1b1d1d; } }
 .df-arena .ab button:not(:disabled):active { transform: scale(.985); }
 .ab-name { font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); line-height: 1.15; }
-.ab-name > span { position: relative; display: inline-block; }
-.ab-name svg { position: absolute; left: 0; top: 50%; width: 100%; height: 27px; margin-top: -13px; overflow: visible; pointer-events: none; }
+.ab-name > span { position: relative; display: inline-block; isolation: isolate; }
+.ab-name svg { position: absolute; z-index: -1; left: 0; top: 50%; width: 100%; height: 27px; margin-top: -13px; overflow: visible; pointer-events: none; }
 .ab-name path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: ab-hand 540ms ease-in-out backwards; }
 /* A hand is slow in the turns, so the line is too. */
 @keyframes ab-hand { 0% { stroke-dashoffset: 1; } 20% { stroke-dashoffset: .93; } 45% { stroke-dashoffset: .7; } 62% { stroke-dashoffset: .47; } 82% { stroke-dashoffset: .18; } 100% { stroke-dashoffset: 0; } }
@@ -22,6 +25,6 @@
 .ab-stamp b { font-family: var(--f-display); font-size: var(--t-lg); line-height: 1; text-transform: uppercase; }
 .ab-stamp i { font-family: var(--f-mono, monospace); font-style: normal; font-size: max(.8125rem, 13px); }
 @keyframes ab-land { from { opacity: 0; transform: rotate(var(--tilt)) scale(1.9); } }
-@media (max-width: 1080px) { .ab { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .ab { grid-template-columns: minmax(0, 1fr); } .df-arena .ab button { min-height: 0; } }
+@media (max-width: 1080px) { .ab ul, .ab ul[data-n='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ab ul, .ab ul[data-n='4'] { grid-template-columns: minmax(0, 1fr); } .df-arena .ab button { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { .ab-name path, .ab-stamp, .is-run .ab-say { animation: none; } }

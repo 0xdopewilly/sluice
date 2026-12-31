@@ -1,4 +1,4 @@
-// Tries to rob the live public vault nine ways. Free: every try is an eth_call, so nothing is sent and no wallet is needed.
+// Tries to rob the live public vault ten ways. Free: every try is an eth_call, so nothing is sent and no wallet is needed.
 // Run it with: node scripts/attacks-check.mjs
 import { createPublicClient, decodeFunctionData, encodeFunctionData, http, parseAbi, parseEther } from 'viem'
 import { generatePrivateKey, privateKeyToAccount, serializeSignature, sign } from 'viem/accounts'
@@ -32,6 +32,7 @@ const ATTACKS = [
   ['Send an old trade again', 'Expired', async () => ['executeSession', buy]],
   ['Sign an old trade again with a new date', 'OrderNonceUsed', trade({ ...buy[0], deadline: soon })],
   ['Raise the bot\'s own limit', 'PqVerifyFailed', async () => ['registerSession', [session[0], session[1], { ...session[2], dailyCap: parseEther('1000'), perTxCap: parseEther('1000'), expiry: now + 86400n }, soon]]],
+  ['Use the warm key on the savings', 'BadPqKey', async () => ['coldSweep', [session[0], session[1], THIEF, WOKB, cold, true, soon]]],
   ['Empty the savings with a real old signature', 'PqVerifyFailed', async () => ['coldSweep', [sweep[0], sweep[1], THIEF, WOKB, cold, true, soon]]],
   ['Send the old savings order again', 'SigExpired', async () => ['coldSweep', sweep]],
 ]

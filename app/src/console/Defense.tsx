@@ -3,7 +3,7 @@ import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak25
 import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, canaryAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
 import { signWarm, WrongKey, send, balanceOf, tokenMeta, GAS } from '../actions';
-import { sayErr, type ConsoleProps } from '../site';
+import { atRob, sayErr, type ConsoleProps } from '../site';
 import { PasswordField } from '../fx/PasswordField';
 import { Arena } from './Arena';
 import { Freeze } from './Freeze';
@@ -155,6 +155,8 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
     } catch (e: any) { log('Replacing the warm key failed: ' + sayErr(e)); island.failed('Warm key not replaced', sayErr(e)); } finally { setBusy(''); setSigning(false); }
   }
 
+  const [robFirst] = useState(atRob);   // somebody who came by the #/rob link sees that first
+  const arena = <Arena wallet={wallet} account={account} vault={vault} log={log} connect={connect} toCreate={toCreate} />;
   const card = (
     <div className="df-card">
       <label className="filebtn cv-file" data-guide={coldSeed ? undefined : 'card'}>{coldSeed ? 'Card loaded. Choose another' : 'Load your card file'}
@@ -167,13 +169,14 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
 
   return (
     <section className="df">
+      {robFirst && arena}
       <div className="cv-head">
         <h2>Defend the vault</h2>
         <p>{canaryOk === null ? 'Reading the quantum canary on chain 196.'
           : canaryOk ? 'The quantum canary is intact, so everyday keys still work.'
           : 'The quantum canary has tripped. Everyday keys are frozen. The post-quantum keys below still work.'}</p>
       </div>
-      {!vault && <NoVault text="The three tools here run your own vault, and you do not have one yet. Further down you can rob ours for free, with no wallet." toCreate={toCreate} setVault={setVault} />}
+      {!vault && <NoVault text={`The three tools here run your own vault, and you do not have one yet. ${robFirst ? 'Above' : 'Further down'} you can rob ours for free, with no wallet.`} toCreate={toCreate} setVault={setVault} />}
 
       <div className="df-grid">
         <div className="df-tool">
@@ -206,7 +209,7 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
           <div>
             <h3>Replace the warm key</h3>
             <p>Use this if the warm key was stolen, or if you forgot its password. Your Recovery Card names a new one. The old key and every session it started stop at once, and a killed vault opens again. The savings do not move.</p>
-            {fresh && !replaced && <p className="df-done" role="status">Your card opened vault <span className="mono">{vault?.slice(0, 6)}…{vault?.slice(-4)}</span>. This browser has no everyday key for it, so pick a password and hold the button. Then you can trade from here. The old key stops, and so does every session it started.</p>}
+            {fresh && !replaced && <p className="df-done" role="status">Your card opened vault <span className="mono">{vault?.slice(0, 6)}…{vault?.slice(-4)}</span>. This browser has no everyday key for it, so pick a password and hold the button. Then you can trade from here. The old key stops, and so does every session it started. The card itself never changes, so if anyone else has a copy of it, they can still empty this vault.</p>}
             {replaced && <p className="df-done" role="status">{replaced}</p>}
           </div>
           <div className="df-swap">
@@ -221,7 +224,7 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
       </div>
       <label className="chk df-unwrap"><input type="checkbox" checked={unwrap} onChange={(e) => setUnwrap(e.target.checked)} /> Pay WOKB out as OKB</label>
 
-      <Arena wallet={wallet} account={account} vault={vault} log={log} connect={connect} toCreate={toCreate} />
+      {!robFirst && arena}
 
       <Freeze />
 

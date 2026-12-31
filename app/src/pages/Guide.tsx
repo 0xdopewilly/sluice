@@ -17,7 +17,7 @@ const B = ({ children, main }: { children: string; main?: boolean }) => <b class
 
 const ROB: Step[] = [
   { title: 'Open the vault', body: <p>It is a real vault with real OKB in it. We printed its bot key on the page, so you hold exactly what a thief would hold.</p> },
-  { title: 'Try to rob it for free', body: <p>Press <B main>Try all 9 ways to rob it</B>. Six use the leaked key. Three use real post-quantum signatures copied from X Layer. You need no wallet. The real contract answers, and nothing is sent.</p>, see: '9 tries, 9 refusals.' },
+  { title: 'Try to rob it for free', body: <p>Press <B main>Try all 10 ways to rob it</B>. Six use the leaked key. Four use real post-quantum signatures copied from X Layer. You need no wallet. The real contract answers, and nothing is sent.</p>, see: '10 tries, 10 refusals.' },
   { title: 'Connect a wallet', body: <p>You need a few cents of OKB on X Layer to pay for gas. If your wallet asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.</p> },
   { title: 'Raid it for real', body: <p>Press <B>Raid it on chain</B>. Your wallet may warn you that it will fail. It is right. The vault refuses, and the refusal is written on chain for anyone to see.</p>, see: 'Refused on chain with OverPerTxCap. The cold chamber did not move.' },
   { title: 'Now trade fairly', body: <p>Press <B>Trade inside the limits</B> and confirm twice, once to buy and once to sell. It spends the vault's money, not yours. You pay the gas, which is less than a cent.</p>, see: 'Allowed, because it stayed inside the limits. The cold chamber grew.' },
@@ -39,7 +39,7 @@ const STUCK: [string, ReactNode][] = [
   ['The real buttons are grey', 'Connect a wallet first. On a phone, open this site in the browser inside your wallet app.'],
   ['The public vault is used up for today', 'It lets visitors trade a small amount each day. It fills again at midnight UTC, and the free tries always work.'],
   ['I closed the page', 'Your vault is still there. Open this site again in the same browser. Then register a new session, because the bot key is forgotten when you close the tab.'],
-  ['I am on a new phone or computer', 'Connect the wallet that made the vault, go to Trade and press Open with my card. Your card finds its vault and makes a new key for that device. The old key stops, and your savings do not move.'],
+  ['I am on a new phone or computer', 'Connect a wallet, go to Trade and press Open with my card. Your card finds its vault and makes a new key for that device. The old key stops, and your savings do not move.'],
   ['I have two vaults', 'Pick one from the list at the top of Trade or Defend. Each vault has its own key, so using the same password for both does not mix them up. Not sure which card is which? Press Open with my card, and it opens the vault that card belongs to.'],
   ['Can I log in with my card every day?', 'Please do not. The card opens your savings, so keep it offline. Your password is for every day, and it can never open the savings.'],
   ['I lost my Recovery Card', 'Then nobody can open those savings, and that includes us. Withdraw the hot side with your password and make a new vault.'],

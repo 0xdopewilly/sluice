@@ -132,20 +132,35 @@ export async function vaultsMadeBy(who: Address): Promise<Address[]> {
   const lists = await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'vaultsOf', args: [who] })));
   return lists.flat() as Address[];   // oldest first
 }
-/** The vault a Recovery Card opens, whichever wallet made it. Each vault keeps the card's public key, so ask them, newest first. */
-export async function vaultOfCard(slhRootPk: string): Promise<Address | null> {
-  const want = slhRootPk.toLowerCase();
-  for (const address of [...MAKERS].reverse()) {
-    let left = Number(await pub.readContract({ address, abi: factoryAbi, functionName: 'vaultCount' }));
-    while (left > 0) {
-      const from = Math.max(0, left - 20), part = await Promise.all(Array.from({ length: left - from }, (_, i) => pub.readContract({ address, abi: factoryAbi, functionName: 'allVaults', args: [BigInt(from + i)] })));
+/** The vaults a Recovery Card opens, whichever wallet made them, the oldest first. Each vault shows the card's public key, and
+    anybody can make another vault that repeats it. A copy is made after the real one can be seen, so never open the newest. */
+export async function vaultsOfCard(slhRootPk: string): Promise<Address[]> {
+  const want = slhRootPk.toLowerCase(), found: Address[][] = [];
+  for (const address of MAKERS) {
+    const count = Number(await pub.readContract({ address, abi: factoryAbi, functionName: 'vaultCount' })), hits: Address[] = [];
+    for (let from = 0; from < count; from += 20) {
+      const part = await Promise.all(Array.from({ length: Math.min(20, count - from) }, (_, i) => pub.readContract({ address, abi: factoryAbi, functionName: 'allVaults', args: [BigInt(from + i)] })));
       const roots = await Promise.all(part.map((v) => pub.readContract({ address: v, abi: vaultAbi, functionName: 'slhRootPk' })));
-      const hit = roots.findIndex((r) => r.toLowerCase() === want); if (hit >= 0) return part[hit];
-      left = from;
+      hits.push(...part.filter((_, i) => roots[i].toLowerCase() === want));
     }
+    if (hits.length) found.push(hits);
   }
-  return null;
+  // A factory lists its vaults in the order they were made. Both factories are open to anyone, so between them ask the chain.
+  if (found.length > 1 && await isOlder(found[1][0], found[0][0])) found.reverse();
+  return found.flat();
 }
+/** Was vault a on X Layer before vault b? Looks for a block where only one of them was there. */
+async function isOlder(a: Address, b: Address): Promise<boolean> {
+  let low = 79_897_934n, high = await pub.getBlockNumber();   // the first factory is from this block
+  while (low <= high) {
+    const blockNumber = (low + high) / 2n, [x, y] = await Promise.all([a, b].map(async (address) => !!(await pub.getCode({ address, blockNumber }))));
+    if (x !== y) return x;
+    if (x) high = blockNumber - 1n; else low = blockNumber + 1n;
+  }
+  throw new Error('Both vaults were made in the same block.');
+}
+/** Did some other wallet make this vault? */
+export const madeByAnother = async (who: Address, vault: Address) => !(await vaultsMadeBy(who)).some((v) => v.toLowerCase() === vault.toLowerCase());
 export async function isOurVault(vault: Address): Promise<boolean> {
   return (await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'isVault', args: [vault] })))).some(Boolean);
 }

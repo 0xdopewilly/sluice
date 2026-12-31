@@ -16,25 +16,34 @@ function Scribble() {
   return <svg ref={at} aria-hidden="true">{d && <path d={d} pathLength={1} />}</svg>;
 }
 
+const GROUPS = [['bot', 'With the leaked bot key'], ['pq', 'With real post-quantum signatures, copied from X Layer']] as const;
+
 export function AttackBoard({ list, said, busy, onTry }: { list: Attack[]; said: Record<string, Said>; busy: boolean; onTry: (a: Attack) => void }) {
   return (
-    <ul className="ab">
-      {list.map((a, i) => {
-        const s = said[a.id]?.state, by = said[a.id]?.by;
-        return (
-          <li key={a.id} className={s ? `is-${s}` : ''}>
-            <button type="button" onClick={() => onTry(a)} disabled={busy} title={said[a.id]?.text || undefined}>
-              <span className="ab-name"><span>{a.name}{s === 'no' && <Scribble />}</span></span>
-              <span className="ab-how">{a.how}</span>
-              <span className="ab-end">
-                {s === 'no' ? <span className="ab-stamp" style={{ '--tilt': `${[-4, 3, -2.5, 2, -3.5, 4][i % 6]}deg` } as React.CSSProperties}><b>Refused</b><i>{by}</i></span>
-                  : <span className="ab-say">{s === 'run' ? 'Asking the vault' : s === 'through' ? 'It went through' : s === 'lost' ? 'No answer. Press again' : 'Try it'}</span>}
-                {a.pq && <small>{a.pq}</small>}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="ab">
+      {GROUPS.map(([by, title]) => { const part = list.filter((a) => a.by === by); return part.length > 0 && (
+        <section key={by}>
+          <h4>{title}</h4>
+          <ul data-n={part.length}>{part.map((a, i) => <Tile key={a.id} a={a} said={said[a.id]} i={i + (by === 'pq' ? 1 : 0)} busy={busy} onTry={onTry} />)}</ul>
+        </section>
+      ); })}
+    </div>
+  );
+}
+
+function Tile({ a, said, i, busy, onTry }: { a: Attack; said?: Said; i: number; busy: boolean; onTry: (a: Attack) => void }) {
+  const s = said?.state;
+  return (
+    <li className={s ? `is-${s}` : ''}>
+      <button type="button" onClick={() => onTry(a)} disabled={busy} title={said?.text || undefined}>
+        <span className="ab-name"><span>{s === 'no' && <Scribble />}{a.name}</span></span>
+        <span className="ab-how">{a.how}</span>
+        <span className="ab-end">
+          {s === 'no' ? <span className="ab-stamp" style={{ '--tilt': `${[-4, 3, -2.5, 2, -3.5, 4][i % 6]}deg` } as React.CSSProperties}><b>Refused</b><i>{said?.by}</i></span>
+            : <span className="ab-say">{s === 'run' ? 'Asking the vault' : s === 'through' ? 'It went through' : s === 'lost' ? 'No answer. Press again' : 'Try it'}</span>}
+          {a.pq && <small>{a.pq}</small>}
+        </span>
+      </button>
+    </li>
   );
 }

@@ -6,7 +6,7 @@ import { HomePage } from './pages/Home';
 import { NotFoundPage } from './pages/NotFound';
 import { island, reasonOf } from './console/tx';
 import { loadPage, pages } from './pages/load';
-import { atRob, go, useRoute, type ConsoleTab, type Log } from './site';
+import { ARENA, atRob, go, useRoute, type ConsoleTab, type Log } from './site';
 import { VT } from './fx/route';
 import { txIsland } from './fx/txStore';
 
@@ -32,7 +32,7 @@ export default function App() {
   const [provider, setProvider] = useState<unknown>(null);
   const [tab, setTab] = useState<ConsoleTab>(() => (atRob() ? 'defense' : localStorage.getItem('sluice.vault') ? 'session' : 'create'));   // somebody with a vault comes back to use it
   const [vault, setVault] = useState<Address | null>(() => (localStorage.getItem('sluice.vault') as Address) || null);
-  const shown = useRef(vault); shown.current = vault;
+  const shown = useRef(vault), who = useRef(account); shown.current = vault; who.current = account;
   // The key that is open belongs to one vault, so remember which. For any other vault it counts as locked.
   const [openFor, setOpenFor] = useState<Address | null>(null);
   const warmUnlocked = !!vault && openFor?.toLowerCase() === vault.toLowerCase();
@@ -66,6 +66,8 @@ export default function App() {
     import('./chain').then((c) => {
       if (!on) return;
       stop = c.followWallet(provider, (next) => {
+        if (next?.toLowerCase() === who.current?.toLowerCase()) return;   // some wallets say it again without a change
+        setOpenFor(null); import('./keystore').then((k) => k.keystore.lock()).catch(() => {});   // another person may be at the screen
         if (!next) { setAccount(null); setWallet(null); setProvider(null); log('The wallet disconnected.'); return; }
         setAccount(next); setWallet(c.walletFor(provider, next)); log(`Wallet changed: ${next}`);
       });
@@ -91,6 +93,7 @@ export default function App() {
   const [load, setLoad] = useState<'wait' | 'done' | 'failed'>('wait');
   useEffect(() => { let on = true; loadPage(route).then(() => on && setLoad('done'), () => on && setLoad('failed')); return () => { on = false; }; }, [route]);
   useEffect(() => { const on = () => { if (atRob()) setTab('defense'); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  const robbing = useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, atRob);
   const hack = () => { setTab('defense'); go('/rob'); };
 
   return (
@@ -102,7 +105,9 @@ export default function App() {
 
       <div className={VT.page}>
         {route === '/' && <HomePage onLaunch={launch} onHack={hack} />}
-        {route === '/app' && <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />}
+        {route === '/app' && (robbing && tab === 'defense'
+          ? <PageHead title={ARENA ? 'Rob our vault.' : 'Rob your vault.'} sub="We printed its bot key on this page. Trying is free, and you need no wallet." />
+          : <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />)}
         {route === '/guide' && <PageHead title="How to use it." sub="Start with the robbery. It is free, and it shows you what the vault does." />}
         {route === '/partners' && <PageHead title="Keep half the fee." sub="For trading apps and bots. Your users trade from a vault you hold no keys to, and you earn on every sale they make." />}
         {route === '/proof' && <PageHead title="Check it yourself." sub="No wallet and no trust needed. This page asks X Layer, not us." />}

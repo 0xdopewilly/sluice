@@ -3,7 +3,7 @@ import { Scan } from '../fx/Scan';
 import { type Address, formatEther, formatUnits, parseEther, isAddress, getAddress } from 'viem';
 import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
-import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, GAS, type Order, type Pool } from '../actions';
+import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, madeByAnother, GAS, type Order, type Pool } from '../actions';
 import { sayErr, type ConsoleProps } from '../site';
 import { NumberFlow } from '../ui';
 import { LimitSlider } from '../fx/LimitSlider';
@@ -38,7 +38,7 @@ const coinsOf = (vault: Address | null): Address[] => {
   return Array.isArray(had) && had.length && had.length <= MAX_MARKETS && had.every((t) => isAddress(t, { strict: false })) ? had.map((t) => getAddress(t)) : [KNOWN_TOKENS[0].address];
 };
 
-export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
+export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const session = useMemo(() => getSessionKey(), []);
   const [fundOkb, setFundOkb] = useState(LOW.fund);
   const [dailyOkb, setDailyOkb] = useState(LOW.daily);
@@ -61,6 +61,13 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   const [busy, setBusy] = useState('');
   const [beat, setBeat] = useState(0);
   const info = useSession(vault, session.address, beat);
+  // A vault of another wallet can be a trap: whoever kept its card can empty it. Ask before any money goes in.
+  const [foreign, setForeign] = useState(false), [mineAnyway, setMineAnyway] = useState(false);
+  useEffect(() => {
+    let on = true; setForeign(false); setMineAnyway(false);
+    if (account && vault) madeByAnother(account, vault).then((x) => on && setForeign(x), () => {});
+    return () => { on = false; };
+  }, [account, vault]);
   // The vault's own session policy says how big it may trade, and pays the Fusebox fee.
   const [policy, setPolicy] = useState<{ at: Address; most: bigint }>({ at: ADDR.policy, most: parseEther('2') });
   useEffect(() => {
@@ -145,6 +152,9 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   }
   async function fund() {
     if (!wallet || !vault) return need();
+    const other = mineAnyway || !account ? false : foreign || await madeByAnother(account, vault).catch(() => null);
+    if (other === null) return island.failed('X Layer did not answer', 'We could not check who made this vault, so nothing was sent. Try again in a moment.');
+    if (other) { setForeign(true); return island.failed('Another wallet made this vault', 'If you made its card yourself, tick the box above the button.'); }
     setBusy('fund'); island.pending('Funding the hot side', `${fundOkb} OKB into the vault`);
     try { const h = await send(wallet, vault, vaultAbi, 'depositHotNative', [], parseEther(fundOkb || '0')); log(`Hot side funded with ${fundOkb} OKB`, explorerTx(h)); island.mined('Hot side funded', h); setBeat((b) => b + 1); refreshCold(); }
     catch (e: any) { log('Funding failed: ' + e.message); island.failed('Funding failed', reasonOf(e)); } finally { setBusy(''); }
@@ -264,7 +274,11 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
           <h3><i className="sw-n">2</i> Fund the hot side</h3>
           <LimitSlider label="Add" value={fundOkb} onChange={setFundOkb} min={big ? 0.5 : 0.001} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           {hot && overflow > 0n && <p className="cv-error" role="alert">This vault keeps {okb(hot.cap)} OKB hot at most. {okb(overflow)} OKB of this would go straight into your savings, and only your Recovery Card opens them.</p>}
-          <button data-guide={vault && !holding ? 'fund' : undefined} onClick={fund} disabled={!vault || !adding || busy === 'fund'}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
+          {foreign && <div className="sw-foreign">
+            <p role="alert">Another wallet made this vault. Anyone with a copy of its Recovery Card can empty it, even after you change the password.</p>
+            <label className="chk"><input type="checkbox" checked={mineAnyway} onChange={(e) => setMineAnyway(e.target.checked)} /> I made this Recovery Card myself. Nobody sent it to me.</label>
+          </div>}
+          <button data-guide={vault && !holding ? 'fund' : undefined} onClick={fund} disabled={!vault || !adding || busy === 'fund' || (foreign && !mineAnyway)}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
         </div>
 
         <div className="sw-trade">
