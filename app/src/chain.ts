@@ -1,6 +1,7 @@
 import {
   createPublicClient, createWalletClient, custom, http,
   keccak256, encodeAbiParameters, parseAbiParameters, type Address,
+  getAddress,
 } from 'viem';
 import { BUILDER_TAG } from './builder';
 
@@ -126,8 +127,15 @@ export async function connectWallet(provider?: any) {
       });
     }
   }
-  const wallet = createWalletClient({ account: accounts[0] as Address, chain: xlayer, transport: custom(eth), dataSuffix: BUILDER_TAG });
-  return { account: accounts[0] as Address, wallet };
+  return { account: accounts[0] as Address, wallet: walletFor(eth, accounts[0] as Address), provider: eth };
+}
+export const walletFor = (eth: any, account: Address) => createWalletClient({ account, chain: xlayer, transport: custom(eth), dataSuffix: BUILDER_TAG });
+
+/** Tells the app when the person picks another account in the wallet, or disconnects it there. */
+export function followWallet(eth: any, tell: (account: Address | null) => void): () => void {
+  const on = (list: string[]) => tell(list?.[0] ? getAddress(list[0]) : null);
+  eth?.on?.('accountsChanged', on);
+  return () => eth?.removeListener?.('accountsChanged', on);
 }
 
 // ---- action-hash helpers (must mirror QuantumSessionVault exactly) ----

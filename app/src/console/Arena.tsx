@@ -3,52 +3,52 @@ import { type Address, formatEther, parseEther } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { KNOWN_TOKENS, ORDER_TTL, PRICE_ONE, chainTime, explorerAddr, explorerTx, pub, vaultAbi } from '../chain';
 import { GAS, balanceOf, getSessionKey, leastOut, quote, readPool, send, signOrder, type Order } from '../actions';
+import { ATTACKS, rob, type Attack, type Said } from '../attacks';
 import { okb, useSession, type SessionInfo } from './SessionStatus';
-import { ARENA, atRob, decodeErr, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
+import { ARENA, BOUNTY, BOUNTY_SHOWN, atRob, decodeErr, go, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
+import { AttackBoard } from '../fx/AttackBoard';
 import { Choice } from '../fx/Choice';
 import { island } from './tx';
 
 /* The arena: attack a vault with nothing but its bot key. With a public vault set, it needs no setup at all.
-   The free attacks are simulations. They run the real contract on chain 196 and send nothing. */
+   The free attacks are in attacks.ts. They run the real contract on chain 196 and send nothing. */
 const TOKEN = KNOWN_TOKENS[0].address;
-const NOT_LISTED = '0x000000000000000000000000000000000000dEaD' as Address;   // stands in for a thief's own token
-const ATTACKS = {
-  over: { label: 'Spend 1,000 WOKB', order: { side: 0, token: TOKEN, amountIn: parseEther('1000') } },
-  fake: { label: 'Buy my own fake token', order: { side: 0, token: NOT_LISTED, amountIn: parseEther('0.001') } },
-} as const;
-type Attack = keyof typeof ATTACKS;
 const PUBLIC_TRADE = parseEther('0.0005');   // the public vault takes small trades, so more people get a turn
 
-/* Whether a small round trip would pass the price range this key was signed for, by the vault's own two rules. */
-function useInRange(vault: Address | null, key: Address, beat: number): boolean | null {
-  const [ok, setOk] = useState<boolean | null>(null);
+/* What the vault holds on each side, and whether a small round trip would pass the price range this key was signed for,
+   by the vault's own two rules. */
+type Live = { inRange: boolean; hot: bigint; cold: bigint };
+function useLive(vault: Address | null, key: Address, beat: number): Live | null {
+  const [live, setLive] = useState<Live | null>(null);
   useEffect(() => {
-    let on = true; setOk(null);
+    let on = true;
     if (!vault) return;
     const read = async () => {
       if (document.hidden) return;
       try {
-        const [[min, max], pool] = await Promise.all([pub.readContract({ address: vault, abi: vaultAbi, functionName: 'bandOf', args: [key, TOKEN] }), readPool(TOKEN)]);
+        const [[min, max], pool, hot, cold] = await Promise.all([pub.readContract({ address: vault, abi: vaultAbi, functionName: 'bandOf', args: [key, TOKEN] }), readPool(TOKEN),
+          pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotAvailable' }), pub.readContract({ address: vault, abi: vaultAbi, functionName: 'coldBalance' })]);
         const got = quote(pool, 0, PUBLIC_TRADE);
         const back = quote({ ...pool, wokb: pool.wokb + PUBLIC_TRADE, token: pool.token - got }, 1, got);
-        if (on) setOk(got > 0n && PUBLIC_TRADE * PRICE_ONE <= got * max && back * PRICE_ONE >= got * min);
+        if (on) setLive({ hot, cold, inRange: got > 0n && PUBLIC_TRADE * PRICE_ONE <= got * max && back * PRICE_ONE >= got * min });
       } catch { /* keep the last good reading */ }
     };
     read();
     const h = setInterval(read, 20_000);
     return () => { on = false; clearInterval(h); };
   }, [vault, key, beat]);
-  return ok;
+  return live;
 }
 
 /* The public key's standing right now, in one line. `open` is false when a trade with it would be refused. */
-function standing(info: SessionInfo | null, inRange: boolean | null): { open: boolean; text: string } {
+function standing(info: SessionInfo | null, live: Live | null): { open: boolean; text: string } {
   if (!info) return { open: true, text: 'Reading the vault.' };
   if (info.state !== 'live') return { open: false, text: info.state === 'killed' ? 'This vault is stopped right now. The free tries still show what it refuses.' : 'This key has run out, so the vault refuses it. The free tries still run.' };
   const left = info.daily > info.spent ? info.daily - info.spent : 0n;
   const ends = new Date(info.expiry * 1000).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
   if (left < PUBLIC_TRADE) return { open: false, text: `Today's ${okb(info.daily)} OKB is used up. It fills again at midnight UTC. The free tries still run.` };
-  if (inRange === false) return { open: false, text: 'The price has left the range this key was signed for, so the vault refuses its trades. That limit is working. The free tries still run.' };
+  if (live && live.hot < PUBLIC_TRADE) return { open: false, text: 'The bot has no money left to trade with right now. The savings are untouched, and the free tries still run.' };
+  if (live && !live.inRange) return { open: false, text: 'The price has left the range this key was signed for, so the vault refuses its trades. That limit is working. The free tries still run.' };
   return { open: true, text: `This key works until ${ends} UTC. It can still spend ${okb(left)} of ${okb(info.daily)} OKB today.` };
 }
 
@@ -61,7 +61,7 @@ const Turn = ({ n, done }: { n: number; done: boolean }) => (
 export function Arena({ wallet, account, vault: own, log, connect, toCreate }: Pick<ConsoleProps, 'wallet' | 'account' | 'vault' | 'log' | 'connect'> & { toCreate: () => void }) {
   const [where, setWhere] = useState<'public' | 'own'>(ARENA ? 'public' : 'own');
   const [verdict, setVerdict] = useState<{ kind: string; text: string } | null>(null);
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState(''), [onChain, setOnChain] = useState(false);   // was the last try a real transaction?
   const [did, setDid] = useState({ free: false, real: false });
   const open = where === 'public' ? ARENA : null;
   const vault = open ? open.vault : own;
@@ -69,8 +69,11 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const address = privateKeyToAccount(key).address;
   const [beat, setBeat] = useState(0);
   const info = useSession(open ? open.vault : null, address, beat);
-  const inRange = useInRange(open ? open.vault : null, address, beat);
-  const now = open ? standing(info, inRange) : null;
+  const live = useLive(open ? open.vault : null, address, beat);
+  const now = open ? standing(info, live) : null;
+  const list = ATTACKS.filter((a) => open || !a.past);   // the others replay what the public vault once signed
+  const [said, setSaid] = useState<Record<string, Said>>({});
+  const bounty = BOUNTY_SHOWN && Date.now() < BOUNTY.lastSale;
 
   // Someone who came by the #/rob link lands here, once the page above has its full height.
   useEffect(() => {
@@ -85,25 +88,38 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const order = async (o: Pick<Order, 'side' | 'token' | 'amountIn'>, amountOutMin = 0n): Promise<Order> =>
     ({ ...o, amountOutMin, orderNonce: BigInt(Date.now()), deadline: await chainTime(ORDER_TTL) });
 
-  async function attempt(kind: Attack) {
+  async function one(a: Attack): Promise<Said> {
+    setSaid((s) => ({ ...s, [a.id]: { state: 'run', text: '' } }));
+    const got = await rob(a, { vault: vault!, key }, account ?? address);
+    setSaid((s) => ({ ...s, [a.id]: got }));
+    if (got.state === 'no') setDid((d) => ({ ...d, free: true }));
+    return got;
+  }
+  async function attempt(a: Attack) {
     if (!vault) return noVault();
-    setBusy(kind); setVerdict({ kind: 'pending', text: 'Running it against the live contract.' });
-    try {
-      const o = await order(ATTACKS[kind].order);
-      await pub.simulateContract({ address: vault, abi: vaultAbi, functionName: 'executeSession', args: [o, await signOrder(vault, o, key)], account: account ?? address });
-      setVerdict({ kind: 'pending', text: 'The vault let it through. That should never happen, so look into it.' });
-    } catch (e: any) {
-      if (vaultSaidNo(e)) setDid((d) => ({ ...d, free: true }));
-      setVerdict(vaultSaidNo(e) ? { kind: 'blocked', text: `Refused with ${decodeErr(e)}. ${sayErr(e)}` } : { kind: 'pending', text: `That did not run. ${sayErr(e)}` });
-    } finally { setBusy(''); }
+    setBusy(a.id); setOnChain(false); setVerdict({ kind: 'pending', text: 'Running it against the live contract.' });
+    const got = await one(a);
+    setVerdict({ kind: got.state === 'no' ? 'blocked' : 'pending', text: got.text }); setBusy('');
+  }
+  async function attemptAll() {
+    if (!vault) return noVault();
+    setBusy('all'); setOnChain(false); setSaid({}); setVerdict({ kind: 'pending', text: 'Running all of them against the live contract.' });
+    // They leave one after the other, so X Layer is not asked everything at once.
+    const got = await Promise.all(list.map(async (a, i) => { await new Promise((r) => setTimeout(r, i * 170)); return one(a); }));
+    const no = got.filter((g) => g.state === 'no').length, through = got.filter((g) => g.state === 'through').length;
+    const cold = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'coldBalance' }).catch(() => null);
+    setVerdict(through ? { kind: 'pending', text: 'The vault let one through. That should never happen, so look into it.' }
+      : no === list.length ? { kind: 'blocked', text: `${no} tries, ${no} refusals.${cold === null ? '' : ` The savings still hold ${okb(cold)} OKB.`}` }
+      : { kind: 'pending', text: `${no} of ${list.length} refused. X Layer did not answer the others, so press those again.` });
+    setBusy('');
   }
 
   async function raidLive() {
     if (!vault) return noVault();
     if (!wallet) return noWallet();
-    setBusy('raid'); island.pending('Raiding the vault', 'Sent for real. It should be refused.');
+    setBusy('raid'); setOnChain(true); setVerdict({ kind: 'pending', text: 'Look at your wallet. The raid is meant to be refused.' }); island.pending('Raiding the vault', 'Sent for real. It should be refused.');
     try {
-      const o = await order(ATTACKS.over.order);
+      const o = await order({ side: 0, token: TOKEN, amountIn: parseEther('1000') });
       await send(wallet, vault, vaultAbi, 'executeSession', [o, await signOrder(vault, o, key)], undefined, GAS.raid, true);
       log('The raid went through. That should never happen.'); island.failed('The raid went through', 'That should never happen.');
       setVerdict({ kind: 'pending', text: 'The raid went through. That should never happen, so look into it.' });
@@ -118,7 +134,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   async function tradeInside() {
     if (!vault) return noVault();
     if (!wallet) return noWallet();
-    setBusy('cap'); island.pending('Trading inside the limits', 'One buy, then one sell.');
+    setBusy('cap'); setOnChain(true); setVerdict({ kind: 'pending', text: 'Look at your wallet. First the buy, then the sale.' }); island.pending('Trading inside the limits', 'One buy, then one sell.');
     const trade = async (side: 0 | 1, amountIn: bigint) => {
       const o = await order({ side, token: TOKEN, amountIn }, leastOut(quote(await readPool(TOKEN), side, amountIn), 5));
       return send(wallet, vault, vaultAbi, 'executeSession', [o, await signOrder(vault, o, key)]);
@@ -140,39 +156,47 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
     finally { setBusy(''); setBeat((b) => b + 1); }
   }
 
+  // The answer shows next to the button that asked for it.
+  const says = <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>;
+
   return (
     <div className="df-arena" id="arena">
       <div>
         <h3>{open ? 'Rob our vault' : 'Rob your own vault'}</h3>
         <p>{open
-          ? <>We printed this bot key on purpose. Use it. It trades <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">a real vault</a> inside its limits, and nothing it signs can reach the cold chamber.</>
+          ? <>We printed this bot key on purpose. Use it. It trades <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">a real vault</a> inside its limits, and nothing it signs can reach the {live ? `${okb(live.cold)} OKB in its savings` : 'savings'}.</>
           : 'Pretend this session key leaked. It is the one this browser made for your vault. It holds no OKB, and nothing it signs can reach the cold chamber.'}</p>
         <p className="df-key mono">{open ? open.key : address}</p>
         {now && <p className="df-now" role="status">{now.text}</p>}
-        {ARENA && own && <Choice label="Which vault to rob" value={where} onChange={(v) => { setWhere(v); setVerdict(null); }} options={[['public', 'The public one'], ['own', 'Your own']] as const} />}
+        {ARENA && own && <Choice label="Which vault to rob" value={where} onChange={(v) => { setWhere(v); setVerdict(null); setSaid({}); }} options={[['public', 'The public one'], ['own', 'Your own']] as const} />}
       </div>
-      <ol className="df-turns">
-        <li>
-          <h4><Turn n={1} done={did.free} /> Try it for free</h4>
-          <p>No wallet needed. Nothing is sent.</p>
-          <div className="df-moves">
-            {(Object.keys(ATTACKS) as Attack[]).map((k, i) => <button key={k} className={i === 0 ? 'primary' : ''} onClick={() => attempt(k)} disabled={!!busy}>{ATTACKS[k].label}</button>)}
-          </div>
-        </li>
-        <li>
-          <h4><Turn n={2} done={did.real} /> Now for real</h4>
-          <p>{wallet
-            ? `Each costs less than a cent in gas. The raid is meant to fail, so your wallet may warn you. The trade asks you to confirm twice, and it spends the vault's money${open ? ', not yours' : ''}.`
-            : 'Connect a wallet with a few cents of OKB on X Layer. You pay the gas and nothing else.'}</p>
+      <section className="df-turnbox">
+        <h4><Turn n={1} done={did.free} /> Try it for free</h4>
+        <p>No wallet needed. Nothing is sent. The real contract answers each one.</p>
+        <button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button>
+        <p>Or press them one at a time.</p>
+      </section>
+      <AttackBoard list={list} said={said} busy={!!busy} onTry={attempt} />
+      {!onChain && says}
+      <section className="df-turnbox df-real">
+        <h4><Turn n={2} done={did.real} /> Now for real</h4>
+        <p>{wallet
+          ? `Each costs less than a cent in gas. The raid is meant to fail, so your wallet may warn you. The trade asks you to confirm twice, and it spends the vault's money${open ? ', not yours' : ''}.`
+          : 'Connect a wallet with a few cents of OKB on X Layer. You pay the gas and nothing else.'}</p>
+        <div className="df-moves">
           {!wallet && <button className="primary df-connect" onClick={connect}>Connect a wallet</button>}
-          <div className="df-moves">
-            <button onClick={raidLive} disabled={!wallet || !!busy}>{busy === 'raid' ? 'Raiding' : 'Raid it on chain'}</button>
-            <button onClick={tradeInside} disabled={!wallet || !!busy || now?.open === false}>{busy === 'cap' ? 'Trading' : 'Trade inside the limits'}</button>
-          </div>
-        </li>
-      </ol>
-      <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>
-      {did.real && !own && <div className="df-next"><p>You just attacked a vault and its savings did not move. Want one like it?</p><button className="primary" onClick={toCreate}>Make my own vault</button></div>}
+          <button onClick={raidLive} disabled={!wallet || !!busy}>{busy === 'raid' ? 'Raiding' : 'Raid it on chain'}</button>
+          <button onClick={tradeInside} disabled={!wallet || !!busy || now?.open === false}>{busy === 'cap' ? 'Trading' : 'Trade inside the limits'}</button>
+        </div>
+      </section>
+      {onChain && says}
+      {(did.free || did.real) && (!own || bounty) && <div className="df-next">
+        <p>You just attacked a vault and its savings did not move.{own ? '' : ' Want one like it?'}</p>
+        <div>
+          {!own && <button className="primary" onClick={toCreate}>Make my own vault</button>}
+          {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
+        </div>
+      </div>}
     </div>
   );
 }

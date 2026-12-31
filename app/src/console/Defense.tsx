@@ -161,6 +161,7 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
         <input className="vh" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadCardFile(f); }} />
       </label>
       <label>Or type the cold seed<input type="password" autoComplete="off" spellCheck={false} value={coldSeed} onChange={(e) => setColdSeed(e.target.value)} /></label>
+      {coldSeed && !busy && <button type="button" className="df-forget" onClick={() => { setColdSeed(''); setFresh(false); log('The card was cleared from this page.'); }}>Clear the card from this page</button>}
     </div>
   );
 

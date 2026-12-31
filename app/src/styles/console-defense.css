@@ -42,17 +42,22 @@
 @media (min-width: 900px) { .df-arena .df-key { letter-spacing: -.03em; } }   /* a whole key on one line */
 
 /* the robbery, in two turns. A number turns into a tick when its turn is done. */
-.df-arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
-.df-turns { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); margin: 0; padding: 0; }
-.df-turns li { display: grid; gap: var(--s-3); align-content: start; }
-.df-turns h4 { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--plate-ink); font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); line-height: 1.2; }
-.df-turns .df-moves { min-width: 0; }
+.df-arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.df-turnbox { display: grid; gap: var(--s-3); align-content: start; }
+.df-turnbox h4 { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--plate-ink); font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); line-height: 1.2; }
+.df-turnbox .df-moves { min-width: 0; }
+.df-real { grid-column: 1 / -1; padding-top: var(--s-5); border-top: 1px solid rgba(11, 12, 12, .25); }
+.df-real p { max-width: 46rem; }
+.df-real .df-moves { display: flex; flex-wrap: wrap; }
 .df-turn { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #0b0c0c; color: #f4f4f6; font-style: normal; font-size: var(--t-lg); line-height: 1; transition: background-color var(--dur-2) var(--ease-out); }
 .df-turn.is-done { background: var(--accent); }
 .df-turn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: #0b0c0c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: df-tick 320ms 90ms var(--ease-out) backwards; }
 @keyframes df-tick { from { stroke-dashoffset: 1; } }
 .df-next { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-4); padding-top: var(--s-5); border-top: 1px solid rgba(11, 12, 12, .25); animation: screen-in var(--dur-3) var(--ease-out); }
 @media (max-width: 1180px) { .df-arena { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 620px) { .df-turns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) { .df-real .df-moves { display: grid; } }
 @media (prefers-reduced-motion: reduce) { .df-turn svg, .df-next { animation: none; } }
 .df-arena { scroll-margin-top: var(--nav-clear); }
+.df-next > div { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.df-arena .df-next button:not(.primary) { background: #0b0c0c; color: #f4f4f6; border-color: #0b0c0c; }
+.df-forget { justify-self: start; }

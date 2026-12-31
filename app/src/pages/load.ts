@@ -30,5 +30,5 @@ export function warmPages() {
   };
   addEventListener('pointerover', near, { passive: true });
   addEventListener('focusin', near);
-  if (!saving) setTimeout(() => quiet(() => { get('/app'); get('/guide'); quiet(() => { get('/docs'); quiet(() => get('/partners')); }); }), 2500);
+  if (!saving) setTimeout(() => quiet(() => { get('/app'); get('/guide'); quiet(() => { get('/docs'); quiet(() => { get('/bounty'); get('/proof'); quiet(() => get('/partners')); }); }); }), 2500);
 }

@@ -3,7 +3,7 @@ import { Scan } from '../fx/Scan';
 import { type Address, formatEther } from 'viem';
 import { explorerAddr, explorerTx } from '../chain';
 import { send } from '../actions';
-import { STEPS, bountyAbi, findSteps, readEntry, readWinners, sayBounty, saveTester, type Entry, type StepId, type Winners } from '../bounty';
+import { STEPS, bountyAbi, findSteps, readEntry, readPot, readWinners, sayBounty, saveTester, tooLate, type Entry, type StepId, type Winners } from '../bounty';
 import { seal } from '../seal';
 import { island } from '../console/tx';
 import { BOUNTY, sayErr } from '../site';
@@ -116,11 +116,13 @@ function Join({ onJoin }: { onJoin: () => void }) {
 }
 
 const RULES: [string, ReactNode][] = [
-  ['Who gets paid', `${BOUNTY.winners} people get $${BOUNTY.prize} each. Everyone else gets our thanks and no money, so join only if you are fine with that. If fewer than ${BOUNTY.winners} reports are useful, we pay fewer people.`],
+  ['Who gets paid', `${BOUNTY.winners} people get $${BOUNTY.prize} each, paid in USDT0 on X Layer. Everyone else gets our thanks and no money, so join only if you are fine with that. If fewer than ${BOUNTY.winners} reports are useful, we pay fewer people.`],
   ['What wins', 'A report that helps us fix something. A bad review can win. Praise does not help you.'],
   ['One entry for each person', 'We look at where each wallet got its first money and how the steps were done. Copied reports and spare wallets are out. You must be 18 or older.'],
   ['What it costs you', 'You need about 0.005 OKB on X Layer. Gas and fees take a few cents of it. The rest is yours, and you take it back on day 2. A trade can lose money, so do not put in more than that.'],
   ['We cannot send you OKB', 'If yours is on an exchange, withdraw it and choose X Layer as the network. We will never message you first, and we will never ask for a key, a password or a payment.'],
+  ['How long it takes', `Two days. Day 2 opens 20 hours after your first sale, so make that sale by ${BOUNTY.saleBy}.`],
+  ['What the report asks', <ul>{ASKS.map((a) => <li key={a.id}>{a.ask}</li>)}</ul>],
   ['After it ends', `We announce the winners on X on ${BOUNTY.results}. They claim here by ${BOUNTY.claimBy}. When we talk about our users, we say that testers were offered a prize.`],
 ];
 
@@ -129,10 +131,12 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
   const [entry, setEntry] = useState<Entry | null>(null), [win, setWin] = useState<Winners | null>(null);
   const [looking, setLooking] = useState<number | null>(null), [looked, setLooked] = useState(''), [peek, setPeek] = useState(false), [more, setMore] = useState(false);
   const refresh = () => readEntry(account).then(setEntry, () => {});
+  const [pot, setPot] = useState<{ usd: number; reports: number } | null>(null);
+  useEffect(() => { let on = true, t = 0; const ask = (left: number) => readPot().then((p) => on && setPot(p), () => { if (on && left) t = window.setTimeout(() => ask(left - 1), 4000); }); ask(3); return () => { on = false; clearTimeout(t); }; }, [entry?.reported, entry?.claimed]);
   useEffect(() => { let on = true; readEntry(account).then((e) => on && setEntry(e), () => {}); return () => { on = false; }; }, [account]);
   useEffect(() => { if (entry?.reported) readWinners().then(setWin, () => {}); }, [entry?.reported]);
 
-  const n = progress?.count ?? 0, closed = Date.now() > BOUNTY.reportsEnd, all = !!progress && !next;
+  const n = progress?.count ?? 0, closed = Date.now() > BOUNTY.reportsEnd, all = !!progress && !next, late = !all && tooLate(progress);
   const mine = account && win?.published ? win.winners[account.toLowerCase()] : undefined;
   async function look() {
     if (!progress?.vault) return;
@@ -159,12 +163,13 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
         <div className="bt-side">
           <dl className="bt-facts">
             <div><dt>Winners</dt><dd>{BOUNTY.winners}</dd></div>
-            <div><dt>Each gets</dt><dd>${BOUNTY.prize}</dd></div>
+            <div><dt>Each gets, in USDT0</dt><dd>${BOUNTY.prize}</dd></div>
           </dl>
-          <p>{entry?.funded ? <>The prize money is already locked in <Scan href={explorerAddr(BOUNTY.contract!)}>the contract</Scan>. </> : ''}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>
-          {!tester ? !closed && <Join onJoin={() => open('create')} /> : <p className="bt-who">You joined as <strong>@{tester.x}</strong></p>}
+          {BOUNTY.contract && <p className="bt-pot">The prize money is locked in <Scan href={explorerAddr(BOUNTY.contract)}>this contract</Scan>. {pot && <>It holds {pot.usd} USDT0. {pot.reports === 0 ? 'Nobody has sent a report yet.' : `${pot.reports} ${pot.reports === 1 ? 'report' : 'reports'} so far.`} </>}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>}
+          {late && !closed && <p className="bt-late" role="status">It is too late to start now. The test takes two days, and day 2 would open after the reports close.</p>}
+          {!tester ? !closed && !late && <Join onJoin={() => open('create')} /> : <p className="bt-who">You joined as <strong>@{tester.x}</strong></p>}
           {tester && !account && <button className="primary bt-connect" onClick={connect}>Connect your wallet</button>}
-          {!tester && <p>New to this? <a href="#/guide">Rob our vault first</a>. It is free and takes two minutes.</p>}
+          {!tester && <p>New to this? <a href="#/rob">Rob our vault first</a>. It is free and needs no wallet.</p>}
         </div>
 
         <div className="bt-card">
@@ -178,7 +183,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
               <li key={s.id} className={i === 0 && !waiting ? 'is-next' : ''}>
                 <i aria-hidden="true" />
                 <div><h3>{s.title}</h3>{i === 0 && <p>{s.how}</p>}</div>
-                {i === 0 && tester && account && !waiting && !closed ? <button className="primary" onClick={() => { setGuided(true); open(s.tab); }}>{n === 0 ? 'Start step 1' : `Go to step ${n + 1}`}</button> : <span>Day {s.day}</span>}
+                {i === 0 && tester && account && !waiting && !closed && !late ? <button className="primary" onClick={() => { setGuided(true); open(s.tab); }}>{n === 0 ? 'Start step 1' : `Go to step ${n + 1}`}</button> : <span>Day {s.day}</span>}
               </li>
             ))}
           </ol>}

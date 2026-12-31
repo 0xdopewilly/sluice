@@ -17,5 +17,5 @@ export async function readWalletKey(who: Address): Promise<WalletKey> {
     pub.getCode({ address: who }),
   ]);
   if (off) return 'off';
-  return code && code !== '0x' && !code.startsWith('0xef0100') ? 'contract' : 'on';   // 0xef0100 marks a wallet with smart features, not a contract
+  return code && code !== '0x' && !code.toLowerCase().startsWith('0xef0100') ? 'contract' : 'on';   // 0xef0100 marks a wallet with smart features, not a contract
 }

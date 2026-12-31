@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "verify": "node scripts/verify-xlayer-pqc.mjs",
+    "attack": "node scripts/attacks-check.mjs",
     "bot": "node scripts/bot.mjs"
   },
   "dependencies": {

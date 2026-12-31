@@ -58,6 +58,8 @@ export async function send(
   wallet: WalletClient, address: Address, abi: any, functionName: string, args: any[], value?: bigint, gas?: bigint, doomed = false,
 ): Promise<`0x${string}`> {
   if (!doomed) await tryFirst({ address, abi, functionName, args, value, gas, account: wallet.account! });
+  // Somebody can change the network in the wallet after connecting. Ask for X Layer again before anything is signed.
+  if ((await wallet.getChainId().catch(() => 196)) !== 196) await wallet.switchChain({ id: 196 });
   const hash = await wallet.writeContract({ address, abi, functionName, args, value, gas, account: wallet.account!, chain: wallet.chain });
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') {
@@ -129,6 +131,20 @@ const MAKERS = [ADDR.firstFactory, ADDR.factory] as Address[];
 export async function vaultsMadeBy(who: Address): Promise<Address[]> {
   const lists = await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'vaultsOf', args: [who] })));
   return lists.flat() as Address[];   // oldest first
+}
+/** The vault a Recovery Card opens, whichever wallet made it. Each vault keeps the card's public key, so ask them, newest first. */
+export async function vaultOfCard(slhRootPk: string): Promise<Address | null> {
+  const want = slhRootPk.toLowerCase();
+  for (const address of [...MAKERS].reverse()) {
+    let left = Number(await pub.readContract({ address, abi: factoryAbi, functionName: 'vaultCount' }));
+    while (left > 0) {
+      const from = Math.max(0, left - 20), part = await Promise.all(Array.from({ length: left - from }, (_, i) => pub.readContract({ address, abi: factoryAbi, functionName: 'allVaults', args: [BigInt(from + i)] })));
+      const roots = await Promise.all(part.map((v) => pub.readContract({ address: v, abi: vaultAbi, functionName: 'slhRootPk' })));
+      const hit = roots.findIndex((r) => r.toLowerCase() === want); if (hit >= 0) return part[hit];
+      left = from;
+    }
+  }
+  return null;
 }
 export async function isOurVault(vault: Address): Promise<boolean> {
   return (await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'isVault', args: [vault] })))).some(Boolean);

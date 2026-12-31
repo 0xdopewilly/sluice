@@ -12,7 +12,7 @@ export function Paid() {
         <SplitWords as="h2" preset="rise" text={`Try to break it. Win $${BOUNTY.prize}.`} className="sec-title" />
         <p>Make a vault, let a bot trade in it, then tell us what is wrong with it. The {BOUNTY.winners} most useful reports get {BOUNTY.prize} USDT0 each, paid on X Layer. We light up every button you need to press.</p>
         <RollBtn variant="primary" onClick={() => go('/bounty')}>See the bounty</RollBtn>
-        <p className="paid-by">Reports close on {BOUNTY.closes}.</p>
+        <p className="paid-by">Start by {BOUNTY.startBy}. Reports close on {BOUNTY.closes}.</p>
       </div>
     </section>
   );

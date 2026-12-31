@@ -27,6 +27,8 @@ export const BOUNTY = {
   contract: ((import.meta.env.VITE_BOUNTY as string | undefined) ?? '0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A') as Address | null,
   winners: 5, prize: 5, results: 'Jan 5', claimBy: 'Jan 20',
   reportsEnd: Date.UTC(2027, 0, 4, 22, 59), closes: 'Jan 4, 22:59 UTC',
+  // Day 2 opens 20 hours after the first sale. A first sale later than this leaves no time for it.
+  lastSale: Date.UTC(2027, 0, 4, 2, 0), startBy: 'Jan 3', saleBy: 'Jan 4, 02:00 UTC',
 };
 export const BOUNTY_SHOWN = !!BOUNTY.contract || import.meta.env.DEV;
 
@@ -131,5 +133,6 @@ export const vaultSaidNo = (e: any) => decodeErr(e) in WHY;
 /* The same thing as a sentence. */
 export const sayErr = (e: any) => {
   if (/user rejected|denied/i.test(text(e))) return 'You declined it in the wallet.';
+  if (/does not match the target chain/i.test(text(e))) return 'Your wallet is on another network. Switch it to X Layer, then try again.';
   const name = decodeErr(e); return WHY[name] ?? name;
 };

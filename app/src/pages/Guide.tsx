@@ -17,7 +17,7 @@ const B = ({ children, main }: { children: string; main?: boolean }) => <b class
 
 const ROB: Step[] = [
   { title: 'Open the vault', body: <p>It is a real vault with real OKB in it. We printed its bot key on the page, so you hold exactly what a thief would hold.</p> },
-  { title: 'Try to rob it for free', body: <p>Press <B main>Spend 1,000 WOKB</B>, then <B>Buy my own fake token</B>. You need no wallet. The real contract answers, and nothing is sent.</p>, see: 'Refused with OverPerTxCap. That is over the limit per trade.' },
+  { title: 'Try to rob it for free', body: <p>Press <B main>Try all 9 ways to rob it</B>. Six use the leaked key. Three use real post-quantum signatures copied from X Layer. You need no wallet. The real contract answers, and nothing is sent.</p>, see: '9 tries, 9 refusals.' },
   { title: 'Connect a wallet', body: <p>You need a few cents of OKB on X Layer to pay for gas. If your wallet asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.</p> },
   { title: 'Raid it for real', body: <p>Press <B>Raid it on chain</B>. Your wallet may warn you that it will fail. It is right. The vault refuses, and the refusal is written on chain for anyone to see.</p>, see: 'Refused on chain with OverPerTxCap. The cold chamber did not move.' },
   { title: 'Now trade fairly', body: <p>Press <B>Trade inside the limits</B> and confirm twice, once to buy and once to sell. It spends the vault's money, not yours. You pay the gas, which is less than a cent.</p>, see: 'Allowed, because it stayed inside the limits. The cold chamber grew.' },

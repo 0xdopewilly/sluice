@@ -13,7 +13,7 @@ export function HomePage({ onLaunch, onHack }: { onLaunch: () => void; onHack: (
   return (
     <>
       <Hero onLaunch={onLaunch} onHack={onHack} />
-      {BOUNTY_SHOWN && Date.now() < BOUNTY.reportsEnd && <Paid />}
+      {BOUNTY_SHOWN && Date.now() < BOUNTY.lastSale && <Paid />}
       <Services />
       <Ratchet />
       <KeyJourney />

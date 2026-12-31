@@ -42,11 +42,8 @@ export const keystore = {
 
 // Encrypted warm keys in localStorage (never the plaintext seed), one per key, filed under the hash the vault
 // stores for it. A second vault in the same browser never overwrites the first one's key.
-const K = 'sluice.warmKeys', OLD = 'sluice.warmBlob';
+const K = 'sluice.warmKeys';
 const all = (): Record<string, EncBlob> => { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch { return {}; } };
 export function saveWarmBlob(mldsaPkHash: string, b: EncBlob) { localStorage.setItem(K, JSON.stringify({ ...all(), [mldsaPkHash.toLowerCase()]: b })); }
-/** The key for one vault. Before keys were filed by hash there was a single slot, so that is the fallback. */
-export function loadWarmBlob(mldsaPkHash: string): EncBlob | null {
-  const hit = all()[mldsaPkHash.toLowerCase()]; if (hit) return hit;
-  const old = localStorage.getItem(OLD); return old ? JSON.parse(old) : null;
-}
+/** The key for one vault, or nothing. Another vault's key is never handed out in its place. */
+export const loadWarmBlob = (mldsaPkHash: string): EncBlob | null => all()[mldsaPkHash.toLowerCase()] ?? null;

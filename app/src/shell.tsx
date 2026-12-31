@@ -105,7 +105,7 @@ export function SiteFooter({ route, onHack }: { route: Route; onHack: () => void
             { label: 'Partners', href: '#/partners', current: route === '/partners' },
             { label: 'Docs', href: '#/docs', current: route === '/docs' },
             { label: 'Proof', href: '#/proof', current: route === '/proof' },
-            { label: ARENA ? 'Rob our vault' : 'Rob your vault', href: '#/app', onClick: onHack },
+            { label: ARENA ? 'Rob our vault' : 'Rob your vault', href: '#/rob', onClick: onHack },
           ]} />
           <LensList title="Contracts" links={[
             { label: 'Vault factory', href: FACTORY_SCAN, out: true },

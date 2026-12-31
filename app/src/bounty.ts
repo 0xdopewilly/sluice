@@ -1,13 +1,15 @@
-import { type Address, type Hex, decodeEventLog, parseAbi } from 'viem';
-import { ADDR, chainTime, factoryAbi, pub } from './chain';
+import { type Address, type Hex, decodeEventLog, formatUnits, parseAbi } from 'viem';
+import { ADDR, chainTime, erc20Abi, factoryAbi, pub } from './chain';
 import { BOUNTY } from './site';
 import { remember, sentTo } from './steps';
+
+const USDT0 = '0x779Ded0c9e1022225f8E0630b35a9b54bE713736' as Address;
 
 /* The tester bounty: nine steps on the tester's own vault, each one proved by an event the vault wrote on X Layer. */
 export const WAIT = 20 * 3600;   // seconds between the first sale and the second day
 export const bountyAbi = parseAbi([
   'function report(bytes sealedReport)', 'function claim(address tester, bytes pk, bytes sig)',
-  'function reportBlock(address) view returns (uint64)', 'function claimed(address) view returns (bool)', 'function funded() view returns (bool)',
+  'function reportBlock(address) view returns (uint64)', 'function testerCount() view returns (uint256)', 'function claimed(address) view returns (bool)', 'function funded() view returns (bool)',
   'error Closed()', 'error NoVault()', 'error BadReport()', 'error NoReport()', 'error AlreadyClaimed()', 'error AllPaid()', 'error NotApproved()',
 ]);
 const events = parseAbi([
@@ -89,6 +91,16 @@ export async function findSteps(vault: Address, tell: (percent: number) => void)
   }
   if (found.size) remember(vault, ...found);
   return found.size;
+}
+
+/** Day 2 has to open before the reports close. True when it no longer can for this person. */
+export const tooLate = (p: Progress | null) => (p?.day2 ? p.day2 * 1000 > BOUNTY.reportsEnd : Date.now() > BOUNTY.lastSale);
+
+/** What the bounty contract says about itself: the prize money in it, and how many people have sent a report. */
+export async function readPot(): Promise<{ usd: number; reports: number }> {
+  if (!BOUNTY.contract) throw new Error('No bounty contract.');
+  const [money, n] = await Promise.all([pub.readContract({ address: USDT0, abi: erc20Abi, functionName: 'balanceOf', args: [BOUNTY.contract] }), pub.readContract({ address: BOUNTY.contract, abi: bountyAbi, functionName: 'testerCount' })]);
+  return { usd: Number(formatUnits(money, 6)), reports: Number(n) };
 }
 
 export type Entry = { reported: boolean; claimed: boolean; funded: boolean | null };

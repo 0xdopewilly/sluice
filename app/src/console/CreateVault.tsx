@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { type Address, parseEther, zeroAddress } from 'viem';
+import { useEffect, useState } from 'react';
+import { type Address, parseEther, parseEventLogs, zeroAddress } from 'viem';
 import QRCode from 'qrcode';
 import { ADDR, pub, factoryAbi, explorerTx, explorerAddr } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
@@ -77,8 +77,9 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
         [size === 'big' ? ADDR.bigPolicy : ADDR.policy, hotCap, skimBps, ADDR.mainnetCanary, gen.mldsaPkHash, gen.slhRootPk, partner ?? zeroAddress], undefined, GAS.createVault);
       log('Vault created', explorerTx(hash));
       island.mined('Vault created', hash);
-      const mine = await pub.readContract({ address: ADDR.factory as Address, abi: factoryAbi, functionName: 'vaultsOf', args: [account] }) as Address[];
-      const v = mine[mine.length - 1]; setVault(v); setWarmUnlocked(true, v); log('Active vault is ' + v, explorerAddr(v));
+      // The receipt names the new vault. A list from a node that is a block behind would name the one before it.
+      const [made] = parseEventLogs({ abi: factoryAbi, eventName: 'VaultCreated', logs: (await pub.waitForTransactionReceipt({ hash })).logs });
+      const v = made.args.vault as Address; setVault(v); setWarmUnlocked(true, v); log('Active vault is ' + v, explorerAddr(v));
       setGen({ ...gen, coldSeedHex: 'wiped' }); setQr(''); setCreated(true);
     } catch (e: any) { log('Create vault failed: ' + e.message); island.failed('Vault not created', reasonOf(e)); } finally { setBusy(false); }
   }
@@ -91,9 +92,18 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
   const open = picked !== null && picked <= next ? picked : next;
   const advance = () => setPicked(null);
 
-  const download = cardJson && (
+  // A blob link, not a data: link. A browser keeps the address of each download in its history, and a data: address
+  // would hold the cold seed itself.
+  const [cardUrl, setCardUrl] = useState('');
+  useEffect(() => {
+    if (!cardJson) return;
+    const url = URL.createObjectURL(new Blob([cardJson], { type: 'application/json' })); setCardUrl(url);
+    return () => { setCardUrl(''); URL.revokeObjectURL(url); };
+  }, [cardJson]);
+
+  const download = cardUrl && (
     <a className={`linkbtn ${downloaded ? '' : 'primary'}`} download={cardFile}
-       href={`data:application/json,${encodeURIComponent(cardJson)}`}
+       href={cardUrl}
        onClick={() => { setDownloaded(true); advance(); }}>{downloaded ? 'Download it again' : 'Download the card'}</a>
   );
 

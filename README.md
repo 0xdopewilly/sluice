@@ -12,7 +12,7 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- |
 | `contracts/` | The vault, the factories, the session policy, the canary, and their tests (Foundry) |
 | `app/` | The website and console (Vite, React, viem) |
-| `app/scripts/` | The script that checks every post-quantum signature of the public vault, and a small bot you can run |
+| `app/scripts/` | The script that checks every post-quantum signature of the public vault, the nine free attacks on it, and a small bot you can run |
 | `app/vendor/` | X Layer's post-quantum SDK, unchanged |
 
 `contracts/src/interfaces/ITapeout.sol` and `contracts/src/libraries/Sockets.sol` come from Fusebox and are unchanged.
@@ -26,7 +26,7 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it. A tester bounty with 25 USDT0 locked in a contract. As of Dec 31 every transaction is still our own. | [Rob it](https://sluicevault.com/#/rob), [the bounty](https://sluicevault.com/#/bounty) |
 | Completeness and design | Works on mainnet from start to finish. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
 
-Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/#/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof).
+Two minutes, no wallet: [rob the public vault nine ways for free](https://sluicevault.com/#/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Three of the nine use real post-quantum signatures copied from X Layer. The same nine run from a terminal with `npm run attack`.
 
 ## Three keys
 

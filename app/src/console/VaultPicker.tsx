@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type Address, formatEther } from 'viem';
 import { ADDR, pub, vaultAbi } from '../chain';
-import { balanceOf, vaultsMadeBy } from '../actions';
+import { balanceOf, vaultOfCard, vaultsMadeBy } from '../actions';
 import { keystore, loadWarmBlob } from '../keystore';
 import { island } from './tx';
 import { readWalletKey, type WalletKey } from '../walletKey';
@@ -49,18 +49,19 @@ export function VaultPicker({ account, vault, setVault, connect, log, onAway }: 
   const miss = (text: string) => { setNote({ bad: true, text }); log(text); };
   async function openWith(file: File) {
     setNote(null);
-    if (!account) return miss('Connect the wallet that made the vault first. Then choose the card again.');
     if (file.type.startsWith('image/')) return miss('That is a picture, and it has no key in it. Choose the card file, which ends in .json.');
     setBusy(true);
     try {
       let seed = '';
       try { seed = String(JSON.parse(await file.text()).sluiceColdSeed ?? '').trim().replace(/^0x/, ''); } catch { /* said below */ }
       if (!seed) return miss('That file is not a Recovery Card.');
-      const [{ slhRootPk }, list] = await Promise.all([keystore.verifyCold(seed), mine ?? readMine(account)]);
-      const hit = list.find((v) => v.root === slhRootPk.toLowerCase());
-      if (!hit) return miss('This wallet made no vault with that card. Connect the wallet that made it, or choose another card.');
-      setVault(hit.at); log(`Your card belongs to vault ${hit.at}.`); island.mined(`Vault ${hit.n} is open`, undefined, short(hit.at));
-      if (hit.here) setNote({ text: `That card belongs to vault ${hit.n}, ${short(hit.at)}, and it is on screen now. Type its password to use it.` });
+      const { slhRootPk } = await keystore.verifyCold(seed), own = mine?.find((v) => v.root === slhRootPk.toLowerCase());
+      // Not one of this wallet's? The card still opens it, whoever made it.
+      const at = own?.at ?? await vaultOfCard(slhRootPk);
+      if (!at) return miss('No Sluice vault was made with that card. Choose another card.');
+      const here = own?.here ?? !!loadWarmBlob(await pub.readContract({ address: at, abi: vaultAbi, functionName: 'mldsaPkHash' }) as string), name = own ? `Vault ${own.n}` : 'Your vault';
+      setVault(at); log(`Your card belongs to vault ${at}.`); island.mined(`${name} is open`, undefined, short(at));
+      if (here) setNote({ text: `That card belongs to ${own ? `vault ${own.n}` : 'vault'} ${short(at)}, and it is on screen now. Type its password to use it.` });
       else onAway(seed);
     } catch { miss('X Layer did not answer. Try again in a moment.'); } finally { setBusy(false); }
   }
@@ -70,17 +71,18 @@ export function VaultPicker({ account, vault, setVault, connect, log, onAway }: 
     <div className="vp">
       <div className="vp-row">
         {!account ? <p>Connect your wallet to see your vaults. <button type="button" onClick={connect}>Connect wallet</button></p>
-          : mine && mine.length > 1
+          : mine && (mine.length > 1 || (mine.length === 1 && vault && !now))
             ? <label>Your vault<select value={now?.at ?? ''} onChange={(e) => { setNote(null); setVault(e.target.value as Address); }}>
-                {!now && <option value="">{vault ? short(vault) : 'Choose one'}</option>}
+                {!now && <option value="">{vault ? `${short(vault)}, made by another wallet` : 'Choose one'}</option>}
                 {mine.map((v) => <option key={v.at} value={v.at}>Vault {v.n}: {short(v.at)}, {okb(v.okb)} OKB{v.here ? '' : ', key not in this browser'}</option>)}
               </select></label>
-            : vault ? <p>Your vault <span className="mono">{short(vault)}</span>{now && <>, {okb(now.okb)} OKB</>}</p> : <p>{mine ? 'This wallet has no vault yet.' : 'Looking for your vaults.'}</p>}
+            : vault ? <p>Your vault <span className="mono">{short(vault)}</span>{now ? <>, {okb(now.okb)} OKB</> : mine && <>, made by another wallet</>}</p> : <p>{mine ? 'This wallet has no vault yet.' : 'Looking for your vaults.'}</p>}
         <label className="linkbtn cv-file vp-card">{busy ? 'Reading the card' : 'Open with my card'}
           <input className="vh" type="file" accept="application/json,.json" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) openWith(f); }} />
         </label>
       </div>
       {(key === 'on' || key === 'off') && <p className="vp-key">{key === 'off' ? 'Your wallet is quantum ready. Its old key is switched off.' : 'Your wallet still uses its old key. That key cannot open your savings here.'} <a href="#/proof">What is this?</a></p>}
+      {mine && vault && !now && <p className="vp-note" role="status">Another wallet made this vault. Whoever has its Recovery Card can empty it, so add money only if that card is yours.</p>}
       {note && <p className={note.bad ? 'cv-error' : 'vp-note'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>}
     </div>
   );

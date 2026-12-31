@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ComponentType } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import type { Address, WalletClient } from 'viem';
 import type { WalletOption } from './chain';
 import { PageHead, SiteNav, SiteFooter, WalletModal } from './shell';
@@ -29,8 +29,10 @@ export default function App() {
   const route = useRoute();
   const [account, setAccount] = useState<Address | null>(null);
   const [wallet, setWallet] = useState<WalletClient | null>(null);
+  const [provider, setProvider] = useState<unknown>(null);
   const [tab, setTab] = useState<ConsoleTab>(() => (atRob() ? 'defense' : localStorage.getItem('sluice.vault') ? 'session' : 'create'));   // somebody with a vault comes back to use it
   const [vault, setVault] = useState<Address | null>(() => (localStorage.getItem('sluice.vault') as Address) || null);
+  const shown = useRef(vault); shown.current = vault;
   // The key that is open belongs to one vault, so remember which. For any other vault it counts as locked.
   const [openFor, setOpenFor] = useState<Address | null>(null);
   const warmUnlocked = !!vault && openFor?.toLowerCase() === vault.toLowerCase();
@@ -48,7 +50,7 @@ export default function App() {
   async function doConnect(provider?: unknown) {
     setPickWallet(false);
     island.pending('Look at your wallet', 'Approve the connection there');
-    try { const { account, wallet } = await (await import('./chain')).connectWallet(provider); setAccount(account); setWallet(wallet); log(`Wallet connected: ${account}`); island.mined('Wallet connected', undefined, 'On X Layer, chain 196'); }
+    try { const { account, wallet, provider: used } = await (await import('./chain')).connectWallet(provider); setAccount(account); setWallet(wallet); setProvider(used); log(`Wallet connected: ${account}`); island.mined('Wallet connected', undefined, 'On X Layer, chain 196'); }
     catch (e) { const why = reasonOf(e); log('Connecting failed: ' + why); island.failed('Wallet not connected', why); }
   }
   async function onConnectClick() {
@@ -57,13 +59,32 @@ export default function App() {
     else setPickWallet(true);
   }
 
-  // A vault is remembered in the browser that made it. Anywhere else, ask the chain which vaults this wallet made.
+  // Picking another account in the wallet moves the app to it, so nothing is ever sent from an account that is not on screen.
   useEffect(() => {
-    if (!account || vault) return;
+    if (!provider) return;
+    let on = true, stop = () => {};
+    import('./chain').then((c) => {
+      if (!on) return;
+      stop = c.followWallet(provider, (next) => {
+        if (!next) { setAccount(null); setWallet(null); setProvider(null); log('The wallet disconnected.'); return; }
+        setAccount(next); setWallet(c.walletFor(provider, next)); log(`Wallet changed: ${next}`);
+      });
+    });
+    return () => { on = false; stop(); };
+  }, [provider]);
+
+  // This browser remembers the last vault it used. When a wallet connects, ask the chain which vaults are its own: if the
+  // remembered one is not among them, open its newest. A wallet with no vault keeps the one on screen, which may be there by card.
+  useEffect(() => {
+    if (!account) return;
     let on = true;
-    import('./actions').then((m) => m.vaultsMadeBy(account)).then((v) => { if (on && v.length) { setVault(v[v.length - 1]); log(`Found your vault: ${v[v.length - 1]}`); } }, () => {});
+    import('./actions').then((m) => m.vaultsMadeBy(account)).then((v) => {
+      if (!on || !v.length) return;
+      if (v.some((x) => x.toLowerCase() === shown.current?.toLowerCase())) return;
+      setVault(v[v.length - 1]); log(`Found your vault: ${v[v.length - 1]}`);
+    }, () => {});
     return () => { on = false; };
-  }, [account, vault]);
+  }, [account]);
 
   const launch = () => go('/app');
   const Console = pages.console, Docs = pages.docs, Partners = pages.partners, Guide = pages.guide, Proof = pages.proof, Bounty = pages.bounty;

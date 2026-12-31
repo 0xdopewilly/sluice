@@ -100,3 +100,5 @@
 .bt-remind { margin: 0; }
 .bt-count { display: flex; align-items: center; gap: var(--s-3); color: var(--dim); font-size: var(--t-body); }
 .bt-count .fx-ring { width: 2.5rem; height: 2.5rem; }
+.bt-late { padding: var(--s-4); border-radius: var(--r-md, 1rem); background: var(--card-2); color: var(--ink); }
+.bt-rules dd ul { display: grid; gap: var(--s-2); margin: 0; padding-left: 1.1rem; }
