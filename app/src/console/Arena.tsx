@@ -4,7 +4,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { KNOWN_TOKENS, ORDER_TTL, PRICE_ONE, chainTime, explorerAddr, explorerTx, pub, vaultAbi } from '../chain';
 import { GAS, balanceOf, getSessionKey, leastOut, quote, readPool, send, signOrder, type Order } from '../actions';
 import { okb, useSession, type SessionInfo } from './SessionStatus';
-import { ARENA, decodeErr, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
+import { ARENA, atRob, decodeErr, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
 import { Choice } from '../fx/Choice';
 import { island } from './tx';
 
@@ -64,6 +64,14 @@ export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, '
   const info = useSession(open ? open.vault : null, address, beat);
   const inRange = useInRange(open ? open.vault : null, address, beat);
   const now = open ? standing(info, inRange) : null;
+
+  // Someone who came by the #/rob link lands here, once the page above has its full height.
+  useEffect(() => {
+    let t = 0;
+    const show = () => { if (!atRob()) return; clearTimeout(t); t = window.setTimeout(() => document.getElementById('arena')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 700); };
+    show(); window.addEventListener('hashchange', show);
+    return () => { clearTimeout(t); window.removeEventListener('hashchange', show); };
+  }, []);
 
   const noVault = () => setVerdict({ kind: 'pending', text: 'Create a vault first. Then you can rob it here.' });
   const noWallet = () => { island.failed('No wallet connected', 'Connect a wallet to send this. The free tries do not need one.'); log('Connect a wallet first.'); };

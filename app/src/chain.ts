@@ -97,7 +97,9 @@ export async function discoverWallets(): Promise<WalletOption[]> {
 
 export async function connectWallet(provider?: any) {
   const eth = provider || resolveProvider();
-  if (!eth) throw new Error('No EVM wallet found. Install OKX, MetaMask or Rabby.');
+  if (!eth) throw new Error(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)
+    ? 'On a phone, open this page in the browser inside your wallet app, such as OKX Wallet or MetaMask.'
+    : 'No wallet found. Install OKX Wallet, MetaMask or Rabby.');
   // Force the account picker so the site permission is granted to the account the user actually selects.
   // Without this, MetaMask can return its "selected" address while the site is permitted for a different
   // one, and the later eth_sendTransaction fails with 4100 (account not authorized).

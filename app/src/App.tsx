@@ -6,7 +6,7 @@ import { HomePage } from './pages/Home';
 import { NotFoundPage } from './pages/NotFound';
 import { island, reasonOf } from './console/tx';
 import { loadPage, pages } from './pages/load';
-import { go, useRoute, type ConsoleTab, type Log } from './site';
+import { atRob, go, useRoute, type ConsoleTab, type Log } from './site';
 import { VT } from './fx/route';
 import { txIsland } from './fx/txStore';
 
@@ -29,7 +29,7 @@ export default function App() {
   const route = useRoute();
   const [account, setAccount] = useState<Address | null>(null);
   const [wallet, setWallet] = useState<WalletClient | null>(null);
-  const [tab, setTab] = useState<ConsoleTab>('create');
+  const [tab, setTab] = useState<ConsoleTab>(() => (atRob() ? 'defense' : 'create'));
   const [vault, setVault] = useState<Address | null>(() => (localStorage.getItem('sluice.vault') as Address) || null);
   const [warmUnlocked, setWarmUnlocked] = useState(false);
   const [logs, setLogs] = useState<Log[]>([]);
@@ -57,7 +57,8 @@ export default function App() {
   const Console = pages.console, Docs = pages.docs, Partners = pages.partners;
   const [load, setLoad] = useState<'wait' | 'done' | 'failed'>('wait');
   useEffect(() => { let on = true; loadPage(route).then(() => on && setLoad('done'), () => on && setLoad('failed')); return () => { on = false; }; }, [route]);
-  const hack = () => { setTab('defense'); go('/app'); };
+  useEffect(() => { const on = () => { if (atRob()) setTab('defense'); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  const hack = () => { setTab('defense'); go('/rob'); };
 
   return (
     <>

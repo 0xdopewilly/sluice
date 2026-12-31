@@ -26,7 +26,7 @@ export type Route = '/' | '/app' | '/partners' | '/docs' | '/lost';
 export const ROUTES: Route[] = ['/', '/app', '/partners', '/docs', '/lost'];
 export function readRoute(): Route {
   const h = location.hash.replace(/^#/, '').split('?')[0];
-  if (h.startsWith('/app')) return '/app';
+  if (h.startsWith('/app') || h.startsWith('/rob')) return '/app';
   if (h.startsWith('/partners')) return '/partners';
   if (h.startsWith('/docs')) return '/docs';
   return h === '' || h === '/' ? '/' : '/lost';
@@ -41,6 +41,8 @@ export function keepRef() {
 export const readRef = () => { const r = localStorage.getItem(REF); return r && ADDRESS.test(r) ? (r as Address) : null; };
 export const dropRef = () => localStorage.removeItem(REF);
 export const refLink = (who: string) => `${location.origin}${location.pathname}#/app?ref=${who}`;
+/* #/rob is the link to send people: the console, on Defend, at the public vault. */
+export const atRob = () => location.hash.startsWith('#/rob');
 export const go = (path: string) => { location.hash = path; };
 export function useRoute(): Route {
   const [r, setR] = useState<Route>(readRoute);
