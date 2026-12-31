@@ -1,10 +1,12 @@
 # Sluice
 
+[![Rob our vault. Here is its bot's private key.](app/public/og-rob.png)](https://sluicevault.com/rob)
+
 A post-quantum vault for people who let bots trade memecoins on X Layer, including the ones they find on Pump.fun.
 
 A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
 
-**Live at [sluicevault.com](https://sluicevault.com)**
+**Live at [sluicevault.com](https://sluicevault.com)**, on X Layer mainnet. Want to see it work first? [Try to rob it](https://sluicevault.com/rob). It is free, and you need no wallet.
 
 Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts, the app and the scripts here were written during the event. Sluice uses Fusebox, an earlier project by the same builder, for one check: a daily cap circuit that every new session has to pass.
 
@@ -23,10 +25,10 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- | --- |
 | Post-quantum integration | Starting a session, stopping the bot and taking back the trading balance each need an ML-DSA-65 signature. The savings open only with an SLH-DSA one. X Layer's own precompiles check both, on mainnet. | [Proof page](https://sluicevault.com/#/proof), or `npm run verify` below |
 | Business model | 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
-| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it. A tester bounty with 25 USDT0 locked in a contract. As of Dec 31 every transaction is still our own. | [Rob it](https://sluicevault.com/#/rob), [the bounty](https://sluicevault.com/#/bounty) |
+| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it. A tester bounty with 25 USDT0 locked in a contract. As of Dec 31 every transaction is still our own. | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
 | Completeness and design | Works on mainnet from start to finish. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
 
-Two minutes, no wallet: [rob the public vault ten ways for free](https://sluicevault.com/#/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of the ten use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
+Two minutes, no wallet: [rob the public vault ten ways for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of the ten use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
 
 ## Three keys
 
@@ -74,7 +76,9 @@ Every transaction sent from the app also carries Sluice's X Layer [Builder Code]
 
 ## The public arena
 
-The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber.
+The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how.
+
+The page has ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. Everybody who tries gets a robber's card. It is only a picture, kept in the browser. It is not a token.
 
 These are the vault's own post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
 
@@ -184,6 +188,10 @@ These are links. Pump.fun has no public contracts or API for X Layer that we cou
 ## What comes next
 
 Vaults made today trade on one V2 exchange on X Layer. That is fixed in their code. After the event we plan a new vault version that also trades on Uniswap V3 and through OKX DEX. The keys, the limits, the cold chamber and the partner share stay the same. None of this is built yet.
+
+## Built in the open
+
+The repository went public on Dec 31 2026, with its whole history. [Open an issue](https://github.com/0xdopewilly/sluice/issues) for anything that is wrong or confusing. If it could cost somebody money, read [SECURITY.md](SECURITY.md) first.
 
 ## What it does not protect against
 
