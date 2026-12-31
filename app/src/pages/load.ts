@@ -6,12 +6,13 @@ import type { ConsoleProps, ConsoleTab, Log, Route } from '../site';
    ever slides in. Opening one directly shows its title while they arrive. */
 type ConsolePage = ComponentType<ConsoleProps & { tab: ConsoleTab; setTab: (t: ConsoleTab) => void; logs: Log[] }>;
 export type PartnerProps = Pick<ConsoleProps, 'wallet' | 'account'>;
-export const pages: { console?: ConsolePage; docs?: ComponentType; guide?: ComponentType; partners?: ComponentType<PartnerProps> } = {};
+export const pages: { console?: ConsolePage; docs?: ComponentType; guide?: ComponentType; proof?: ComponentType; partners?: ComponentType<PartnerProps> } = {};
 
 export async function loadPage(r: Route): Promise<void> {
   if (r === '/app') { import('../fx/TxIsland').catch(() => {}); pages.console ??= (await import('./Console')).ConsolePage; }
   if (r === '/partners') pages.partners ??= (await import('./Partners')).PartnersPage;
   if (r === '/guide') pages.guide ??= (await import('./Guide')).GuidePage;
+  if (r === '/proof') pages.proof ??= (await import('./Proof')).ProofPage;
   if (r === '/docs') pages.docs ??= (await import('./Docs')).DocsPage;
 }
 
@@ -23,7 +24,7 @@ export function warmPages() {
   const get = (r: Route) => { loadPage(r).catch(() => { /* the click will try again */ }); };
   const near = (e: Event) => {
     const to = (e.target as Element | null)?.closest?.('a[href^="#/"]')?.getAttribute('href')?.slice(1);
-    if (to === '/app' || to === '/docs' || to === '/partners' || to === '/guide') get(to);
+    if (to === '/app' || to === '/docs' || to === '/partners' || to === '/guide' || to === '/proof') get(to);
   };
   addEventListener('pointerover', near, { passive: true });
   addEventListener('focusin', near);

@@ -91,7 +91,7 @@ export function Ratchet() {
   return (
     <section className="rt">
       <div className="sec-head">
-        <SplitWords as="h2" preset="rise" text="Pull the profit in. Then try to pull it back." className="sec-title" />
+        <SplitWords as="h2" preset="rise" text="Pull the money in. Then try to pull it back." className="sec-title" />
       </div>
       <div className={`rt-track is-${deep} ${docking ? 'is-docked' : ''}`} ref={track} style={{ '--at': at / TEETH } as React.CSSProperties}>
         <canvas ref={canvas} aria-hidden="true" />

@@ -62,7 +62,7 @@ export default function App() {
   }, [account, vault]);
 
   const launch = () => go('/app');
-  const Console = pages.console, Docs = pages.docs, Partners = pages.partners, Guide = pages.guide;
+  const Console = pages.console, Docs = pages.docs, Partners = pages.partners, Guide = pages.guide, Proof = pages.proof;
   const [load, setLoad] = useState<'wait' | 'done' | 'failed'>('wait');
   useEffect(() => { let on = true; loadPage(route).then(() => on && setLoad('done'), () => on && setLoad('failed')); return () => { on = false; }; }, [route]);
   useEffect(() => { const on = () => { if (atRob()) setTab('defense'); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
@@ -80,8 +80,9 @@ export default function App() {
         {route === '/app' && <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />}
         {route === '/guide' && <PageHead title="How to use it." sub="Start with the robbery. It is free, and it shows you what the vault does." />}
         {route === '/partners' && <PageHead title="Keep half the fee." sub="For trading apps and bots. Your users trade from a vault you hold no keys to, and you earn on every sale they make." />}
+        {route === '/proof' && <PageHead title="Check it yourself." sub="No wallet and no trust needed. This page asks X Layer, not us." />}
         {route === '/docs' && <PageHead title="Read the manual." sub="How to make a vault, connect a bot, and what each key can and cannot do." />}
-        {((route === '/app' && !Console) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners) || (route === '/guide' && !Guide)) && <Waiting failed={load === 'failed'} />}
+        {((route === '/app' && !Console) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners) || (route === '/guide' && !Guide) || (route === '/proof' && !Proof)) && <Waiting failed={load === 'failed'} />}
         {route === '/app' && Console && (
           <Console tab={tab} setTab={setTab} wallet={wallet} account={account}
             vault={vault} setVault={setVault} warmUnlocked={warmUnlocked} setWarmUnlocked={setWarmUnlocked}
@@ -90,6 +91,7 @@ export default function App() {
         {route === '/partners' && Partners && <Partners wallet={wallet} account={account} />}
         {route === '/guide' && Guide && <Guide />}
         {route === '/docs' && Docs && <Docs />}
+        {route === '/proof' && Proof && <Proof />}
         {route === '/lost' && <NotFoundPage />}
         <SiteFooter route={route} onHack={hack} />
       </div>

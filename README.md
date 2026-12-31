@@ -12,7 +12,8 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- |
 | `contracts/` | The vault, the factories, the session policy, the canary, and their tests (Foundry) |
 | `app/` | The website and console (Vite, React, viem) |
-| `app/scripts/` | The script that checks every post-quantum signature of the public vault |
+| `app/scripts/` | The script that checks every post-quantum signature of the public vault, and a small bot you can run |
+| `app/vendor/` | X Layer's post-quantum SDK, unchanged |
 
 `contracts/src/interfaces/ITapeout.sol` and `contracts/src/libraries/Sockets.sol` come from Fusebox and are unchanged.
 
@@ -26,7 +27,7 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 
 The vault checks the warm and cold signatures with X Layer's own precompiles, `0x786C617965720000000000000000000000000100` for ML-DSA-65 and `0x786C617965720000000000000000000000000101` for SLH-DSA. Every signature covers the chain, the vault, the action, a counter and an end time, so it cannot be used twice or anywhere else.
 
-The app signs inside the page with [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum). The public arena vault below was created and run with X Layer's official SDK, `xlayer-pqc` from [okx/xlayer-sdk](https://github.com/okx/xlayer-sdk/tree/main/pqc/js). The check script shows that the two agree with each other and with the chain.
+The app makes its keys and signs inside the page with X Layer's official SDK, `xlayer-pqc` from [okx/xlayer-sdk](https://github.com/okx/xlayer-sdk/tree/main/pqc/js). It is not on npm yet, so an unchanged copy is in `app/vendor/xlayer-pqc`. The public arena vault below was created and run with the same SDK. The check script also asks a newer release of the library that SDK is built on, and the chain. All three agree.
 
 ## On X Layer mainnet (chain 196)
 
@@ -73,22 +74,20 @@ We also pressed the two real arena buttons once ourselves, to show what the bot 
 
 ## Reproducible verification steps
 
-You need Node 22 or newer. No wallet and no key is needed, and nothing is sent to the chain. Every step starts in the main folder of this repository.
+The quickest way is the [Proof page](https://sluice-vault.vercel.app/#/proof). It runs the first check in your browser and needs nothing installed.
+
+To run everything yourself you need Node 22 or newer. No wallet and no key is needed, and nothing is sent to the chain. Every step starts in the main folder of this repository.
 
 **1. Check every post-quantum signature of the arena vault**
-
-`xlayer-pqc` is not on npm yet, so it is installed from a clone of X Layer's repository.
 
 ```sh
 cd app
 npm install
-git clone --depth 1 https://github.com/okx/xlayer-sdk.git ../xlayer-sdk
-npm install --no-save --install-links ../xlayer-sdk/pqc/js
-node scripts/verify-xlayer-pqc.mjs
+npm run verify
 cd ..
 ```
 
-For each transaction the script reads the calldata from mainnet, rebuilds the exact 32 bytes that were signed, and asks the official SDK, the library the app uses, and the live precompile. All three have to say yes. Then it changes one bit, and all three have to say no.
+For each transaction the script reads the calldata from mainnet, rebuilds the exact 32 bytes that were signed, and asks the official SDK, a newer release of the library it is built on, and the live precompile. All three have to say yes. Then it changes one bit, and all three have to say no.
 
 **2. Ask the vault yourself**
 
@@ -111,7 +110,18 @@ cd ..
 
 `LeakedKey.t.sol` plays the thief: a fake token, a pool pushed to a bad price, and buying and selling over and over. The last test command trades against a copy of the live chain. It takes about a minute and prints nothing until it is done.
 
-**4. Run the app**
+**4. Run the example bot**
+
+```sh
+cd app
+npm install
+npm run bot
+cd ..
+```
+
+It asks the live public vault about three trades: one inside the limits, one far too large, and one in a token its owner never listed. The first is allowed and the other two are refused. These are simulations. `npm run bot -- --send` makes one real buy and one real sale, and needs a wallet of your own in `RELAYER_KEY` to pay the gas.
+
+**5. Run the app**
 
 ```sh
 cd app
@@ -130,7 +140,9 @@ Sluice takes 0.25% of each sale a session makes, before the cold chamber gets it
 | $100,000 | $250 | $125 | $125 |
 | $1,000,000 | $2,500 | $1,250 | $1,250 |
 
-A new session costs Sluice $0.001 for the Fusebox check. That is earned back after $0.40 of sales, or $0.80 with a partner. The Partners page reads the real totals from the contract. They are small, because this is new.
+The fee is taken from every sale, including one that loses money.
+
+A new session costs Sluice $0.001 for the Fusebox check. That is earned back after $0.40 of sales, or $0.80 with a partner. We prepay these checks. If that balance ever runs out, new sessions wait until somebody tops it up, and anyone can. Running sessions, withdrawals and the Recovery Card carry on. The Partners page reads the real totals from the contract. They are small, because this is new.
 
 ## What comes next
 

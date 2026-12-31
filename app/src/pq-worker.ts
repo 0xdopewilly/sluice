@@ -2,8 +2,9 @@
 /// key, an encrypted copy and signatures, never the seed. The cold SLH-DSA seed does pass through the page, because it
 /// has to be printed on the Recovery Card and typed or loaded back. The page holds it from the moment the keys are made
 /// until the vault is live, and again while a loaded card is on the Defend screen. It is never saved in the browser.
-import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
+/// Every key and signature is made with xlayer-pqc, X Layer's official SDK (vendor/xlayer-pqc, unchanged).
+import * as ml from 'xlayer-pqc/ml-dsa';
+import * as slh from 'xlayer-pqc/slh-dsa';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js';
 
@@ -39,9 +40,9 @@ self.onmessage = async (e: MessageEvent) => {
     if (type === 'generateVault') {
       // Fresh warm (32B seed) + cold (48B seed). Warm seed stays; cold seed is returned ONCE for the card.
       warmSeed = randomBytes(32);
-      warm = ml_dsa65.keygen(warmSeed);
+      warm = ml.keygenFromSeed(warmSeed);
       const coldSeed = randomBytes(48);
-      const cold = slh_dsa_sha2_128s.keygen(coldSeed);
+      const cold = slh.keygenFromSeed(coldSeed);
       result = {
         mldsaPkHash: mldsaPkHashOf(warm.publicKey),
         slhRootPk: x(cold.publicKey),
@@ -53,28 +54,28 @@ self.onmessage = async (e: MessageEvent) => {
       result = await seal(warmSeed, payload.password);
     } else if (type === 'makeNewWarm') {
       nextSeed = randomBytes(32);
-      result = { mldsaPkHash: mldsaPkHashOf(ml_dsa65.keygen(nextSeed).publicKey), blob: await seal(nextSeed, payload.password) };
+      result = { mldsaPkHash: mldsaPkHashOf(ml.keygenFromSeed(nextSeed).publicKey), blob: await seal(nextSeed, payload.password) };
     } else if (type === 'useNewWarm') {
       if (!nextSeed) throw new Error('no new warm key in memory');
-      warmSeed = nextSeed; warm = ml_dsa65.keygen(nextSeed); nextSeed = null;
+      warmSeed = nextSeed; warm = ml.keygenFromSeed(nextSeed); nextSeed = null;
     } else if (type === 'unlockWarm') {
       const b = payload.blob;
       const key = await aesKey(payload.password, hexToBytes(b.salt));
       const seed = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ab(hexToBytes(b.iv)) }, key, ab(hexToBytes(b.ct))));
-      warmSeed = seed; warm = ml_dsa65.keygen(seed);
+      warmSeed = seed; warm = ml.keygenFromSeed(seed);
       result = { mldsaPkHash: mldsaPkHashOf(warm.publicKey), warmPk: x(warm.publicKey) };
     } else if (type === 'signML') {
       if (!warm) throw new Error('warm keystore is locked');
-      const sig = ml_dsa65.sign(strip(payload.digest), warm.secretKey);
+      const sig = ml.sign(warm.secretKey, strip(payload.digest));
       result = { pk: x(warm.publicKey), sig: x(sig) };
     } else if (type === 'verifyCold') {
       // Derive the cold pubkey from a pasted/scanned 48-byte seed to prove the Recovery Card is valid.
-      const cold = slh_dsa_sha2_128s.keygen(strip('0x' + payload.coldSeedHex.replace(/^0x/, '')));
+      const cold = slh.keygenFromSeed(strip('0x' + payload.coldSeedHex.replace(/^0x/, '')));
       result = { slhRootPk: x(cold.publicKey) };
     } else if (type === 'signSLH') {
       // Cold signing uses a transient seed from the Recovery Card; it is never persisted here.
-      const cold = slh_dsa_sha2_128s.keygen(strip('0x' + payload.coldSeedHex.replace(/^0x/, '')));
-      const sig = slh_dsa_sha2_128s.sign(strip(payload.digest), cold.secretKey);
+      const cold = slh.keygenFromSeed(strip('0x' + payload.coldSeedHex.replace(/^0x/, '')));
+      const sig = slh.sign(cold.secretKey, strip(payload.digest));
       result = { pk: x(cold.publicKey), sig: x(sig) };
     } else if (type === 'lock') {
       warmSeed = null; warm = null; nextSeed = null;

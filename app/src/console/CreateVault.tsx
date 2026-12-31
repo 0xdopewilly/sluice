@@ -139,6 +139,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
             <LimitSlider label="Skimmed to cold" value={skimPct} onChange={setSkimPct} min={0} max={100} step={5} unit="%" />
           </div>
           {partner && <p className="cv-note cv-ref">Brought by <a className="mono" href={explorerAddr(partner)} target="_blank" rel="noreferrer">{partner.slice(0, 6)}…{partner.slice(-4)}</a>. They get half of our fee, and you pay the same. They hold no key to your vault. <button type="button" onClick={() => { dropRef(); setPartner(null); }}>Take them off</button></p>}
+          <p className="cv-note cv-fixed">These three choices are fixed once the vault is made. So is our fee: 0.25% of each sale.</p>
           <button className="primary" onClick={create} disabled={busy || !verified || created}>{busy ? 'Creating the vault' : 'Create the vault'}</button>
         </>
       ),

@@ -22,14 +22,15 @@ export const ARENA: { vault: Address; key: `0x${string}` } | null = {
 export const ML_DSA = '0x786C617965720000000000000000000000000100';
 export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 
-export type Route = '/' | '/guide' | '/app' | '/partners' | '/docs' | '/lost';
-export const ROUTES: Route[] = ['/', '/guide', '/app', '/partners', '/docs', '/lost'];
+export type Route = '/' | '/guide' | '/app' | '/partners' | '/docs' | '/proof' | '/lost';
+export const ROUTES: Route[] = ['/', '/guide', '/app', '/partners', '/docs', '/proof', '/lost'];
 export function readRoute(): Route {
   const h = location.hash.replace(/^#/, '').split('?')[0];
   if (h.startsWith('/app') || h.startsWith('/rob')) return '/app';
   if (h.startsWith('/guide') || h.startsWith('/how')) return '/guide';
   if (h.startsWith('/partners')) return '/partners';
   if (h.startsWith('/docs')) return '/docs';
+  if (h.startsWith('/proof') || h.startsWith('/verify')) return '/proof';
   return h === '' || h === '/' ? '/' : '/lost';
 }
 /* A partner's link ends in ?ref=<their address>. The last one opened counts, and it is only used when this browser

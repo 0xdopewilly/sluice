@@ -3,31 +3,43 @@
   "txs": [
     {
       "hash": "0x346006daf77f6132870cca5d1bd410ebe8710d9f4cbd56045fc3d52ba58efcbc",
-      "nonce": 0
+      "nonce": 0,
+      "what": "Opened the cold chamber"
     },
     {
       "hash": "0x9a15aa6d326b802ba920a8c218a15e7b983641b6e8729b09e6cfe5e40f212bfd",
-      "nonce": 1
+      "nonce": 1,
+      "what": "Started a session"
     },
     {
       "hash": "0xba7856c789c7f15c29114e002b46b4a941926a5978c3a80698e8708d5cb29cd8",
-      "nonce": 2
+      "nonce": 2,
+      "what": "Took back part of the bot's money"
     },
     {
       "hash": "0x91dcc96c7940acf20a696de89ad2ea2dce17f9f7c258d2914864b77960bedd24",
-      "nonce": 3
+      "nonce": 3,
+      "what": "Stopped every session"
     },
     {
       "hash": "0x66394e27aae15797e870a499423d8fb1abf9d430347e79407fd40b42cc71109c",
-      "nonce": 4
+      "nonce": 4,
+      "what": "Replaced the warm key"
     },
     {
       "hash": "0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8",
-      "nonce": 5
+      "nonce": 5,
+      "what": "Started the public session"
     },
     {
       "hash": "0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f",
-      "nonce": 6
+      "nonce": 6,
+      "what": "Renewed it with a wider price range"
+    },
+    {
+      "hash": "0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8",
+      "nonce": 7,
+      "what": "Renewed it with a higher daily limit"
     }
   ]
 }

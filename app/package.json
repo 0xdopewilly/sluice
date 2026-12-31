@@ -7,21 +7,24 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify": "node scripts/verify-xlayer-pqc.mjs",
+    "bot": "node scripts/bot.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^6.0.2",
     "@fontsource/rajdhani": "^6.0.0",
     "@noble/hashes": "^1.8.0",
-    "@noble/post-quantum": "^0.8.2",
     "motion": "^15.0.4",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0",
-    "viem": "^2.58.16"
+    "viem": "^2.58.16",
+    "xlayer-pqc": "file:vendor/xlayer-pqc"
   },
   "devDependencies": {
+    "@noble/post-quantum": "^0.8.2",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",

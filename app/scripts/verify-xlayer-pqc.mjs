@@ -2,8 +2,8 @@
 //
 // For every transaction in proof-txs.json it reads the calldata from X Layer mainnet, rebuilds the exact
 // 32 bytes that were signed, and asks three times whether the signature is good:
-//   1. xlayer-pqc, the official SDK from okx/xlayer-sdk
-//   2. @noble/post-quantum, the version the Sluice app signs with
+//   1. xlayer-pqc, the official SDK from okx/xlayer-sdk, which the Sluice app signs with
+//   2. a newer @noble/post-quantum, as a second opinion
 //   3. the live precompile on chain 196, through a free eth_call
 // Then it changes one bit of the message, and all three must say no.
 //
@@ -58,7 +58,7 @@ async function check(title, key, pk, msg, sig) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${title.padEnd(18)} ${key.name.padEnd(18)} signed: ${word(good)}   one bit changed: ${word(bad)}`)
 }
 
-console.log(`vault ${vault}\nanswers in order: official SDK, the app's library, the live precompile\n`)
+console.log(`vault ${vault}\nanswers in order: X Layer's SDK, a second library, the live precompile\n`)
 const onChain = await Promise.all(txs.map(({ hash }) => chain.getTransaction({ hash })))
 for (const [i, { hash: h, nonce }] of txs.entries()) {
   const tx = onChain[i]
@@ -73,7 +73,7 @@ console.log('\nfresh keys, made now: each library signs and the other one checks
 for (const key of Object.values(KEYS)) {
   const { publicKey: pk, secretKey: sk } = key.sdk.generate(), msg = crypto.getRandomValues(new Uint8Array(32))
   await check('SDK signs', key, pk, msg, key.sdk.sign(sk, msg))
-  await check('app library signs', key, pk, msg, key.noble.sign(msg, sk))
+  await check('second one signs', key, pk, msg, key.noble.sign(msg, sk))
 }
 console.log(failed ? `\n${failed} FAILED` : '\nEvery signature checks out, and every changed message is refused.')
 process.exit(failed ? 1 : 0)

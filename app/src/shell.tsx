@@ -68,7 +68,7 @@ export function SiteNav({ account, onConnect, route }: { account: Address | null
         {item('/app', 'Launch')}
         {item('/partners', 'Partners')}
         {item('/docs', 'Docs')}
-        <a href={FACTORY_SCAN} target="_blank" rel="noreferrer" onMouseEnter={(e) => moveTo(e.currentTarget)}>Contracts</a>
+        {item('/proof', 'Proof')}
       </div>
       <div className="navright">
         <ThemeSwitch />
@@ -78,10 +78,9 @@ export function SiteNav({ account, onConnect, route }: { account: Address | null
           : <RollBtn variant="primary" className="pill connect" onClick={onConnect}>Connect<span className="wide">&nbsp;wallet</span></RollBtn>}
       </div>
       <div className={`navsheet ${menu ? 'is-open' : ''}`} id="nav-sheet" inert={!menu}>
-        {([['/', 'Home'], ['/guide', 'How to use'], ['/app', 'Launch'], ['/partners', 'Partners'], ['/docs', 'Docs']] as const).map(([to, label]) => (
+        {([['/', 'Home'], ['/guide', 'How to use'], ['/app', 'Launch'], ['/partners', 'Partners'], ['/docs', 'Docs'], ['/proof', 'Proof']] as const).map(([to, label]) => (
           <a key={to} href={`#${to}`} aria-current={route === to ? 'page' : undefined} onClick={() => setMenu(false)}>{label}</a>
         ))}
-        <a href={FACTORY_SCAN} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}>Contracts</a>
       </div>
     </nav>
   );
@@ -103,6 +102,7 @@ export function SiteFooter({ route, onHack }: { route: Route; onHack: () => void
             { label: 'Launch', href: '#/app', current: route === '/app' },
             { label: 'Partners', href: '#/partners', current: route === '/partners' },
             { label: 'Docs', href: '#/docs', current: route === '/docs' },
+            { label: 'Proof', href: '#/proof', current: route === '/proof' },
             { label: ARENA ? 'Rob our vault' : 'Rob your vault', href: '#/app', onClick: onHack },
           ]} />
           <LensList title="Contracts" links={[

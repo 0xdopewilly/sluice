@@ -3,11 +3,11 @@ import { SplitWords } from '../motion';
 import '../styles/home-faq.css';
 
 const FAQS = [
-  { q: 'What happens if my bot key leaks?', a: 'The thief can only trade the tokens you listed, at prices inside the range you signed, until you kill the session or it ends by itself. They can still make bad trades inside that range, so keep the hot side small. The sealed profit needs the Recovery Card, so it stays where it is.' },
+  { q: 'What happens if my bot key leaks?', a: 'The thief can only trade the tokens you listed, at prices inside the range you signed, until you kill the session or it ends by itself. They can still make bad trades inside that range, so keep the hot side small. The savings need the Recovery Card, so they stay where they are.' },
   { q: 'Can Sluice move my funds?', a: 'No. Your browser makes the keys, and you keep the Recovery Card. The contract only enforces the rules you set.' },
   { q: 'What if I lose the Recovery Card?', a: 'Then the cold chamber cannot be opened, by you or by anyone. That is why the vault only deploys after you prove you saved the card.' },
   { q: 'Why post-quantum?', a: 'Savings sit for a long time. The chamber opens with a hash-based signature, so it holds even against someone who can break the signatures wallets use today.' },
-  { q: 'What does it cost?', a: 'Sluice takes 0.25% of each sale your bot makes. Buying, deposits, withdrawals and opening the cold chamber are free. If an app brought you here, it gets half of that fee and you pay the same. You pay gas on X Layer. Starting a session also costs $0.001. That pays Fusebox, our earlier project, to check your daily limit on chain. We prepay it for you while the balance lasts.' },
+  { q: 'What does it cost?', a: 'Sluice takes 0.25% of each sale your bot makes, even one that loses money. Buying, deposits, withdrawals and opening the cold chamber are free. If an app brought you here, it gets half of that fee and you pay the same. You pay gas on X Layer. Starting a session also costs $0.001. That pays Fusebox, our earlier project, to check your daily limit on chain. We prepay it for you while the balance lasts.' },
 ];
 
 export function Faq() {

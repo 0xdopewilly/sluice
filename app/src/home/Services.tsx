@@ -7,7 +7,7 @@ import '../styles/home-services.css';
    scenes" by @kaolti; the models are ours. */
 const PARTS = [
   { g: 'gate', k: 'Session firewall', d: 'Your bot trades the tokens you list, at prices you signed. Anything else is refused.' },
-  { g: 'ratchet', k: 'Profit ratchet', d: 'Every sale moves a cut to savings. The bot can never take it back.' },
+  { g: 'ratchet', k: 'One-way savings', d: 'A cut of every sale moves to savings. The bot can never take it back.' },
   { g: 'chamber', k: 'Cold chamber', d: 'Savings sit behind a key your bot never sees.' },
   { g: 'lattice', k: 'Post-quantum keys', d: 'Signatures built to outlast quantum computers, checked by X Layer itself.' },
 ] as const;

@@ -5,8 +5,6 @@ contracts/broadcast/
 # app
 node_modules/
 dist/
-# X Layer's SDK, cloned by the first verification step
-xlayer-sdk/
 # never keys
 .env
 .env.*
