@@ -5,7 +5,7 @@ import { KNOWN_TOKENS, ORDER_TTL, PRICE_ONE, chainTime, explorerAddr, explorerTx
 import { GAS, balanceOf, getSessionKey, leastOut, quote, readPool, send, signOrder, type Order } from '../actions';
 import { ATTACKS, rob, type Attack, type Said } from '../attacks';
 import { okb, useSession, type SessionInfo } from './SessionStatus';
-import { ARENA, BOUNTY, BOUNTY_SHOWN, decodeErr, go, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
+import { ARENA, BOUNTY, BOUNTY_SHOWN, decodeErr, go, prizeWorth, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
 import { AttackBoard } from '../fx/AttackBoard';
 import { CardTease, RobberPack } from '../fx/RobberPack';
 import { readRobber, rankOf, RANKS } from '../robber';
@@ -169,13 +169,13 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const says = <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>;
 
   const tryAll = <><button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button><p>Or press them one at a time.</p></>;
-  const prize = live ? okb(live.cold) : '0.28', round = useRound().on;
+  const prize = live ? okb(live.cold) : '0.28', round = useRound().on, worth = prizeWorth(live ? Number(formatEther(live.cold)) : 0.28);
 
   return (
     <div className="df-arena" id="arena">
       <div>
         <h3>{open ? 'There is real money in here' : 'Rob your own vault'}</h3>
-        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>{round && (!live || live.cold > parseEther('0.27')) ? 'Worth about $25. ' : ''}Get it out and you keep it.</span></p>}
+        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>{round && worth ? `Worth about ${worth}. ` : ''}Get it out and you keep it.</span></p>}
         {open && <RoundClock />}
         <p>{open
           ? <>This is the private key of its trading bot. We printed it on purpose. <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">See the vault on X Layer</a>.</>

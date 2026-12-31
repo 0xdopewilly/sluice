@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { formatEther } from 'viem';
 import { pub, vaultAbi } from '../chain';
-import { ARENA } from '../site';
+import { ARENA, prizeWorth } from '../site';
 import { RoundClock, useRound } from '../console/RoundClock';
 import { saveRobber, type Robber } from '../robber';
 import { seen } from '../count';
@@ -15,8 +15,8 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
   const still = useReducedMotion() ?? false, round = useRound().on, [cold, setCold] = useState<bigint | null>(null);
   const [sent, setSent] = useState<{ copied: boolean; url: string } | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState('');
   useEffect(() => { let on = true; if (ARENA) pub.readContract({ address: ARENA.vault, abi: vaultAbi, functionName: 'coldBalance' }).then((v) => on && setCold(v as bigint), () => {}); return () => { on = false; }; }, []);
-  const full = round && (cold === null || Number(formatEther(cold)) > 0.27), sum = full ? '$25 of real OKB' : 'Real OKB';
-  const data: CardData = { name: me.name, face: me.face, rank: -1, tries: 0, locks: 0, took: 0, block: '', tx: '', stake: full ? '$25 IS IN IT.' : 'REAL OKB IS IN IT.' };
+  const full = round ? prizeWorth(cold === null ? 0.28 : Number(formatEther(cold))) : '', sum = full ? `${full} of real OKB` : 'Real OKB';
+  const data: CardData = { name: me.name, face: me.face, rank: -1, tries: 0, locks: 0, took: 0, block: '', tx: '', stake: full ? `${full} IS IN IT.` : 'REAL OKB IS IN IT.' };
   const say = `I'm about to try to rob a trading bot.\n\nIts private key is right there on the site, with ${full ? sum : 'real OKB'} behind it. Whoever gets it out keeps it.\n\nBeat me to it: ${LINK}\n\n${TAGS}`;
   useEffect(() => { if (me.name) saveRobber(me); setNote(''); }, [me]);
 
