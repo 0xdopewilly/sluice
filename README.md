@@ -40,6 +40,7 @@ The app makes its keys and signs inside the page with X Layer's official SDK, `x
 | First session policy, used by the arena vault | [0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9](https://web3.okx.com/explorer/x-layer/evm/address/0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9) |
 | Quantum canary | [0x44245f9815B9a6D238e09e21837f352E7A4d6C36](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) |
 | Public arena vault | [0x3479DC1fA96AF60fa74B043edF17E8598ec587ED](https://web3.okx.com/explorer/x-layer/evm/address/0x3479DC1fA96AF60fa74B043edF17E8598ec587ED) |
+| Tester bounty, holds 25 USDT0 in prizes | [0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A](https://web3.okx.com/explorer/x-layer/evm/address/0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A) |
 
 The source of both factories, all three policies, the canary and the public arena vault is published on Sourcify as an exact match. Both factories deploy the same vault code.
 

@@ -22,9 +22,9 @@ export const ARENA: { vault: Address; key: `0x${string}` } | null = {
 export const ML_DSA = '0x786C617965720000000000000000000000000100';
 export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 
-/* The tester bounty. Its contract goes here once it is live. Until then the page only shows while developing. */
+/* The tester bounty. The contract holds the prize money. VITE_BOUNTY points a test build at another one. */
 export const BOUNTY = {
-  contract: ((import.meta.env.VITE_BOUNTY as string | undefined) ?? null) as Address | null,
+  contract: ((import.meta.env.VITE_BOUNTY as string | undefined) ?? '0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A') as Address | null,
   winners: 5, prize: 5, results: 'Jan 5', claimBy: 'Jan 20',
   reportsEnd: Date.UTC(2027, 0, 4, 22, 59), closes: 'Jan 4, 22:59 UTC',
 };
