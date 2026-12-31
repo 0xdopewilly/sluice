@@ -5,7 +5,7 @@ import { KNOWN_TOKENS, ORDER_TTL, PRICE_ONE, chainTime, explorerAddr, explorerTx
 import { GAS, balanceOf, getSessionKey, leastOut, quote, readPool, send, signOrder, type Order } from '../actions';
 import { ATTACKS, rob, type Attack, type Said } from '../attacks';
 import { okb, useSession, type SessionInfo } from './SessionStatus';
-import { ARENA, BOUNTY, BOUNTY_SHOWN, atRob, decodeErr, go, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
+import { ARENA, BOUNTY, BOUNTY_SHOWN, decodeErr, go, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
 import { AttackBoard } from '../fx/AttackBoard';
 import { CardTease, RobberPack } from '../fx/RobberPack';
 import { readRobber, rankOf, RANKS } from '../robber';
@@ -87,14 +87,6 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const toCard = () => show('card', innerWidth > 900 ? 'center' : 'start'), toMoney = () => { setSkip(true); show('money', 'start'); };
   const forReal = (tx?: string, refused = 0) => { if (open && tx) setMe((r) => ({ ...r, tx, tries: r.tries + refused })); };
   const bounty = BOUNTY_SHOWN && Date.now() < BOUNTY.lastSale;
-
-  // Someone who came by the #/rob link lands here, once the page above has its full height.
-  useEffect(() => {
-    let t = 0;
-    const show = () => { if (!atRob()) return; clearTimeout(t); t = window.setTimeout(() => document.getElementById('arena')?.scrollIntoView({ block: document.getElementById('arena')!.offsetHeight > innerHeight * 0.8 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 700); };
-    show(); window.addEventListener('hashchange', show);
-    return () => { clearTimeout(t); window.removeEventListener('hashchange', show); };
-  }, []);
 
   const noVault = () => setVerdict({ kind: 'pending', text: 'Create a vault first. Then you can rob it here.' });
   const noWallet = () => { island.failed('No wallet connected', 'Connect a wallet to send this. The free tries do not need one.'); log('Connect a wallet first.'); };
@@ -211,7 +203,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
       </div>}
       {open && inside && <section className="df-turnbox df-plan">
         <h4><Turn n={1} done={me.plan} /> Plan your own robbery</h4>
-        <Plan vault={open.vault} botKey={open.key} most={live ? Number(formatEther(live.cold)) : 0.06} account={account} busy={!!busy} onSaid={(s) => { if (s.state === 'no') { setDid((d) => ({ ...d, free: true })); count('plan'); } }} />
+        <Plan vault={open.vault} botKey={open.key} most={live ? Number(formatEther(live.cold)) : 0.28} account={account} busy={!!busy} onSaid={(s) => { if (s.state === 'no') { setDid((d) => ({ ...d, free: true })); count('plan'); } }} />
       </section>}
       {inside && <section className="df-turnbox df-real">
         <h4><Turn n={2} done={did.real} /> Now for real</h4>

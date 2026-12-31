@@ -160,7 +160,7 @@ export function DocsPage() {
             <ul>
               <li>It has no owner and no admin. We cannot trip it, and nobody can reset it.</li>
               <li>It holds a small OKB reward for whoever trips it first. Anyone can add to it.</li>
-              <li>You can watch a vault react on the Defend screen. That is a simulation, and it is free.</li>
+              <li>You can attack a vault on the <a href="#/rob">Rob page</a>. The free tries are simulations against the real contract.</li>
             </ul>
           </section>
           <section id="security">

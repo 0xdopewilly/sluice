@@ -3,9 +3,8 @@ import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak25
 import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, canaryAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
 import { signWarm, WrongKey, send, balanceOf, tokenMeta, GAS } from '../actions';
-import { atRob, sayErr, type ConsoleProps } from '../site';
+import { go, sayErr, type ConsoleProps } from '../site';
 import { PasswordField } from '../fx/PasswordField';
-import { Arena } from './Arena';
 import { Freeze } from './Freeze';
 import { HoldConfirm } from '../fx/HoldConfirm';
 import { LimitSlider } from '../fx/LimitSlider';
@@ -24,7 +23,7 @@ const lastCanary = new Map<Address | null, boolean>();
 
 /* Defense. The emergency tools, each opened by its own key, then the arena,
    where you attack a vault with its session key. */
-export function Defense({ wallet, account, vault, setVault, connect, warmUnlocked, setWarmUnlocked, log, toCreate, card: given, cardTaken }: ConsoleProps & { toCreate: () => void; card: string; cardTaken: () => void }) {
+export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate, card: given, cardTaken }: ConsoleProps & { toCreate: () => void; card: string; cardTaken: () => void }) {
   const [coldSeed, setColdSeed] = useState('');
   // The person opened this vault with its card, in a browser that has no everyday key for it. Go straight to making one.
   const [fresh, setFresh] = useState(false), renew = useRef<HTMLDivElement>(null);
@@ -155,8 +154,6 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
     } catch (e: any) { log('Replacing the warm key failed: ' + sayErr(e)); island.failed('Warm key not replaced', sayErr(e)); } finally { setBusy(''); setSigning(false); }
   }
 
-  const [robFirst] = useState(atRob);   // somebody who came by the #/rob link sees that first
-  const arena = <Arena wallet={wallet} account={account} vault={vault} log={log} connect={connect} toCreate={toCreate} />;
   const card = (
     <div className="df-card">
       <label className="filebtn cv-file" data-guide={coldSeed ? undefined : 'card'}>{coldSeed ? 'Card loaded. Choose another' : 'Load your card file'}
@@ -169,14 +166,13 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
 
   return (
     <section className="df">
-      {robFirst && arena}
       <div className="cv-head">
         <h2>Defend the vault</h2>
         <p>{canaryOk === null ? 'Reading the quantum canary on chain 196.'
           : canaryOk ? 'The quantum canary is intact, so everyday keys still work.'
           : 'The quantum canary has tripped. Everyday keys are frozen. The post-quantum keys below still work.'}</p>
       </div>
-      {!vault && <NoVault text={`The three tools here run your own vault, and you do not have one yet. ${robFirst ? 'Above' : 'Further down'} you can rob ours for free, with no wallet.`} toCreate={toCreate} setVault={setVault} />}
+      {!vault && <NoVault text="The three tools here run your own vault, and you do not have one yet. On the Rob page you can attack ours for free, with no wallet." toCreate={toCreate} setVault={setVault} />}
 
       <div className="df-grid">
         <div className="df-tool">
@@ -224,7 +220,10 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
       </div>
       <label className="chk df-unwrap"><input type="checkbox" checked={unwrap} onChange={(e) => setUnwrap(e.target.checked)} /> Pay WOKB out as OKB</label>
 
-      {!robFirst && arena}
+      <div className="df-robit">
+        <div><h3>See it under attack</h3><p>Ten ways to steal the savings, with only the bot key. Try them on our vault{vault ? ' or on yours' : ''}. It is free.</p></div>
+        <button type="button" onClick={() => go('/rob')}>Go to the robbery</button>
+      </div>
 
       <Freeze />
 

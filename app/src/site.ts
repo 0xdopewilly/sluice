@@ -34,15 +34,14 @@ export const BOUNTY = {
   // Day 2 opens 20 hours after the first sale. A first sale later than this leaves no time for it.
   lastSale: Date.UTC(2027, 0, 4, 2, 0), startBy: 'Jan 3', saleBy: 'Jan 4, 02:00 UTC',
 };
-/* Somebody who already joined keeps their page. */
-const joined = () => { try { return !!localStorage.getItem('sluice.tester'); } catch { return false; } };
-export const BOUNTY_SHOWN = import.meta.env.DEV || !!import.meta.env.VITE_BOUNTY || (!!BOUNTY.contract && (Date.now() >= BOUNTY.opens || joined()));
+export const BOUNTY_SHOWN = import.meta.env.DEV || !!import.meta.env.VITE_BOUNTY || (!!BOUNTY.contract && Date.now() >= BOUNTY.opens);
 
-export type Route = '/' | '/bounty' | '/guide' | '/app' | '/partners' | '/docs' | '/proof' | '/lost';
-export const ROUTES: Route[] = ['/', '/guide', '/app', '/bounty', '/partners', '/docs', '/proof', '/lost'];
+export type Route = '/' | '/rob' | '/bounty' | '/guide' | '/app' | '/partners' | '/docs' | '/proof' | '/lost';
+export const ROUTES: Route[] = ['/', '/rob', '/guide', '/app', '/bounty', '/partners', '/docs', '/proof', '/lost'];
 export function readRoute(): Route {
   const h = location.hash.replace(/^#/, '').split('?')[0];
-  if (h.startsWith('/app') || h.startsWith('/rob')) return '/app';
+  if (h.startsWith('/rob')) return '/rob';
+  if (h.startsWith('/app')) return '/app';
   if (h.startsWith('/guide') || h.startsWith('/how')) return '/guide';
   if (h.startsWith('/partners')) return '/partners';
   if (h.startsWith('/bounty') || h.startsWith('/test')) return BOUNTY_SHOWN ? '/bounty' : '/';
@@ -60,8 +59,6 @@ export function keepRef() {
 export const readRef = () => { const r = localStorage.getItem(REF); return r && ADDRESS.test(r) ? (r as Address) : null; };
 export const dropRef = () => localStorage.removeItem(REF);
 export const refLink = (who: string, coin?: string) => `${location.origin}${location.pathname}#/app?ref=${who}${coin ? `&coin=${coin}` : ''}`;
-/* #/rob is the link to send people: the console, on Defend, at the public vault. */
-export const atRob = () => location.hash.startsWith('#/rob');
 export const go = (path: string) => { location.hash = path; };
 export function useRoute(): Route {
   const [r, setR] = useState<Route>(readRoute);

@@ -6,7 +6,7 @@ import { HomePage } from './pages/Home';
 import { NotFoundPage } from './pages/NotFound';
 import { island, reasonOf } from './console/tx';
 import { loadPage, pages } from './pages/load';
-import { ARENA, atRob, go, useRoute, type ConsoleTab, type Log } from './site';
+import { ARENA, go, useRoute, type ConsoleTab, type Log } from './site';
 import { VT } from './fx/route';
 import { txIsland } from './fx/txStore';
 
@@ -30,7 +30,7 @@ export default function App() {
   const [account, setAccount] = useState<Address | null>(null);
   const [wallet, setWallet] = useState<WalletClient | null>(null);
   const [provider, setProvider] = useState<unknown>(null);
-  const [tab, setTab] = useState<ConsoleTab>(() => (atRob() ? 'defense' : localStorage.getItem('sluice.vault') ? 'session' : 'create'));   // somebody with a vault comes back to use it
+  const [tab, setTab] = useState<ConsoleTab>(() => (localStorage.getItem('sluice.vault') ? 'session' : 'create'));   // somebody with a vault comes back to use it
   const [vault, setVault] = useState<Address | null>(() => (localStorage.getItem('sluice.vault') as Address) || null);
   const shown = useRef(vault), who = useRef(account); shown.current = vault; who.current = account;
   // The key that is open belongs to one vault, so remember which. For any other vault it counts as locked.
@@ -89,12 +89,10 @@ export default function App() {
   }, [account]);
 
   const launch = () => go('/app');
-  const Console = pages.console, Docs = pages.docs, Partners = pages.partners, Guide = pages.guide, Proof = pages.proof, Bounty = pages.bounty;
+  const Console = pages.console, Docs = pages.docs, Partners = pages.partners, Guide = pages.guide, Proof = pages.proof, Bounty = pages.bounty, Rob = pages.rob;
   const [load, setLoad] = useState<'wait' | 'done' | 'failed'>('wait');
   useEffect(() => { let on = true; loadPage(route).then(() => on && setLoad('done'), () => on && setLoad('failed')); return () => { on = false; }; }, [route]);
-  useEffect(() => { const on = () => { if (atRob()) setTab('defense'); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
-  const robbing = useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, atRob);
-  const hack = () => { setTab('defense'); go('/rob'); };
+  const hack = () => go('/rob');
 
   return (
     <>
@@ -105,20 +103,20 @@ export default function App() {
 
       <div className={VT.page}>
         {route === '/' && <HomePage onLaunch={launch} onHack={hack} />}
-        {route === '/app' && (robbing && tab === 'defense'
-          ? <PageHead title={ARENA ? 'Rob our vault.' : 'Rob your vault.'} sub={ARENA ? 'Real OKB is on the line. Open three locks, get the money out, and it is yours.' : 'Pretend its bot key leaked, and try to get the savings out.'} />
-          : <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />)}
+        {route === '/rob' && <PageHead title={ARENA ? 'Rob our vault.' : 'Rob your vault.'} sub={ARENA ? 'Real OKB is on the line. Open three locks, get the money out, and it is yours.' : 'Pretend its bot key leaked, and try to get the savings out.'} />}
+        {route === '/app' && <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />}
         {route === '/guide' && <PageHead title="How to use it." sub="Start with the robbery. It is free, and it shows you what the vault does." />}
         {route === '/partners' && <PageHead title="Keep half the fee." sub="For trading apps and bots. Your users trade from a vault you hold no keys to, and you earn on every sale they make." />}
         {route === '/proof' && <PageHead title="Check it yourself." sub="No wallet and no trust needed. This page asks X Layer, not us." />}
         {route === '/bounty' && <PageHead title="Test it. Get paid." sub="Use Sluice on two days, then tell us the truth about it. The five most useful reports get $5 each." />}
         {route === '/docs' && <PageHead title="Read the manual." sub="How to make a vault, connect a bot, and what each key can and cannot do." />}
-        {((route === '/app' && !Console) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners) || (route === '/guide' && !Guide) || (route === '/proof' && !Proof) || (route === '/bounty' && !Bounty)) && <Waiting failed={load === 'failed'} />}
+        {((route === '/app' && !Console) || (route === '/rob' && !Rob) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners) || (route === '/guide' && !Guide) || (route === '/proof' && !Proof) || (route === '/bounty' && !Bounty)) && <Waiting failed={load === 'failed'} />}
         {route === '/app' && Console && (
           <Console tab={tab} setTab={setTab} wallet={wallet} account={account}
             vault={vault} setVault={setVault} warmUnlocked={warmUnlocked} setWarmUnlocked={setWarmUnlocked}
             logs={logs} log={log} connect={onConnectClick} />
         )}
+        {route === '/rob' && Rob && <Rob wallet={wallet} account={account} vault={vault} log={log} logs={logs} connect={onConnectClick} toCreate={() => { setTab('create'); go('/app'); }} />}
         {route === '/partners' && Partners && <Partners wallet={wallet} account={account} />}
         {route === '/guide' && Guide && <Guide />}
         {route === '/docs' && Docs && <Docs />}
