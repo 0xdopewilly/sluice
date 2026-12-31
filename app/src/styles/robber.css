@@ -3,6 +3,10 @@
 .df-prize b { font-family: var(--f-display); font-weight: 700; font-size: clamp(3.25rem, 7vw, 5.5rem); line-height: .86; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .df-prize small { font-size: .42em; letter-spacing: .02em; }
 .df-prize span { font-weight: 700; }
+.df-arena .df-clock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); justify-self: start; margin: 0 0 var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--r-md, .75rem); background: #0b0c0c; color: #f4f4f6; }
+.df-clock b { color: #9bf24a; font-family: var(--f-display); font-weight: 700; font-size: var(--t-2xl, 2rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.df-clock span { color: inherit; }
+.df-clock .nf-wheel { width: .56em; } .df-clock .nf-col > span { text-align: center; } .df-clock .nf-sep { padding: 0 .06em; }
 .rp { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--s-6) var(--s-8); align-items: center; padding: var(--s-6); border-radius: var(--r-lg); background: radial-gradient(60rem 30rem at 18% 40%, rgba(155, 242, 74, .16), transparent 62%), #0b0c0c; scroll-margin-top: var(--nav-clear); }
 .df-arena { overflow: clip; }
 .df-arena .rp h4, .df-arena .rp p, .df-arena .rp label { color: #f4f4f6; margin: 0; }

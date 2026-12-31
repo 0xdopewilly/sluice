@@ -76,7 +76,7 @@ Every transaction sent from the app also carries Sluice's X Layer [Builder Code]
 
 ## The public arena
 
-The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how.
+The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how. From Dec 31 2026, 20:00 UTC to Jan 1 2027, 20:00 UTC the savings hold about $25. After those 24 hours we may take that money back with the cold key, and the arena keeps running with a smaller amount.
 
 The page is a game with three locks, and X Layer gives every answer:
 

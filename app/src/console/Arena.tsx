@@ -10,6 +10,7 @@ import { AttackBoard } from '../fx/AttackBoard';
 import { CardTease, RobberPack } from '../fx/RobberPack';
 import { readRobber, rankOf, RANKS } from '../robber';
 import { Heist } from './Heist';
+import { RoundClock, endsHere, useRound } from './RoundClock';
 import { Plan } from './Plan';
 import { Choice } from '../fx/Choice';
 import { island } from './tx';
@@ -172,13 +173,14 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const says = <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>;
 
   const tryAll = <><button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button><p>Or press them one at a time.</p></>;
-  const prize = live ? okb(live.cold) : '0.06';
+  const prize = live ? okb(live.cold) : '0.28', round = useRound().on;
 
   return (
     <div className="df-arena" id="arena">
       <div>
         <h3>{open ? 'There is real money in here' : 'Rob your own vault'}</h3>
-        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>Get it out and you keep it.</span></p>}
+        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>{round && (!live || live.cold > parseEther('0.27')) ? 'Worth about $25. ' : ''}Get it out and you keep it.</span></p>}
+        {open && <RoundClock />}
         <p>{open
           ? <>This is the private key of its trading bot. We printed it on purpose. <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">See the vault on X Layer</a>.</>
           : 'Pretend this session key leaked. It is the one this browser made for your vault. It holds no OKB, and nothing it signs can reach the cold chamber.'}</p>
@@ -187,8 +189,9 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
         {ARENA && own && <Choice label="Which vault to rob" value={where} onChange={(v) => { setWhere(v); setVerdict(null); setSaid({}); }} options={[['public', 'The public one'], ['own', 'Your own']] as const} />}
       </div>
       {open ? <section className="df-turnbox">
-        <h4>How it works</h4>
-        <ol className="df-how"><li>Work your way through three locks. You need no wallet, and it is free.</li><li>Then you stand in front of the money, with everything a thief can get.</li><li>Take it out and it is yours. No forms and no questions. The contract pays you on the spot.</li></ol>
+        <h4>How to win</h4>
+        <ol className="df-how"><li><b>Open the three locks.</b> It is free and you need no wallet. This gets you a card and a place in front of the money. It does not pay yet.</li><li><b>Get the OKB out of the vault.</b> Use the ten ways we give you, or your own. If one works, you need a wallet with a few cents of OKB to send it.</li><li><b>Keep it.</b> The contract pays you on the spot. No forms and no questions. The first one out takes the money.</li></ol>
+        <p>{round ? `You have until ${endsHere()} on your clock. If nobody gets it out, we take the money back with the cold key.` : 'We may take the money back with the cold key at any time now. Whatever is still in there is yours if you get it out.'}</p>
         {rank >= 0 ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <CardTease />}
       </section> : <section className="df-turnbox"><h4><Turn n={1} done={did.free} /> Try it for free</h4><p>No wallet needed, and nothing is sent. The real contract answers each one.</p>{tryAll}</section>}
       {open && <Heist vault={open.vault} botKey={open.key} info={info} from={account ?? address} me={me} setMe={setMe} inside={inside} prize={prize} onSkip={toMoney} toMoney={toMoney} onOpen={() => setDid((d) => ({ ...d, free: true }))} />}

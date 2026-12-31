@@ -19,6 +19,8 @@ export const ARENA: { vault: Address; key: `0x${string}` } | null = {
   vault: '0x3479DC1fA96AF60fa74B043edF17E8598ec587ED',
   key: '0xc056261a1ea3608c8f6f70c5fdaf925290e54870dad6f7d4e2c45c654745dadf',
 };
+/* The robbery with $25 in the savings runs for 24 hours, from Dec 31 2026, 20:00 UTC. After that the owner may take the money back. */
+export const ROUND_ENDS = Date.UTC(2027, 0, 1, 20, 0);
 export const ML_DSA = '0x786C617965720000000000000000000000000100';
 export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 
