@@ -195,6 +195,7 @@ export const vaultAbi = [
   { type: 'function', name: 'rotateMlDsaKey', stateMutability: 'nonpayable',
     inputs: [{ type: 'bytes' }, { type: 'bytes' }, { type: 'bytes32' }, { type: 'uint64' }], outputs: [] },
   { type: 'function', name: 'mldsaPkHash', stateMutability: 'view', inputs: [], outputs: [{ type: 'bytes32' }] },
+  { type: 'function', name: 'slhRootPk', stateMutability: 'view', inputs: [], outputs: [{ type: 'bytes32' }] },
   { type: 'function', name: 'bandOf', stateMutability: 'view', inputs: [{ type: 'address' }, { type: 'address' }], outputs: [{ type: 'uint128' }, { type: 'uint128' }] },
   { type: 'function', name: 'pqDigest', stateMutability: 'view', inputs: [{ type: 'uint8' }, { type: 'uint64' }, { type: 'bytes32' }], outputs: [{ type: 'bytes32' }] },
   { type: 'function', name: 'hashSwapOrder', stateMutability: 'view', inputs: [orderTuple], outputs: [{ type: 'bytes32' }] },

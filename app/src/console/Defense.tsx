@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak256, parseEther, size } from 'viem';
 import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, canaryAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
@@ -24,8 +24,16 @@ const lastCanary = new Map<Address | null, boolean>();
 
 /* Defense. The emergency tools, each opened by its own key, then the arena,
    where you attack a vault with its session key. */
-export function Defense({ wallet, account, vault, setVault, connect, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
+export function Defense({ wallet, account, vault, setVault, connect, warmUnlocked, setWarmUnlocked, log, toCreate, card: given, cardTaken }: ConsoleProps & { toCreate: () => void; card: string; cardTaken: () => void }) {
   const [coldSeed, setColdSeed] = useState('');
+  // The person opened this vault with its card, in a browser that has no everyday key for it. Go straight to making one.
+  const [fresh, setFresh] = useState(false), renew = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!given) return; setColdSeed(given); setFresh(true); cardTaken(); }, [given]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => renew.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 450);   // after the screen has slid in
+    return () => clearTimeout(t);
+  }, [fresh]);
   const [take, setTake] = useState<string>(ADDR.wokb);   // what to sweep: WOKB, a known token, or 'other'
   const [other, setOther] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -193,10 +201,11 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
           {take === 'other' && <label className="df-take">Token address<input placeholder="0x…" spellCheck={false} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
           <HoldConfirm guide={coldSeed || busy === 'sweep' ? 'sweep' : undefined} disabled={!vault} tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Sweeping'}>Hold to sweep</HoldConfirm>
         </div>
-        <div className="df-tool df-wide">
+        <div className="df-tool df-wide df-renew" ref={renew}>
           <div>
             <h3>Replace the warm key</h3>
             <p>Use this if the warm key was stolen, or if you forgot its password. Your Recovery Card names a new one. The old key and every session it started stop at once, and a killed vault opens again. The savings do not move.</p>
+            {fresh && !replaced && <p className="df-done" role="status">Your card opened vault <span className="mono">{vault?.slice(0, 6)}…{vault?.slice(-4)}</span>. This browser has no everyday key for it, so pick a password and hold the button. Then you can trade from here. The old key stops, and so does every session it started.</p>}
             {replaced && <p className="df-done" role="status">{replaced}</p>}
           </div>
           <div className="df-swap">

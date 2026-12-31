@@ -1,0 +1,10 @@
+.vp { margin: var(--s-4) 0; padding: var(--s-3) var(--s-5); border-radius: var(--r-md); background: var(--card-2); }
+.vp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); }
+.vp p { margin: 0; line-height: var(--lh-body); }
+.vp .mono { font-size: 1em; }
+.vp-row > label:first-child { display: flex; flex: 1 1 24rem; flex-direction: row; align-items: center; gap: var(--s-3); max-width: 44rem; margin: 0; white-space: nowrap; }
+.vp-row select { flex: 1; min-width: 0; min-height: var(--tap); margin: 0; text-overflow: ellipsis; }
+.vp .vp-card { flex: none; margin: 0; }
+.vp-note, .vp .cv-error { margin-top: var(--s-2); }
+.df-renew { scroll-margin-top: 6rem; }
+@media (max-width: 640px) { .vp-row > label:first-child { flex-direction: column; align-items: stretch; flex-basis: 100%; } }

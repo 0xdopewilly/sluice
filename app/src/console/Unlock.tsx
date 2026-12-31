@@ -29,12 +29,12 @@ export function Unlock({ vault, log, setWarmUnlocked, guide }: { vault: Address 
   }
   if (away) return (
     <div className="sw-unlock" data-guide={guide} data-away="">
-      <p>The warm key of this vault is not in this browser. Open Sluice in the browser you made the vault in, or go to Defend and make a new key with your Recovery Card.</p>
+      <p>The warm key of this vault is not in this browser. Open Sluice in the browser you made the vault in. Or press Open with my card above, and your card makes a new key for this browser.</p>
     </div>
   );
   return (
     <div className="sw-unlock" data-guide={guide}>
-      <PasswordField value={pw} onChange={(v) => { setPw(v); setBad(false); }} label="Vault password" placeholder="Unlocks the warm key" autoComplete="current-password" onEnter={unlock} invalid={bad} />
+      <PasswordField value={pw} onChange={(v) => { setPw(v); setBad(false); }} label={vault ? `Password of vault ${vault.slice(0, 6)}…${vault.slice(-4)}` : 'Vault password'} placeholder="Unlocks the warm key" autoComplete="current-password" onEnter={unlock} invalid={bad} />
       {bad && <p className="cv-error" role="alert">That password does not open this warm key.</p>}
       <button onClick={unlock} disabled={!vault || !pw}>Unlock the warm key</button>
     </div>
