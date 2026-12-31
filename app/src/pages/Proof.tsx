@@ -101,7 +101,7 @@ export function ProofPage() {
           <div><dt>The check built into X Layer</dt><dd>In use. The vault asks X Layer's own code about every one of these signatures before it moves anything.</dd></div>
           <div><dt>The developer SDK</dt><dd>In use. This app makes its keys and signatures with it.</dd></div>
           <div><dt>Labels on the explorer</dt><dd>All {SIGNED.length} transactions above have one.</dd></div>
-          <div><dt>The wallet upgrade</dt><dd>OKX Wallet has said it is coming soon. A vault here never records which wallet made it, and your wallet's key cannot move its money. So if you upgrade your wallet and keep your address, your vault needs no change. We cannot test that with OKX Wallet until it is out.</dd></div>
+          <div><dt>The wallet upgrade</dt><dd>Ready for it. X Layer already keeps <a href="https://web3.okx.com/explorer/x-layer/evm/address/0x97cfa1f04861fec1d3093caae908261fbe4e61ae" target="_blank" rel="noreferrer">a record of wallets</a> that switched off their old key. We ran this whole app as one of them on a private copy of X Layer, and all 27 steps passed. If you upgrade your wallet later and keep your address, your vault needs no change. We have not tested signing inside OKX Wallet with an upgraded account.</dd></div>
         </dl>
       </Part>
       <Part title="Where one sale went" kind="Real transactions" say={<p>The bot sold a little of what it held. In the same transaction the vault split the money. We made this sale ourselves: <Tx hash={SALE} />. A sale that loses money is split the same way.</p>}><Split /></Part>

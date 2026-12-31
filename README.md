@@ -17,6 +17,17 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 
 `contracts/src/interfaces/ITapeout.sol` and `contracts/src/libraries/Sockets.sol` come from Fusebox and are unchanged.
 
+## For judges
+
+| What you score | What is there | Where to check |
+| --- | --- | --- |
+| Post-quantum integration | Starting a session, stopping the bot and taking back the trading balance each need an ML-DSA-65 signature. The savings open only with an SLH-DSA one. X Layer's own precompiles check both, on mainnet. | [Proof page](https://sluicevault.com/#/proof), or `npm run verify` below |
+| Business model | 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
+| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it. A tester bounty with 25 USDT0 locked in a contract. As of Dec 31 every transaction is still our own. | [Rob it](https://sluicevault.com/#/rob), [the bounty](https://sluicevault.com/#/bounty) |
+| Completeness and design | Works on mainnet from start to finish. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
+
+Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/#/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof).
+
 ## Three keys
 
 | Key | Scheme | Where it lives | What it can do |
@@ -57,7 +68,7 @@ X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/
 | Native verification on mainnet | The vault calls both precompiles before it moves anything |
 | SDK | The app makes its keys and signs with `xlayer-pqc` |
 | Explorer labels | All eight transactions below carry one |
-| OKX Wallet upgrade | Not out yet. A vault never records the wallet that made it and that wallet's key cannot move its money, so an upgraded wallet should need no change here |
+| Wallet upgrade | X Layer already keeps a record of wallets that switched off their old key, at `0x97cfa1f04861fec1d3093caae908261fbe4e61ae`. We ran the whole app as one of those wallets on a private copy of X Layer: making a vault, trading, stopping the bot, and taking OKB back out. All 27 steps passed. A vault never records the wallet that made it and that wallet's key cannot move its money, so upgrading later changes nothing here. Signing inside OKX Wallet with an upgraded account is not tested |
 
 Every transaction sent from the app also carries Sluice's X Layer [Builder Code](https://web3.okx.com/onchainos/dev-docs/xlayer/developer/builder-codes/overview), `877mbm5u5st8lpla`, so X Layer can count what people do here. The contracts ignore it.
 
