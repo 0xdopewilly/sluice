@@ -4,7 +4,7 @@ A post-quantum vault for people who let bots trade memecoins on X Layer, includi
 
 A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
 
-**Live at [sluice-vault.vercel.app](https://sluice-vault.vercel.app)**
+**Live at [sluicevault.com](https://sluicevault.com)**
 
 Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts, the app and the scripts here were written during the event. Sluice uses Fusebox, an earlier project by the same builder, for one check: a daily cap circuit that every new session has to pass.
 
@@ -87,7 +87,7 @@ We also pressed the two real arena buttons once ourselves, to show what the bot 
 
 ## Reproducible verification steps
 
-The quickest way is the [Proof page](https://sluice-vault.vercel.app/#/proof). It runs the first check in your browser and needs nothing installed.
+The quickest way is the [Proof page](https://sluicevault.com/#/proof). It runs the first check in your browser and needs nothing installed.
 
 To run everything yourself you need Node 22 or newer. No wallet and no key is needed, and nothing is sent to the chain. Every step starts in the main folder of this repository.
 
