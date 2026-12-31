@@ -49,6 +49,7 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
   }, [vault]);
 
   function loadCardFile(file: File) {
+    if (file.type.startsWith('image/')) return log('That is a picture, and it has no secret in it. Choose the card file, which ends in .json.');
     const r = new FileReader();
     r.onload = () => {
       try { const j = JSON.parse(String(r.result)); const s = j.sluiceColdSeed || j.coldSeed;

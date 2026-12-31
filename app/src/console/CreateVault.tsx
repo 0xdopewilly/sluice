@@ -9,6 +9,7 @@ import { LimitSlider } from '../fx/LimitSlider';
 import { KeySteps, type KeyStep } from '../fx/KeySteps';
 import { PasswordField } from '../fx/PasswordField';
 import { RecoveryTicket } from '../fx/RecoveryTicket';
+import { CardPicture } from './CardPicture';
 import { island, reasonOf } from './tx';
 import { dropRef, readRef, type ConsoleProps } from '../site';
 import '../styles/console-create.css';
@@ -47,6 +48,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
   // card is really saved to disk and is the right one, before the vault ever goes live.
   const miss = (why: string) => { setWrongCard(why); log(why); };
   function verifyReupload(file: File) {
+    if (file.type.startsWith('image/')) return miss(`That is a picture, and it has no secret in it. Choose the file called ${cardFile}.`);
     const r = new FileReader();
     r.onload = async () => {
       try {
@@ -82,6 +84,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
   }
 
   const wiped = gen?.coldSeedHex === 'wiped';
+  const cardFile = `sluice-card-${gen?.slhRootPk.slice(2, 10)}.json`;
   const cardJson = gen && !wiped ? JSON.stringify({ sluiceColdSeed: gen.coldSeedHex, slhRootPk: gen.slhRootPk }) : '';
   const done = [!!gen, downloaded, verified, created];
   const next = done.indexOf(false) === -1 ? done.length : done.indexOf(false);
@@ -89,7 +92,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
   const advance = () => setPicked(null);
 
   const download = cardJson && (
-    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} download={`sluice-card-${gen!.slhRootPk.slice(2, 10)}.json`}
+    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} download={cardFile}
        href={`data:application/json,${encodeURIComponent(cardJson)}`}
        onClick={() => { setDownloaded(true); advance(); }}>{downloaded ? 'Download it again' : 'Download the card'}</a>
   );
@@ -111,16 +114,22 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
     {
       id: 'download', title: 'Download the card', tone: 'warm', glyph: 'card', done: done[1], disabled: next < 1,
       hint: 'Save the Recovery Card and keep it offline. It is the only thing that can open the cold chamber, so there is no way back without it.',
-      content: <div className="cv-actions">{download}</div>,
+      content: (
+        <>
+          <div className="cv-actions">{download}<CardPicture className="linkbtn" /></div>
+          <p className="cv-note cv-small">The 3D picture is for keeping or posting. It has no secret in it, so it cannot open your savings. Only the downloaded card can.</p>
+        </>
+      ),
     },
     {
       id: 'verify', title: 'Prove you saved it', tone: 'cold', glyph: 'verify', done: done[2], disabled: next < 2,
-      hint: 'Give back the file you just saved. Sluice derives the SLH-DSA key from it again and checks it against this vault, so a lost or wrong card is caught before anything goes live.',
+      hint: 'Press the button and choose the file you just downloaded. Sluice checks that it really opens this vault. The file stays on your device.',
       content: verified
         ? <p className="cv-note">The card matches this vault.</p>
         : (
           <>
-            <label className="filebtn cv-file">Choose the card you saved
+            <p className="cv-note cv-small">Look in your Downloads folder for <strong className="mono">{cardFile}</strong></p>
+            <label className="linkbtn primary cv-file">Choose the card you saved
               <input className="vh" type="file" accept="application/json,.json"
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { advance(); verifyReupload(f); } }} />
             </label>
@@ -156,6 +165,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
         <KeySteps active={open} steps={steps} onSelect={setPicked} label={created ? 'Vault live' : 'Sealing the chamber'} />
         <RecoveryTicket className={`cv-ticket ${gen ? '' : 'is-waiting'}`} printed={!!gen} qr={wiped ? undefined : qr} rootPk={gen?.slhRootPk ?? ''}
           seed={!gen || wiped ? undefined : gen.coldSeedHex} verified={verified}>
+          {downloaded && <CardPicture />}
           {created && <p className="cv-note">Vault created. The cold seed is gone from this browser and lives only on your card.</p>}
         </RecoveryTicket>
       </div>

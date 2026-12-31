@@ -169,7 +169,7 @@ function create() {
 /* The studio, built out of light panels and baked once into a reflection map.
    Panels fade from one side to the other, so a flat metal face carries a slow
    gradient instead of one grey. */
-function room(pmrem: PMREMGenerator, light: boolean): Texture {
+export function room(pmrem: PMREMGenerator, light: boolean): Texture {
   const s = new Scene();
   const paint = (g: BufferGeometry, at: (i: number) => [number, number, number]) => {
     const n = g.attributes.position.count, c = new Float32Array(n * 3);
