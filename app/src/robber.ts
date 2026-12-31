@@ -3,7 +3,8 @@ export type Robber = { name: string; face: number; tries: number; did: string[];
   /** How many of the three locks are open, when the first turn was, and how long all three took. */
   locks: number; start: number; took: number };
 const KEY = 'sluice.robber', NEW: Robber = { name: '', face: 0, tries: 0, did: [], plan: false, tx: '', block: '', opened: false, locks: 0, start: 0, took: 0 };
-export const cleanName = (s: string) => s.replace(/[^\w@. -]/g, '').replace(/\s+/g, ' ').slice(0, 16);
+/** An X name, however it was typed or pasted: name, @name or a link to the profile. X allows letters, numbers and _, 15 at most. */
+export const cleanName = (s: string) => { const n = s.trim().replace(/^.*(?:x|twitter)\.com\//i, '').split(/[/?#]/)[0].replace(/\W/g, '').slice(0, 15); return n && `@${n}`; };
 export function readRobber(): Robber {
   try { const r = { ...NEW, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; return { ...r, name: cleanName(String(r.name)), did: Array.isArray(r.did) ? r.did : [] }; } catch { return NEW; }
 }

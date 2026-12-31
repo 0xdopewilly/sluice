@@ -8,7 +8,7 @@ import '../styles/robber.css';
    After two Kites clips. The pack you drag along its top edge until the strip tears off, and the burst behind it:
    "Holo card pack you can tear open" by @Yassshhu. The foil that shifts under the pointer: "Holographic card with
    material presets" by @sucodeee. Ours has one card, chrome or lime, and no rainbow. */
-const LINK = 'https://sluicevault.com/rob', SPRING = { stiffness: 260, damping: 26 };
+const LINK = 'https://sluicevault.com/rob', TAGS = '@sentinel_dapper @sluicevault', SPRING = { stiffness: 260, damping: 26 };
 const BITS = Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, far = 130 + (i % 5) * 38; return { x: Math.cos(a) * far, y: Math.sin(a) * far * .9 - 60, r: (i % 2 ? 1 : -1) * (140 + i * 13), c: i % 3 }; });
 
 export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void }) {
@@ -30,7 +30,7 @@ export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) =
   async function save(kind: 'post' | 'file') {
     const tries = `${me.tries} ${me.tries === 1 ? 'try' : 'tries'}`;
     const text = me.locks ? `I opened ${me.locks} of 3 locks on a real vault${me.took ? ` in ${clock(me.took)}` : ''}. ${tries}.` : 'I tried to rob a trading bot\'s vault with its own private key.';
-    const say = `${text}${me.tx ? ' Then I did it for real, on chain.' : ''}\n\nThe money is still in there. Get it out and you keep it. Your turn: ${LINK}`;
+    const say = `${text}${me.tx ? ' Then I did it for real, on chain.' : ''}\n\nThe money is still in there. Get it out and you keep it. Your turn: ${LINK}\n\n${TAGS}`;
     try {
       const make = robberPicture(data), name = 'sluice-robber-card.png';
       if (kind === 'post') {
@@ -72,11 +72,11 @@ export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) =
       </div>
       <div className="rp-side">
         <h4>{!ready ? 'There is a card in here for you' : me.opened ? 'Your robber\'s card' : 'You earned it. Tear it open'}</h4>
-        <p>{!ready ? 'Open the first lock and the pack is yours. It is free, and your name goes on the card.' : me.opened ? rank === 3 ? 'That is the top rank. Put your name on it and show people.' : 'Put your name on it and show people. Every lock you open raises the rank.' : 'Drag along the top of the pack, or press the button.'}</p>
+        <p>{!ready ? 'Open the first lock and the pack is yours. It is free, and your X name goes on the card.' : me.opened ? rank === 3 ? 'That is the top rank. Put your X name on it and show people.' : 'Put your X name on it and show people. Every lock you open raises the rank.' : 'Drag along the top of the pack, or press the button.'}</p>
         {ready && !me.opened && <button className="primary" onClick={press}>Tear it open</button>}
         {ready && me.opened && <>
           <div className="rp-name">
-            <label>Name on the card<input value={me.name} maxLength={16} placeholder="@you" spellCheck={false} autoComplete="off" onChange={(e) => setMe((r) => ({ ...r, name: cleanName(e.target.value) }))} /></label>
+            <XName me={me} setMe={setMe} />
             <button type="button" onClick={() => setMe((r) => ({ ...r, face: (r.face + 1) % FACES }))}>Change the face</button>
           </div>
           <div className="rp-do"><button className="primary" onClick={() => save('post')}>Post it on X</button><button onClick={() => save('file')}>Save the picture</button></div>
@@ -87,13 +87,17 @@ export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) =
     </section>
   );
 }
-/* What a robber can earn, shown before the first try. */
-export function CardTease() {
+/* Asked before the first lock too, so the card has a name by the time it is earned. It stays in this browser until they post it. */
+export const XName = ({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void }) => (
+  <label>Your X name<input value={me.name} placeholder="@you" spellCheck={false} autoComplete="off" autoCapitalize="none" onChange={(e) => { const name = cleanName(e.target.value); setMe((r) => ({ ...r, name })); }} /></label>
+);
+/* What a robber can earn, shown before the first try, with their own name on it as they type. */
+export function CardTease({ name }: { name: string }) {
   const a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { let on = true; const base = { name: '@you', tries: 19, locks: 3, took: 252_000, block: '', sample: true };
+  useEffect(() => { let on = true; const base = { name: name || '@you', tries: 19, locks: 3, took: 252_000, block: '', sample: true };
     cardFonts().then(() => { if (!on || !a.current || !b.current) return; drawCard(a.current, { ...base, face: 2, rank: 2, tx: '' }); drawCard(b.current, { ...base, face: 3, rank: 3, tx: '0x' }); });
-    return () => { on = false; }; }, []);
-  return <div className="rp-tease"><div aria-hidden="true"><canvas ref={a} width={900} height={1260} /><canvas ref={b} width={900} height={1260} /></div><p>Open a lock and you get a card with your name on it. Rob it on chain and it turns green.</p></div>;
+    return () => { on = false; }; }, [name]);
+  return <div className="rp-tease"><div aria-hidden="true"><canvas ref={a} width={900} height={1260} /><canvas ref={b} width={900} height={1260} /></div><p>Open a lock and this card is yours, to post on X. Rob it on chain and it turns green.</p></div>;
 }
 const open_ = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 

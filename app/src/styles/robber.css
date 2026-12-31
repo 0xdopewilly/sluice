@@ -50,6 +50,8 @@
 .rp-side { display: grid; gap: var(--s-4); align-content: center; justify-items: start; }
 .rp-name { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); width: 100%; }
 .rp-name label { flex: 1 1 13rem; display: grid; gap: var(--s-2); }
+.df-arena .df-who { max-width: 24rem; margin-top: var(--s-2); } .df-who label { color: var(--plate-ink); font-weight: 700; }
+.df-arena .df-who input { width: 100%; background: #0b0c0c; color: #f4f4f6; border: 1px solid #0b0c0c; } .df-arena .df-who input::placeholder { color: #a9b0b3; }
 .df-arena .rp input { width: 100%; background: #151818; color: #f4f4f6; border: 1px solid rgba(244, 244, 246, .34); }
 .df-arena .rp input::placeholder { color: #a9b0b3; }
 .rp-do { display: flex; flex-wrap: wrap; gap: var(--s-3); }
