@@ -8,7 +8,8 @@ import '../styles/robber.css';
    After two Kites clips. The pack you drag along its top edge until the strip tears off, and the burst behind it:
    "Holo card pack you can tear open" by @Yassshhu. The foil that shifts under the pointer: "Holographic card with
    material presets" by @sucodeee. Ours has one card, chrome or lime, and no rainbow. */
-const LINK = 'https://sluicevault.com/rob', TAGS = '@sentinel_dapper @sluicevault', SPRING = { stiffness: 260, damping: 26 };
+export const LINK = 'https://sluicevault.com/rob', TAGS = '@sentinel_dapper @sluicevault';
+const PICTURE = 'sluice-robber-card.png', SPRING = { stiffness: 260, damping: 26 };
 const BITS = Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, far = 130 + (i % 5) * 38; return { x: Math.cos(a) * far, y: Math.sin(a) * far * .9 - 60, r: (i % 2 ? 1 : -1) * (140 + i * 13), c: i % 3 }; });
 
 export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void }) {
@@ -32,17 +33,8 @@ export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) =
     const text = me.locks ? `I opened ${me.locks} of 3 locks on a real vault${me.took ? ` in ${clock(me.took)}` : ''}. ${tries}.` : 'I tried to rob a trading bot\'s vault with its own private key.';
     const say = `${text}${me.tx ? ' Then I did it for real, on chain.' : ''}\n\nThe money is still in there. Get it out and you keep it. Your turn: ${LINK}\n\n${TAGS}`;
     try {
-      const make = robberPicture(data), name = 'sluice-robber-card.png';
-      if (kind === 'post') {
-        if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
-          const file = new File([await make], name, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text: say });
-        }
-        // A post link cannot carry a picture, so it goes on the clipboard and the person pastes it in.
-        const copied = await navigator.clipboard.write([new ClipboardItem({ 'image/png': make })]).then(() => true, () => false);
-        setNote(copied ? 'Your card is copied. Paste it into the post.' : 'Save the picture, then add it to the post.');
-        open_(`https://x.com/intent/post?text=${encodeURIComponent(say)}`); return;
-      }
+      const make = robberPicture(data), name = PICTURE;
+      if (kind === 'post') { const went = await postOnX(make, say); if (went.how === 'opened') setNote(went.copied ? 'Your card is copied. Paste it into the post.' : 'Save the picture, then add it to the post.'); return; }
       const url = URL.createObjectURL(await make), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); setNote('Saved.');
     } catch (e: any) { if (e?.name !== 'AbortError') setNote('This browser could not make the picture. A screenshot of the card works too.'); }
   }
@@ -99,9 +91,18 @@ export function CardTease({ name }: { name: string }) {
     return () => { on = false; }; }, [name]);
   return <div className="rp-tease"><div aria-hidden="true"><canvas ref={a} width={900} height={1260} /><canvas ref={b} width={900} height={1260} /></div><p>Open a lock and this card is yours, to post on X. Rob it on chain and it turns green.</p></div>;
 }
-const open_ = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+/** Hands the card and the words to X. A phone shares both at once. A post link cannot carry a picture, so elsewhere the picture
+    goes on the clipboard and the person pastes it in. */
+export async function postOnX(picture: Promise<Blob>, say: string, leaving?: () => void): Promise<{ how: 'shared' | 'cancelled' } | { how: 'opened'; copied: boolean; url: string }> {
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+    const file = new File([await picture], PICTURE, { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) try { await navigator.share({ files: [file], text: say }); return { how: 'shared' }; } catch (e: any) { if (e?.name === 'AbortError') return { how: 'cancelled' }; }   // this phone will not share: use the link
+  }
+  const copied = await (async () => navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]))().then(() => true, () => false), url = `https://x.com/intent/post?text=${encodeURIComponent(say)}`;
+  leaving?.(); window.open(url, '_blank', 'noopener,noreferrer'); return { how: 'opened', copied, url };
+}
 
-function Card({ data, still }: { data: CardData; still: boolean }) {
+export function Card({ data, still }: { data: CardData; still: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), back = useRef<HTMLCanvasElement>(null), [ready, setReady] = useState(false);
   useEffect(() => { cardFonts().then(() => setReady(true)); }, []);
   useLayoutEffect(() => { if (canvas.current) drawCard(canvas.current, data); }, [data.name, data.face, data.rank, data.tries, data.locks, data.took, data.block, data.tx, ready]);
@@ -118,7 +119,7 @@ function Card({ data, still }: { data: CardData; still: boolean }) {
       <motion.div className="rp-turn" style={{ rotateX, rotateY }}>
       <canvas ref={back} className="rp-back" width={900} height={1260} aria-hidden="true" />
       <div className="rp-card">
-        <canvas ref={canvas} width={900} height={1260} role="img" aria-label={`Robber's card. ${data.name || 'Name unknown'}. ${RANKS[Math.max(0, data.rank)].name}. ${data.locks} of 3 locks, ${data.tries} ${data.tries === 1 ? 'try' : 'tries'}, 0 OKB.`} />
+        <canvas ref={canvas} width={900} height={1260} role="img" aria-label={`Robber's card. ${data.name || 'Name unknown'}. ${data.rank < 0 ? 'New robber' : RANKS[data.rank].name}. ${data.locks} of 3 locks, ${data.tries} ${data.tries === 1 ? 'try' : 'tries'}, 0 OKB.`} />
         <motion.i className="rp-sheen" style={{ x: foil, y: glare }} />
       </div>
       </motion.div>

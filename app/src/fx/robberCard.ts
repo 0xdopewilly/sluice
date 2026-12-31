@@ -2,7 +2,9 @@
    A mugshot: height lines, a striped shirt, a mask, and a board with the name on it. Everything is drawn here. */
 import { RANKS, clock } from '../robber';
 
-export type CardData = { name: string; face: number; rank: number; tries: number; locks: number; took: number; block: string; tx: string; sample?: boolean };
+export type CardData = { name: string; face: number; rank: number; tries: number; locks: number; took: number; block: string; tx: string; sample?: boolean;
+  /** Before the first try, the picture says what is in the vault. The rank is -1 then. */
+  stake?: string };
 export const CARD = { w: 900, h: 1260 };
 const INK = '#0b0c0c', LIME = '#9bf24a', DISPLAY = 'Rajdhani, system-ui, sans-serif', MONO = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
 type G = CanvasRenderingContext2D;
@@ -81,10 +83,10 @@ export function drawCard(c: HTMLCanvasElement, d: CardData) {
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(g, w / 2 + s * (bw / 2) - (s > 0 ? 34 : 14), by + 22 + i * 27, 48, 24, 12, i % 2 ? '#c2c9cc' : '#dfe4e6');
   g.restore();
   // the rank and the record
-  const rank = RANKS[Math.max(0, d.rank)].name.toUpperCase(); say(g, rank, w / 2, 962, 168, { align: 'center', fit: W });
+  const rank = d.rank < 0 ? 'NEW ROBBER' : RANKS[d.rank].name.toUpperCase(); say(g, rank, w / 2, 962, 168, { align: 'center', fit: W });
   const cell = (label: string, value: string, i: number) => { const cw = (W - 28) / 3, x = X + i * (cw + 14); box(g, x, 996, cw, 122, 16, INK); say(g, label, x + cw / 2, 1034, 23, { mono: true, align: 'center', fill: '#b9c0c3' }); say(g, value, x + cw / 2, 1098, 64, { align: 'center', fill: i === 2 ? LIME : '#f4f4f6', fit: cw - 24 }); };
   cell('LOCKS', `${d.locks} OF 3`, 0); cell('TRIES', String(d.tries), 1); cell('GOT OUT', '0 OKB', 2);
-  say(g, real ? (d.sample ? 'ROBBED ON CHAIN' : `ON CHAIN ${d.tx.slice(0, 8)}…${d.tx.slice(-6)}`) : d.took ? `ALL 3 LOCKS IN ${clock(d.took)}` : 'STILL ON THE JOB', X, 1194, 27, { mono: true, gap: .02 });
+  say(g, real ? (d.sample ? 'ROBBED ON CHAIN' : `ON CHAIN ${d.tx.slice(0, 8)}…${d.tx.slice(-6)}`) : d.took ? `ALL 3 LOCKS IN ${clock(d.took)}` : d.rank < 0 ? 'GOING IN' : 'STILL ON THE JOB', X, 1194, 27, { mono: true, gap: .02 });
   g.fillStyle = INK; let x = 604; const seed = d.tx || d.block || '79965814'; for (let i = 0; x < X + W; i++) { const n = seed.charCodeAt(i % seed.length); const bar = 3 + (n % 3) * 4; g.fillRect(x, 1148, Math.min(bar, X + W - x), 60); x += bar + 4 + (n % 2) * 4; }
   g.restore(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 4; g.beginPath(); g.roundRect(2, 2, w - 4, h - 4, 44); g.stroke();
 }
@@ -107,8 +109,8 @@ export async function robberPicture(d: CardData): Promise<Blob> {
   for (const [x, y, r, a] of [[420, 470, 620, 'rgba(155,242,74,.3)'], [1320, 120, 520, 'rgba(210,220,224,.14)']] as const) { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, a); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 1600, 900); }
   g.save(); g.translate(395, 450); g.rotate(-.065); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 60; g.shadowOffsetY = 26; g.drawImage(k, -277, -388, 554, 776); g.restore();
   const X = 790; mark(g, X - 8, 92, 62, LIME, '#f4f4f6'); say(g, 'SLUICE', X + 66, 142, 50, { gap: .14, fill: '#f4f4f6' });
-  (d.locks ? [`I OPENED ${d.locks}`, 'OF 3 LOCKS', d.took ? `IN ${clock(d.took)}.` : `IN ${d.tries} ${d.tries === 1 ? 'TRY' : 'TRIES'}.`] : ['I TRIED TO ROB', 'A VAULT WITH', 'ITS OWN KEY.']).forEach((t, i) => say(g, t, X, 316 + i * 118, 132, { fill: '#f4f4f6', fit: 750 }));
-  say(g, 'GOT OUT: 0 OKB.', X, 680, 96, { fill: LIME, fit: 750 });
+  (d.stake ? ['I AM ABOUT TO', 'ROB A REAL', 'VAULT.'] : d.locks ? [`I OPENED ${d.locks}`, 'OF 3 LOCKS', d.took ? `IN ${clock(d.took)}.` : `IN ${d.tries} ${d.tries === 1 ? 'TRY' : 'TRIES'}.`] : ['I TRIED TO ROB', 'A VAULT WITH', 'ITS OWN KEY.']).forEach((t, i) => say(g, t, X, 316 + i * 118, 132, { fill: '#f4f4f6', fit: 750 }));
+  say(g, d.stake ?? 'GOT OUT: 0 OKB.', X, 680, 96, { fill: LIME, fit: 750 });
   say(g, 'Your turn: sluicevault.com/rob', X, 790, 36, { mono: true, fill: '#c9cfd2' });
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('No picture.'))), 'image/png'));
 }

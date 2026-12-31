@@ -7,7 +7,7 @@ import { ATTACKS, rob, type Attack, type Said } from '../attacks';
 import { okb, useSession, type SessionInfo } from './SessionStatus';
 import { ARENA, BOUNTY, BOUNTY_SHOWN, decodeErr, go, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
 import { AttackBoard } from '../fx/AttackBoard';
-import { CardTease, RobberPack, XName } from '../fx/RobberPack';
+import { CardTease, RobberPack } from '../fx/RobberPack';
 import { readRobber, rankOf, RANKS } from '../robber';
 import { Heist } from './Heist';
 import { RoundClock, endsHere, useRound } from './RoundClock';
@@ -184,7 +184,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
         <h4>How to win</h4>
         <ol className="df-how"><li><b>Open the three locks.</b> It is free and you need no wallet. This gets you a card and a place in front of the money. It does not pay yet.</li><li><b>Get the OKB out of the vault.</b> Use the ten ways we give you, or your own. If one works, you need a wallet with a few cents of OKB to send it.</li><li><b>Keep it.</b> The contract pays you on the spot. No forms and no questions. The first one out takes the money. Then post it on X and tag <a href="https://x.com/sentinel_dapper" target="_blank" rel="noreferrer">@sentinel_dapper</a>, so everyone knows who did it.</li></ol>
         <p>{round ? `You have until ${endsHere()} on your clock. If nobody gets it out, we take the money back with the cold key.` : 'We may take the money back with the cold key at any time now. Whatever is still in there is yours if you get it out.'}</p>
-        {rank >= 0 ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <><div className="rp-name df-who"><XName me={me} setMe={setMe} /></div><CardTease name={me.name} /></>}
+        {rank >= 0 ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <CardTease name={me.name} />}
       </section> : <section className="df-turnbox"><h4><Turn n={1} done={did.free} /> Try it for free</h4><p>No wallet needed, and nothing is sent. The real contract answers each one.</p>{tryAll}</section>}
       {open && <Heist vault={open.vault} botKey={open.key} info={info} from={account ?? address} me={me} setMe={setMe} inside={inside} prize={prize} onSkip={toMoney} toMoney={toMoney} onOpen={() => setDid((d) => ({ ...d, free: true }))} />}
       {open && <RobberPack me={me} setMe={setMe} />}

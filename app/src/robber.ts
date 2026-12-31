@@ -1,8 +1,10 @@
 /* What one visitor did to the public vault, kept in this browser only. It decides the rank on their robber's card. */
 export type Robber = { name: string; face: number; tries: number; did: string[]; plan: boolean; tx: string; block: string; opened: boolean;
   /** How many of the three locks are open, when the first turn was, and how long all three took. */
-  locks: number; start: number; took: number };
-const KEY = 'sluice.robber', NEW: Robber = { name: '', face: 0, tries: 0, did: [], plan: false, tx: '', block: '', opened: false, locks: 0, start: 0, took: 0 };
+  locks: number; start: number; took: number;
+  /** Past the door: they said who they are, or walked past it. */
+  in: boolean };
+const KEY = 'sluice.robber', NEW: Robber = { name: '', face: 0, tries: 0, did: [], plan: false, tx: '', block: '', opened: false, locks: 0, start: 0, took: 0, in: false };
 /** An X name, however it was typed or pasted: name, @name or a link to the profile. X allows letters, numbers and _, 15 at most. */
 export const cleanName = (s: string) => { const n = s.trim().replace(/^.*(?:x|twitter)\.com\//i, '').split(/[/?#]/)[0].replace(/\W/g, '').slice(0, 15); return n && `@${n}`; };
 export function readRobber(): Robber {

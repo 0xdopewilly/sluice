@@ -84,7 +84,7 @@ The page is a game with three locks, and X Layer gives every answer:
 2. **The paper trail.** Eight real orders, signed by the owner. Find the one that opened the savings.
 3. **The signature.** Rebuild the payment it was made for. X Layer's own SLH-DSA check says yes or no.
 
-After that comes the money, with ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. The three locks can be opened. As far as we know, the savings cannot, and nobody has done it. Judges in a hurry can press "Skip the locks". Whoever opens the first lock gets a robber's card. It is only a picture, kept in the browser. It is not a token.
+After that comes the money, with ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. The three locks can be opened. As far as we know, the savings cannot, and nobody has done it. Judges in a hurry can press "Skip the locks". At the door the page asks for an X name, prints it on a robber's card and offers to post it. Anyone can press "Start without posting". Whoever opens the first lock earns a card with a rank. The name and the card stay in the browser. The card is only a picture. It is not a token.
 
 These are the vault's own post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
 

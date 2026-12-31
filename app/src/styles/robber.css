@@ -50,8 +50,6 @@
 .rp-side { display: grid; gap: var(--s-4); align-content: center; justify-items: start; }
 .rp-name { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); width: 100%; }
 .rp-name label { flex: 1 1 13rem; display: grid; gap: var(--s-2); }
-.df-arena .df-who { max-width: 24rem; margin-top: var(--s-2); } .df-who label { color: var(--plate-ink); font-weight: 700; }
-.df-arena .df-who input { width: 100%; background: #0b0c0c; color: #f4f4f6; border: 1px solid #0b0c0c; } .df-arena .df-who input::placeholder { color: #a9b0b3; }
 .df-arena .rp input { width: 100%; background: #151818; color: #f4f4f6; border: 1px solid rgba(244, 244, 246, .34); }
 .df-arena .rp input::placeholder { color: #a9b0b3; }
 .rp-do { display: flex; flex-wrap: wrap; gap: var(--s-3); }
@@ -82,3 +80,19 @@
 
 .df-arena .df-turnbox > button:not(.primary) { justify-self: stretch; background: #0b0c0c; color: #f4f4f6; border-color: #0b0c0c; }
 .df-arena .df-plan > button { justify-self: start !important; }
+
+/* the door: who is robbing, and the post */
+.rd { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 36rem); justify-content: center; gap: var(--s-6) clamp(2.5rem, 6vw, 6rem); align-items: center; padding: var(--s-7); border-radius: var(--r-lg); background: radial-gradient(60rem 34rem at 14% 45%, rgba(155, 242, 74, .16), transparent 66%), #0b0c0c; color: #f4f4f6; }
+.rd-card { display: grid; place-items: center; perspective: 1100px; }
+.rd-side { display: grid; gap: var(--s-4); justify-items: start; }
+.rd h2 { font-size: clamp(2.25rem, 4.2vw, 3.5rem); line-height: .95; }
+.rd h2, .rd p, .rd label { color: #f4f4f6; margin: 0; }
+.rd label { display: grid; gap: var(--s-2); width: 100%; font-weight: 700; }
+.rd input { width: 100%; font-size: var(--t-lg, 1.25rem); background: #151818; color: #f4f4f6; border: 1px solid rgba(244, 244, 246, .34); } .rd input::placeholder { color: #a9b0b3; }
+.rd .df-clock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.rd-do { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); } .rd-do .primary { min-width: 12rem; } .rd-do a { color: inherit; }
+.rd-do button:not(.primary) { background: transparent; color: #f4f4f6; border: 1px solid rgba(244, 244, 246, .34); }
+.rd .rd-note { color: #c9cfd2; } .rd-note b { color: #9bf24a; }
+.rd .rd-skip.linkbtn { min-height: var(--tap, 2.75rem); padding: 0; border: 0; background: none; color: #c9cfd2; font: inherit; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: .2em; }
+.df-arena .hs { scroll-margin-top: var(--nav-clear); }
+@media (max-width: 860px) { .rd { grid-template-columns: minmax(0, 1fr); padding: var(--s-5); gap: var(--s-5); } .rd-card .rp-hold { width: min(12.5rem, 60%); } .rd-do .primary { flex: 1 1 100%; } }
