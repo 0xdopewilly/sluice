@@ -59,8 +59,9 @@ These are the vault's own post-quantum transactions, in order:
 | Replaced the warm key, which reopened the vault | Cold, SLH-DSA | [0x66394e27…71109c](https://www.oklink.com/xlayer/tx/0x66394e27aae15797e870a499423d8fb1abf9d430347e79407fd40b42cc71109c) |
 | Started the public session with the new warm key | Warm, ML-DSA | [0x095424f4…f56cf8](https://www.oklink.com/xlayer/tx/0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8) |
 | Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://www.oklink.com/xlayer/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
+| Renewed it again on Dec 31, so 100 visitors a day can trade instead of 20 | Warm, ML-DSA | [0x54c81355…dc19e8](https://www.oklink.com/xlayer/tx/0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8) |
 
-The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. A thief who used the whole range could cost this vault about 0.01 OKB a day, which is its daily limit, and nothing from the cold chamber.
+The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That is the most a thief could take, unless we refill it. Nothing can leave the cold chamber.
 
 We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
 
