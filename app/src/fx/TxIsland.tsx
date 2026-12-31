@@ -426,7 +426,7 @@ function Stage({ s, leaving, open, reduced, bottom, speed: k, onGone, onBox, onH
   const fade = (duration: number, delay = 0, ease: typeof EASE_OUT | typeof EASE_IN = EASE_OUT) =>
     ({ duration: duration / k, delay: reduced ? 0 : delay / k, ease });
   const expandable = !!s.detail;
-  const label = s.linkLabel ?? 'OKLink';
+  const label = s.linkLabel ?? 'Explorer';
 
   const onPointerEnter = (e: RPointerEvent) => { if (e.pointerType !== 'touch') onHover(true); };
   const onPointerLeave = (e: RPointerEvent) => { if (e.pointerType !== 'touch') onHover(false); };

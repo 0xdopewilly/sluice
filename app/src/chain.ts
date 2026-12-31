@@ -10,7 +10,7 @@ export const xlayer = {
   name: 'X Layer',
   nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
   rpcUrls: { default: { http: [RPC] } },
-  blockExplorers: { default: { name: 'OKLink', url: 'https://www.oklink.com/xlayer' } },
+  blockExplorers: { default: { name: 'OKX Explorer', url: 'https://web3.okx.com/explorer/x-layer/evm' } },
 } as const;
 
 // Live verified mainnet (chain 196) addresses.
@@ -115,7 +115,7 @@ export async function connectWallet(provider?: any) {
         params: [{
           chainId: '0xc4', chainName: 'X Layer',
           nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
-          rpcUrls: [RPC], blockExplorerUrls: ['https://www.oklink.com/xlayer'],
+          rpcUrls: [RPC], blockExplorerUrls: ['https://web3.okx.com/explorer/x-layer/evm'],
         }],
       });
     }

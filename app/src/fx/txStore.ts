@@ -6,7 +6,7 @@ export type TxIslandState = {
   title: string;
   detail?: string;
   href?: string;
-  /** Name of the explorer the link opens. Default "OKLink". */
+  /** Name of the explorer the link opens. Default "Explorer". */
   linkLabel?: string;
 };
 

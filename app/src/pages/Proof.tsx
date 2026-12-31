@@ -92,7 +92,7 @@ const Source = ({ of }: { of: string }) => <a href={`https://repo.sourcify.dev/1
 export function ProofPage() {
   return (
     <div className="pf">
-      <Part title="The post-quantum signatures" kind="Real transactions" say={<p>These are all the post-quantum actions the public vault has accepted. The button reads each one from X Layer, rebuilds the exact 32 bytes that were signed, and asks X Layer's own signature check. Then it changes one bit and asks again.</p>}><Signatures /></Part>
+      <Part title="The post-quantum signatures" kind="Real transactions" say={<p>These are all the post-quantum actions the public vault has accepted. The button reads each one from X Layer, rebuilds the exact 32 bytes that were signed, and asks X Layer's own signature check. Then it changes one bit and asks again.</p>}><p>OKX's explorer marks them too. Open any of these and it says on a green bar that the transaction uses a post-quantum signature. A normal trade by the bot does not get that bar: <Tx hash={SALE} />.</p><Signatures /></Part>
       <Part title="Where one sale went" kind="Real transactions" say={<p>The bot sold a little of what it held. In the same transaction the vault split the money. We made this sale ourselves: <Tx hash={SALE} />. A sale that loses money is split the same way.</p>}><Split /></Part>
       <Part title="A stolen bot key" kind="Simulation" say={<p>Take the public bot key and try to rob the vault. The first two tries run the real contract and send nothing.</p>}>
         <button className="primary" onClick={() => go('/rob')}>Rob it for free</button>

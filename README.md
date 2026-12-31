@@ -33,13 +33,13 @@ The app makes its keys and signs inside the page with X Layer's official SDK, `x
 
 | What | Address |
 | --- | --- |
-| Vault factory, with the partner share | [0xE263ab4aC43841A957795bdd2053646B41d22f4D](https://www.oklink.com/xlayer/address/0xE263ab4aC43841A957795bdd2053646B41d22f4D) |
-| Session policy, up to 2 OKB a day | [0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20](https://www.oklink.com/xlayer/address/0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20) |
-| Session policy, up to 200 OKB a day | [0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468](https://www.oklink.com/xlayer/address/0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468) |
-| First factory, made the arena vault | [0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3](https://www.oklink.com/xlayer/address/0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3) |
-| First session policy, used by the arena vault | [0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9](https://www.oklink.com/xlayer/address/0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9) |
-| Quantum canary | [0x44245f9815B9a6D238e09e21837f352E7A4d6C36](https://www.oklink.com/xlayer/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) |
-| Public arena vault | [0x3479DC1fA96AF60fa74B043edF17E8598ec587ED](https://www.oklink.com/xlayer/address/0x3479DC1fA96AF60fa74B043edF17E8598ec587ED) |
+| Vault factory, with the partner share | [0xE263ab4aC43841A957795bdd2053646B41d22f4D](https://web3.okx.com/explorer/x-layer/evm/address/0xE263ab4aC43841A957795bdd2053646B41d22f4D) |
+| Session policy, up to 2 OKB a day | [0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20](https://web3.okx.com/explorer/x-layer/evm/address/0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20) |
+| Session policy, up to 200 OKB a day | [0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468](https://web3.okx.com/explorer/x-layer/evm/address/0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468) |
+| First factory, made the arena vault | [0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3](https://web3.okx.com/explorer/x-layer/evm/address/0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3) |
+| First session policy, used by the arena vault | [0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9](https://web3.okx.com/explorer/x-layer/evm/address/0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9) |
+| Quantum canary | [0x44245f9815B9a6D238e09e21837f352E7A4d6C36](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) |
+| Public arena vault | [0x3479DC1fA96AF60fa74B043edF17E8598ec587ED](https://web3.okx.com/explorer/x-layer/evm/address/0x3479DC1fA96AF60fa74B043edF17E8598ec587ED) |
 
 The source of both factories, all three policies, the canary and the public arena vault is published on Sourcify as an exact match. Both factories deploy the same vault code.
 
@@ -49,18 +49,18 @@ The canary publishes a secp256k1 public key whose private key nobody knows. Only
 
 The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber.
 
-These are the vault's own post-quantum transactions, in order:
+These are the vault's own post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
 
 | Action | Key | Transaction |
 | --- | --- | --- |
-| Opened the cold chamber with the Recovery Card key | Cold, SLH-DSA | [0x346006da…8efcbc](https://www.oklink.com/xlayer/tx/0x346006daf77f6132870cca5d1bd410ebe8710d9f4cbd56045fc3d52ba58efcbc) |
-| Started a session | Warm, ML-DSA | [0x9a15aa6d…212bfd](https://www.oklink.com/xlayer/tx/0x9a15aa6d326b802ba920a8c218a15e7b983641b6e8729b09e6cfe5e40f212bfd) |
-| Took back part of the trading balance | Warm, ML-DSA | [0xba7856c7…b29cd8](https://www.oklink.com/xlayer/tx/0xba7856c789c7f15c29114e002b46b4a941926a5978c3a80698e8708d5cb29cd8) |
-| Stopped every session (kill switch) | Warm, ML-DSA | [0x91dcc96c…bedd24](https://www.oklink.com/xlayer/tx/0x91dcc96c7940acf20a696de89ad2ea2dce17f9f7c258d2914864b77960bedd24) |
-| Replaced the warm key, which reopened the vault | Cold, SLH-DSA | [0x66394e27…71109c](https://www.oklink.com/xlayer/tx/0x66394e27aae15797e870a499423d8fb1abf9d430347e79407fd40b42cc71109c) |
-| Started the public session with the new warm key | Warm, ML-DSA | [0x095424f4…f56cf8](https://www.oklink.com/xlayer/tx/0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8) |
-| Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://www.oklink.com/xlayer/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
-| Renewed it again on Dec 31, so 100 visitors a day can trade instead of 20 | Warm, ML-DSA | [0x54c81355…dc19e8](https://www.oklink.com/xlayer/tx/0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8) |
+| Opened the cold chamber with the Recovery Card key | Cold, SLH-DSA | [0x346006da…8efcbc](https://web3.okx.com/explorer/x-layer/evm/tx/0x346006daf77f6132870cca5d1bd410ebe8710d9f4cbd56045fc3d52ba58efcbc) |
+| Started a session | Warm, ML-DSA | [0x9a15aa6d…212bfd](https://web3.okx.com/explorer/x-layer/evm/tx/0x9a15aa6d326b802ba920a8c218a15e7b983641b6e8729b09e6cfe5e40f212bfd) |
+| Took back part of the trading balance | Warm, ML-DSA | [0xba7856c7…b29cd8](https://web3.okx.com/explorer/x-layer/evm/tx/0xba7856c789c7f15c29114e002b46b4a941926a5978c3a80698e8708d5cb29cd8) |
+| Stopped every session (kill switch) | Warm, ML-DSA | [0x91dcc96c…bedd24](https://web3.okx.com/explorer/x-layer/evm/tx/0x91dcc96c7940acf20a696de89ad2ea2dce17f9f7c258d2914864b77960bedd24) |
+| Replaced the warm key, which reopened the vault | Cold, SLH-DSA | [0x66394e27…71109c](https://web3.okx.com/explorer/x-layer/evm/tx/0x66394e27aae15797e870a499423d8fb1abf9d430347e79407fd40b42cc71109c) |
+| Started the public session with the new warm key | Warm, ML-DSA | [0x095424f4…f56cf8](https://web3.okx.com/explorer/x-layer/evm/tx/0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8) |
+| Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://web3.okx.com/explorer/x-layer/evm/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
+| Renewed it again on Dec 31, so 100 visitors a day can trade instead of 20 | Warm, ML-DSA | [0x54c81355…dc19e8](https://web3.okx.com/explorer/x-layer/evm/tx/0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8) |
 
 The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That is the most a thief could take, unless we refill it. Nothing can leave the cold chamber.
 
@@ -68,9 +68,9 @@ We also pressed the two real arena buttons once ourselves, to show what the bot 
 
 | Action with the public bot key | Result | Transaction |
 | --- | --- | --- |
-| Tried to spend 1,000 WOKB | Refused with `OverPerTxCap` | [0xd6081274…ab4915a](https://www.oklink.com/xlayer/tx/0xd608127491e2e6495d321ae4f0658e9bc815835ad1bd31f17f10426b2ab4915a) |
-| Bought a token for 0.0005 WOKB | Allowed | [0x9ddbddf1…5781435](https://www.oklink.com/xlayer/tx/0x9ddbddf1991158435dcfe91b34f4e961b2650ff18bea66088c6ba94b75781435) |
-| Sold it again | Allowed, and part of the sale went to the cold chamber | [0xcd4c1ed4…433cef4](https://www.oklink.com/xlayer/tx/0xcd4c1ed491e282b6a39853f79ef43c5a52683d2f639abf67b2ac89ce3433cef4) |
+| Tried to spend 1,000 WOKB | Refused with `OverPerTxCap` | [0xd6081274…ab4915a](https://web3.okx.com/explorer/x-layer/evm/tx/0xd608127491e2e6495d321ae4f0658e9bc815835ad1bd31f17f10426b2ab4915a) |
+| Bought a token for 0.0005 WOKB | Allowed | [0x9ddbddf1…5781435](https://web3.okx.com/explorer/x-layer/evm/tx/0x9ddbddf1991158435dcfe91b34f4e961b2650ff18bea66088c6ba94b75781435) |
+| Sold it again | Allowed, and part of the sale went to the cold chamber | [0xcd4c1ed4…433cef4](https://web3.okx.com/explorer/x-layer/evm/tx/0xcd4c1ed491e282b6a39853f79ef43c5a52683d2f639abf67b2ac89ce3433cef4) |
 
 ## Reproducible verification steps
 
