@@ -52,10 +52,17 @@ function standing(info: SessionInfo | null, inRange: boolean | null): { open: bo
   return { open: true, text: `This key works until ${ends} UTC. It can still spend ${okb(left)} of ${okb(info.daily)} OKB today.` };
 }
 
-export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, 'wallet' | 'account' | 'vault' | 'log'>) {
+/* A step's number. It turns into a tick once the step is done, drawn like the Kites clip "Onboarding checklist
+   that completes step by step" by @dev_ya. */
+const Turn = ({ n, done }: { n: number; done: boolean }) => (
+  <i className={`df-turn ${done ? 'is-done' : ''}`}>{done ? <svg viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M6 12.5l4 4 8-9" pathLength={1} /></svg> : n}</i>
+);
+
+export function Arena({ wallet, account, vault: own, log, connect, toCreate }: Pick<ConsoleProps, 'wallet' | 'account' | 'vault' | 'log' | 'connect'> & { toCreate: () => void }) {
   const [where, setWhere] = useState<'public' | 'own'>(ARENA ? 'public' : 'own');
   const [verdict, setVerdict] = useState<{ kind: string; text: string } | null>(null);
   const [busy, setBusy] = useState('');
+  const [did, setDid] = useState({ free: false, real: false });
   const open = where === 'public' ? ARENA : null;
   const vault = open ? open.vault : own;
   const key = open ? open.key : getSessionKey().pk;
@@ -68,7 +75,7 @@ export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, '
   // Someone who came by the #/rob link lands here, once the page above has its full height.
   useEffect(() => {
     let t = 0;
-    const show = () => { if (!atRob()) return; clearTimeout(t); t = window.setTimeout(() => document.getElementById('arena')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 700); };
+    const show = () => { if (!atRob()) return; clearTimeout(t); t = window.setTimeout(() => document.getElementById('arena')?.scrollIntoView({ block: document.getElementById('arena')!.offsetHeight > innerHeight * 0.8 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 700); };
     show(); window.addEventListener('hashchange', show);
     return () => { clearTimeout(t); window.removeEventListener('hashchange', show); };
   }, []);
@@ -86,6 +93,7 @@ export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, '
       await pub.simulateContract({ address: vault, abi: vaultAbi, functionName: 'executeSession', args: [o, await signOrder(vault, o, key)], account: account ?? address });
       setVerdict({ kind: 'pending', text: 'The vault let it through. That should never happen, so look into it.' });
     } catch (e: any) {
+      if (vaultSaidNo(e)) setDid((d) => ({ ...d, free: true }));
       setVerdict(vaultSaidNo(e) ? { kind: 'blocked', text: `Refused with ${decodeErr(e)}. ${sayErr(e)}` } : { kind: 'pending', text: `That did not run. ${sayErr(e)}` });
     } finally { setBusy(''); }
   }
@@ -102,7 +110,7 @@ export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, '
     } catch (e: any) {
       const no = vaultSaidNo(e), why = sayErr(e);
       log(no ? `Raid refused on chain: ${why}` : `The raid was not sent: ${why}`);
-      if (no) island.blocked('Raid refused', why); else island.failed('The raid was not sent', why);
+      if (no) { setDid((d) => ({ ...d, real: true })); island.blocked('Raid refused', why); } else island.failed('The raid was not sent', why);
       setVerdict(no ? { kind: 'blocked', text: `Refused on chain with ${decodeErr(e)}. The cold chamber did not move.` } : { kind: 'pending', text: `The raid was not sent. ${why}` });
     } finally { setBusy(''); }
   }
@@ -126,6 +134,7 @@ export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, '
       const h = await trade(1, held);
       const grew = (await cold()) - before;
       setVerdict({ kind: 'grew', text: `Allowed, because it stayed inside the limits. The cold chamber grew by ${formatEther(grew)} WOKB.` });
+      setDid((d) => ({ ...d, real: true }));
       log('Round trip inside the limits. The skim is in the cold chamber.', explorerTx(h)); island.mined('Allowed and skimmed', h);
     } catch (e: any) { setVerdict({ kind: 'pending', text: `The trade did not go through. ${sayErr(e)}` }); log('Trade failed: ' + sayErr(e)); island.failed('Trade failed', sayErr(e)); }
     finally { setBusy(''); setBeat((b) => b + 1); }
@@ -142,12 +151,28 @@ export function Arena({ wallet, account, vault: own, log }: Pick<ConsoleProps, '
         {now && <p className="df-now" role="status">{now.text}</p>}
         {ARENA && own && <Choice label="Which vault to rob" value={where} onChange={(v) => { setWhere(v); setVerdict(null); }} options={[['public', 'The public one'], ['own', 'Your own']] as const} />}
       </div>
-      <div className="df-moves">
-        {(Object.keys(ATTACKS) as Attack[]).map((k, i) => <button key={k} className={i === 0 ? 'primary' : ''} onClick={() => attempt(k)} disabled={!!busy}>{ATTACKS[k].label}</button>)}
-        <button onClick={raidLive} disabled={!!busy}>{busy === 'raid' ? 'Raiding' : 'Raid it on chain'}</button>
-        <button onClick={tradeInside} disabled={!!busy || now?.open === false}>{busy === 'cap' ? 'Trading' : 'Trade inside the limits'}</button>
-      </div>
-      <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'The first two are free. They run the real contract and send nothing. The last two are real transactions from your wallet.'}</p>
+      <ol className="df-turns">
+        <li>
+          <h4><Turn n={1} done={did.free} /> Try it for free</h4>
+          <p>No wallet needed. Nothing is sent.</p>
+          <div className="df-moves">
+            {(Object.keys(ATTACKS) as Attack[]).map((k, i) => <button key={k} className={i === 0 ? 'primary' : ''} onClick={() => attempt(k)} disabled={!!busy}>{ATTACKS[k].label}</button>)}
+          </div>
+        </li>
+        <li>
+          <h4><Turn n={2} done={did.real} /> Now for real</h4>
+          <p>{wallet
+            ? `Each costs less than a cent in gas. The raid is meant to fail, so your wallet may warn you. The trade asks you to confirm twice, and it spends the vault's money${open ? ', not yours' : ''}.`
+            : 'Connect a wallet with a few cents of OKB on X Layer. You pay the gas and nothing else.'}</p>
+          {!wallet && <button className="primary df-connect" onClick={connect}>Connect a wallet</button>}
+          <div className="df-moves">
+            <button onClick={raidLive} disabled={!wallet || !!busy}>{busy === 'raid' ? 'Raiding' : 'Raid it on chain'}</button>
+            <button onClick={tradeInside} disabled={!wallet || !!busy || now?.open === false}>{busy === 'cap' ? 'Trading' : 'Trade inside the limits'}</button>
+          </div>
+        </li>
+      </ol>
+      <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>
+      {did.real && !own && <div className="df-next"><p>You just attacked a vault and its savings did not move. Want one like it?</p><button className="primary" onClick={toCreate}>Make my own vault</button></div>}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { CodeBlock } from '../pages/Docs';
 import { BOT_SAMPLE } from './botSample';
 import { SealPlate } from '../fx/SealPlate';
 import { island } from './tx';
+import { NoVault } from './NoVault';
 import '../styles/console-defense.css';
 
 const ML_DSA_PK_BYTES = 1952;
@@ -22,7 +23,7 @@ const lastCanary = new Map<Address | null, boolean>();
 
 /* Defense. The emergency tools, each opened by its own key, then the arena,
    where you attack a vault with its session key. */
-export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
+export function Defense({ wallet, account, vault, setVault, connect, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const [coldSeed, setColdSeed] = useState('');
   const [take, setTake] = useState<string>(ADDR.wokb);   // what to sweep: WOKB, a known token, or 'other'
   const [other, setOther] = useState('');
@@ -160,7 +161,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
           : canaryOk ? 'The quantum canary is intact, so everyday keys still work.'
           : 'The quantum canary has tripped. Everyday keys are frozen. The post-quantum keys below still work.'}</p>
       </div>
-      {!vault && <div className="no-vault"><p>The three tools here run your own vault, and you do not have one yet. Further down you can rob ours for free, with no wallet.</p><button className="primary" onClick={toCreate}>Create a vault</button></div>}
+      {!vault && <NoVault text="The three tools here run your own vault, and you do not have one yet. Further down you can rob ours for free, with no wallet." toCreate={toCreate} setVault={setVault} />}
 
       <div className="df-grid">
         <div className="df-tool">
@@ -205,7 +206,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
       </div>
       <label className="chk df-unwrap"><input type="checkbox" checked={unwrap} onChange={(e) => setUnwrap(e.target.checked)} /> Pay WOKB out as OKB</label>
 
-      <Arena wallet={wallet} account={account} vault={vault} log={log} />
+      <Arena wallet={wallet} account={account} vault={vault} log={log} connect={connect} toCreate={toCreate} />
 
       <Freeze />
 

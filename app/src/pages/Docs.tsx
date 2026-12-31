@@ -76,6 +76,7 @@ export function DocsPage() {
           </section>
           <section id="quickstart">
             <h2>Quickstart</h2>
+            <p>This is the short version. <a href="#/guide/own">How to use</a> walks you through it button by button.</p>
             <ol>
               <li>Add X Layer to your wallet. The chain id is 196 and the RPC is <code>https://rpc.xlayer.tech</code>.</li>
               <li>Open the <a href="#/app" onClick={(e) => { e.preventDefault(); go('/app'); }}>console</a> and connect.</li>

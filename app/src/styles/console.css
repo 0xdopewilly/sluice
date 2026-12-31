@@ -69,3 +69,13 @@
 .no-vault { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-4); margin-bottom: var(--s-6); padding: var(--s-4) var(--s-5); border-radius: var(--r-md); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
 .no-vault p { max-width: var(--measure); margin: 0; color: var(--ink); font-size: var(--t-body); line-height: var(--lh-body); }
 .no-vault button { min-height: var(--tap); }
+.no-vault details { flex-basis: 100%; }
+.no-vault summary { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-size: var(--t-body); text-decoration: underline; text-underline-offset: .1875rem; cursor: pointer; }
+.no-vault summary::-webkit-details-marker { display: none; }
+.no-vault details p:not(.cv-error) { color: var(--dim); }
+.no-vault details .cv-error { margin-top: var(--s-3); color: var(--danger); }
+.no-vault-at { display: flex; gap: var(--s-3); max-width: 40rem; margin-top: var(--s-3); }
+.no-vault-at input { flex: 1; min-width: 0; min-height: 3rem; font-size: var(--t-body); }
+
+.console-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.console-top > a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-size: var(--t-body); text-underline-offset: .1875rem; }

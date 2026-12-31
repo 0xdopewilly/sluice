@@ -10,6 +10,7 @@ import { PasswordField } from '../fx/PasswordField';
 import { Choice } from '../fx/Choice';
 import { SessionStatus, okb, useSession, useSessionsCovered } from './SessionStatus';
 import { island, reasonOf } from './tx';
+import { NoVault } from './NoVault';
 import '../styles/console-session.css';
 
 const HOURS = [[1, '1 hour'], [24, '24 hours'], [168, '7 days']] as const;
@@ -23,7 +24,7 @@ type Band = { min: bigint; max: bigint };
 
 /* Session and swap. The vault's own reading of the session on top, the two
    things you set up on the left, the trade on the right. */
-export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
+export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const session = useMemo(() => getSessionKey(), []);
   const [pw, setPw] = useState('');
   const [fundOkb, setFundOkb] = useState('0.003');
@@ -105,7 +106,7 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log,
     if (!vault) return need();
     const hash = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash' }).catch(() => null);
     if (!hash) return island.failed('The vault could not be read', 'Try again in a moment.');
-    const blob = loadWarmBlob(hash); if (!blob) { island.failed('No warm key here', 'This browser holds no warm key. Use the one you created the vault in.'); return log('No warm key in this browser.'); }
+    const blob = loadWarmBlob(hash); if (!blob) { island.failed('No warm key here', 'Use the browser you made the vault in, or go to Defend and make a new key with your Recovery Card.'); return log('No warm key in this browser.'); }
     try {
       const got = await keystore.unlockWarm(blob, pw);
       if (got.mldsaPkHash.toLowerCase() !== hash.toLowerCase()) { await keystore.lock(); island.failed('Wrong warm key', 'The key in this browser belongs to a different vault.'); return log('The warm key in this browser belongs to a different vault.'); }
@@ -190,13 +191,13 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log,
           ? <>Working on vault <a className="mono" href={explorerAddr(vault)} target="_blank" rel="noreferrer">{vault.slice(0, 8)}…{vault.slice(-6)}</a>.</>
           : ''}</p>
       </div>
-      {!vault && <div className="no-vault"><p>This screen runs a vault, and you do not have one yet. You can still look around and get a live quote.</p><button className="primary" onClick={toCreate}>Create a vault</button></div>}
+      {!vault && <NoVault text="This screen runs a vault, and you do not have one yet. You can still look around and get a live quote." toCreate={toCreate} setVault={setVault} />}
 
       <SessionStatus info={info} vault={vault} />
 
       <div className="sw-grid">
         <div className="sw-set">
-          <h3>Set the limits</h3>
+          <h3><i className="sw-n">1</i> Set the limits</h3>
           <p>The session key <span className="mono">{session.address.slice(0, 8)}…{session.address.slice(-6)}</span> holds no OKB. These limits are enforced by the vault.</p>
           <div className="sw-list">
             <span>Tokens this key may trade</span>
@@ -230,13 +231,13 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log,
                 <button onClick={unlock} disabled={!vault}>Unlock the warm key</button>
               </div>
             )}
-          <h3>Fund the hot side</h3>
+          <h3><i className="sw-n">2</i> Fund the hot side</h3>
           <LimitSlider label="Add" value={fundOkb} onChange={setFundOkb} min={0} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           <button onClick={fund} disabled={!vault || busy === 'fund'}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
         </div>
 
         <div className="sw-trade">
-          <h3>Trade</h3>
+          <h3><i className="sw-n">3</i> Trade</h3>
           <div className="sw-token">
             <label>Token<select value={token} onChange={(e) => { setToken(e.target.value as Address); setQuote(''); }}>
               {tokens.map((t) => <option key={t} value={t}>{nameOf(t)}</option>)}

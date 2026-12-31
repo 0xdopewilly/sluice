@@ -53,8 +53,16 @@ export default function App() {
     else setPickWallet(true);
   }
 
+  // A vault is remembered in the browser that made it. Anywhere else, ask the chain which vaults this wallet made.
+  useEffect(() => {
+    if (!account || vault) return;
+    let on = true;
+    import('./actions').then((m) => m.vaultsMadeBy(account)).then((v) => { if (on && v.length) { setVault(v[v.length - 1]); log(`Found your vault: ${v[v.length - 1]}`); } }, () => {});
+    return () => { on = false; };
+  }, [account, vault]);
+
   const launch = () => go('/app');
-  const Console = pages.console, Docs = pages.docs, Partners = pages.partners;
+  const Console = pages.console, Docs = pages.docs, Partners = pages.partners, Guide = pages.guide;
   const [load, setLoad] = useState<'wait' | 'done' | 'failed'>('wait');
   useEffect(() => { let on = true; loadPage(route).then(() => on && setLoad('done'), () => on && setLoad('failed')); return () => { on = false; }; }, [route]);
   useEffect(() => { const on = () => { if (atRob()) setTab('defense'); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
@@ -70,15 +78,17 @@ export default function App() {
       <div className={VT.page}>
         {route === '/' && <HomePage onLaunch={launch} onHack={hack} />}
         {route === '/app' && <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />}
+        {route === '/guide' && <PageHead title="How to use it." sub="Start with the robbery. It is free, and it shows you what the vault does." />}
         {route === '/partners' && <PageHead title="Keep half the fee." sub="For trading apps and bots. Your users trade from a vault you hold no keys to, and you earn on every sale they make." />}
         {route === '/docs' && <PageHead title="Read the manual." sub="How to make a vault, connect a bot, and what each key can and cannot do." />}
-        {((route === '/app' && !Console) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners)) && <Waiting failed={load === 'failed'} />}
+        {((route === '/app' && !Console) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners) || (route === '/guide' && !Guide)) && <Waiting failed={load === 'failed'} />}
         {route === '/app' && Console && (
           <Console tab={tab} setTab={setTab} wallet={wallet} account={account}
             vault={vault} setVault={setVault} warmUnlocked={warmUnlocked} setWarmUnlocked={setWarmUnlocked}
-            logs={logs} log={log} />
+            logs={logs} log={log} connect={onConnectClick} />
         )}
         {route === '/partners' && Partners && <Partners wallet={wallet} account={account} />}
+        {route === '/guide' && Guide && <Guide />}
         {route === '/docs' && Docs && <Docs />}
         {route === '/lost' && <NotFoundPage />}
         <SiteFooter route={route} onHack={hack} />

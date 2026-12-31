@@ -1,7 +1,7 @@
 import { type Address, type WalletClient } from 'viem';
 import { privateKeyToAccount, generatePrivateKey, sign, serializeSignature } from 'viem/accounts';
 import {
-  pub, ADDR, PRICE_ONE, vaultAbi, erc20Abi, v2FactoryAbi, v2PairAbi, type Market,
+  factoryAbi, pub, ADDR, PRICE_ONE, vaultAbi, erc20Abi, v2FactoryAbi, v2PairAbi, type Market,
 } from './chain';
 
 // ---- ephemeral ECDSA session key (hot, low-trust, deliberately exposable for the honeypot) ----
@@ -88,4 +88,14 @@ export async function tokenMeta(token: Address) {
 
 export async function balanceOf(token: Address, who: Address) {
   return pub.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [who] }) as Promise<bigint>;
+}
+
+// ---- finding a vault again, on a browser that did not make it. Both factories count: the first one made the public vault. ----
+const MAKERS = [ADDR.firstFactory, ADDR.factory] as Address[];
+export async function vaultsMadeBy(who: Address): Promise<Address[]> {
+  const lists = await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'vaultsOf', args: [who] })));
+  return lists.flat() as Address[];   // oldest first
+}
+export async function isOurVault(vault: Address): Promise<boolean> {
+  return (await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'isVault', args: [vault] })))).some(Boolean);
 }

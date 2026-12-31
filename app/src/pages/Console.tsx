@@ -20,7 +20,10 @@ export function ConsolePage({ tab, setTab, logs, ...ctx }: ConsoleProps & {
   return (
       <section className="console">
         <div className="console-inner">
-          <SlideTabs tabs={TABS} value={tab} onChange={setTab} label="Console screens" panel="console-panel" />
+          <div className="console-top">
+            <SlideTabs tabs={TABS} value={tab} onChange={setTab} label="Console screens" panel="console-panel" />
+            <a href={tab === 'defense' ? '#/guide' : '#/guide/own'}>New here? See how to use it</a>
+          </div>
           <main id="console-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} style={{ '--dir': last.current.dir } as CSSProperties}>
             {tab === 'create' && <CreateVault {...ctx} />}
             {tab === 'session' && <SessionSwap {...ctx} toCreate={() => setTab('create')} />}

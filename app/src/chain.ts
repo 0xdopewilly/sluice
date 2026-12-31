@@ -160,6 +160,7 @@ export const factoryAbi = [
   { type: 'function', name: 'splitOf', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'address' }] },
   { type: 'function', name: 'broughtBy', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'address[]' }] },
   { type: 'function', name: 'feesReceived', stateMutability: 'view', inputs: [{ type: 'uint256' }, { type: 'uint256' }], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'isVault', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'bool' }] },
   { type: 'function', name: 'vaultsOf', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'address[]' }] },
   { type: 'event', name: 'VaultCreated',
     inputs: [{ name: 'vault', type: 'address', indexed: true }, { name: 'creator', type: 'address', indexed: true },

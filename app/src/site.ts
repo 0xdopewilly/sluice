@@ -22,11 +22,12 @@ export const ARENA: { vault: Address; key: `0x${string}` } | null = {
 export const ML_DSA = '0x786C617965720000000000000000000000000100';
 export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 
-export type Route = '/' | '/app' | '/partners' | '/docs' | '/lost';
-export const ROUTES: Route[] = ['/', '/app', '/partners', '/docs', '/lost'];
+export type Route = '/' | '/guide' | '/app' | '/partners' | '/docs' | '/lost';
+export const ROUTES: Route[] = ['/', '/guide', '/app', '/partners', '/docs', '/lost'];
 export function readRoute(): Route {
   const h = location.hash.replace(/^#/, '').split('?')[0];
   if (h.startsWith('/app') || h.startsWith('/rob')) return '/app';
+  if (h.startsWith('/guide') || h.startsWith('/how')) return '/guide';
   if (h.startsWith('/partners')) return '/partners';
   if (h.startsWith('/docs')) return '/docs';
   return h === '' || h === '/' ? '/' : '/lost';
@@ -76,6 +77,7 @@ export type ConsoleProps = {
   account: Address | null;
   vault: Address | null;
   setVault: (v: Address) => void;
+  connect: () => void;
   warmUnlocked: boolean;
   setWarmUnlocked: (b: boolean) => void;
   log: LogFn;
