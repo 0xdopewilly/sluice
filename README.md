@@ -58,6 +58,8 @@ X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/
 | Explorer labels | All eight transactions below carry one |
 | OKX Wallet upgrade | Not out yet. A vault never records the wallet that made it and that wallet's key cannot move its money, so an upgraded wallet should need no change here |
 
+Every transaction sent from the app also carries Sluice's X Layer [Builder Code](https://web3.okx.com/onchainos/dev-docs/xlayer/developer/builder-codes/overview), `877mbm5u5st8lpla`, so X Layer can count what people do here. The contracts ignore it.
+
 ## The public arena
 
 The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber.
