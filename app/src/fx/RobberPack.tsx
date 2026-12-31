@@ -12,7 +12,7 @@ export const LINK = 'https://sluicevault.com/rob', TAGS = '@sentinel_dapper @slu
 const PICTURE = 'sluice-robber-card.png', SPRING = { stiffness: 260, damping: 26 };
 const BITS = Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, far = 130 + (i % 5) * 38; return { x: Math.cos(a) * far, y: Math.sin(a) * far * .9 - 60, r: (i % 2 ? 1 : -1) * (140 + i * 13), c: i % 3 }; });
 
-export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void }) {
+export function RobberPack({ me, setMe, onMake }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void; onMake?: () => void }) {
   const still = useReducedMotion() ?? false, rank = rankOf(me), ready = rank >= 0;
   const data: CardData = { name: me.name, face: me.face, rank, tries: me.tries, locks: me.locks, took: me.took, block: me.block, tx: me.tx };
   const [burst, setBurst] = useState(false), [note, setNote] = useState('');
@@ -73,6 +73,7 @@ export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) =
           </div>
           <div className="rp-do"><button className="primary" onClick={() => save('post')}>Post it on X</button><button onClick={() => save('file')}>Save the picture</button></div>
           <p className="rp-note" role="status">{note}</p>
+          {onMake && <p className="rp-own">Want this vault behind your own bot? <button type="button" className="linkbtn" onClick={onMake}>Make one</button></p>}
         </>}
         <ol className="rp-ranks">{RANKS.map((r, i) => <li key={r.name} className={got[i] ? 'is-got' : ''}><i aria-hidden="true">{got[i] && <svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" pathLength={1} /></svg>}</i><div><b>{r.name}</b><span>{r.how}</span></div>{got[i] && <em className="vh">Done</em>}</li>)}</ol>
       </div>

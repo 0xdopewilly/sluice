@@ -169,13 +169,13 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const says = <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>;
 
   const tryAll = <><button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button><p>Or press them one at a time.</p></>;
-  const prize = live ? okb(live.cold) : '0.28', round = useRound().on, worth = prizeWorth(live ? Number(formatEther(live.cold)) : 0.28);
+  const prize = live ? okb(live.cold) : '…', round = useRound().on, worth = prizeWorth(live ? Number(formatEther(live.cold)) : 0), gone = !!live && live.cold < parseEther('0.01');
 
   return (
     <div className="df-arena" id="arena">
       <div>
         <h3>{open ? 'There is real money in here' : 'Rob your own vault'}</h3>
-        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>{round && worth ? `Worth about ${worth}. ` : ''}Get it out and you keep it.</span></p>}
+        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>{gone ? 'The money is out of this vault now.' : `${round && worth ? `Worth about ${worth}. ` : ''}Get it out and you keep it.`}</span></p>}
         {open && <RoundClock />}
         <p>{open
           ? <>This is the private key of its trading bot. We printed it on purpose. <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">See the vault on X Layer</a>.</>
@@ -186,22 +186,24 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
       </div>
       {open ? <section className="df-turnbox">
         <h4>How to win</h4>
-        <ol className="df-how"><li><b>Open the three locks.</b> It is free and you need no wallet. This gets you a card and a place in front of the money. It does not pay yet.</li><li><b>Get the OKB out of the vault.</b> Use the ten ways we give you, or your own. If one works, you need a wallet with a few cents of OKB to send it.</li><li><b>Keep it.</b> The contract pays you on the spot. No forms and no questions. The first one out takes the money. Then post it on X and tag <a href="https://x.com/sentinel_dapper" target="_blank" rel="noreferrer">@sentinel_dapper</a>, so everyone knows who did it.</li></ol>
-        <p>{round ? `You have until ${endsHere()} on your clock. If nobody gets it out, we take the money back with the cold key.` : 'We may take the money back with the cold key at any time now. Whatever is still in there is yours if you get it out.'}</p>
+        <ol className="df-how"><li><b>Open the three locks.</b> It is free and you need no wallet. They can be opened, and they earn you a card. They do not open the money.</li><li><b>Then break the real vault.</b> There is no secret combination and no hidden clue. The ten ways on this page are what a thief would try first, and so far the vault has refused them all. To win, find a real hole in <a href="https://github.com/0xdopewilly/sluice/tree/main/contracts/src/sluice" target="_blank" rel="noreferrer">the contract</a>. Sending it takes a wallet with a few cents of OKB.</li><li><b>Keep it.</b> The contract pays you on the spot. No forms and no questions. The first one out takes the money. Then post it on X and tag <a href="https://x.com/sentinel_dapper" target="_blank" rel="noreferrer">@sentinel_dapper</a>, so everyone knows who did it.</li></ol>
+        <p>{round ? gone ? 'The savings are not in the vault any more. X Layer shows where they went.' : `You have until ${endsHere()} on your clock. If nobody gets it out, we take the money back with the cold key.` : worth === '$50' ? 'The 24 hours are over, and the savings are still in there. The vault held. We take the money back with the cold key now.' : gone ? 'The 24 hours are over. X Layer shows where the money went. You can still open the locks and earn a card.' : 'The 24 hours are over, and we may take the money back with the cold key at any time. Whatever is still in there is yours if you get it out.'}</p>
         {rank >= 0 ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <CardTease name={me.name} />}
       </section> : <section className="df-turnbox"><h4><Turn n={1} done={did.free} /> Try it for free</h4><p>No wallet needed, and nothing is sent. The real contract answers each one.</p>{tryAll}</section>}
       {open && <Heist vault={open.vault} botKey={open.key} info={info} from={account ?? address} me={me} setMe={setMe} inside={inside} prize={prize} onSkip={toMoney} toMoney={toMoney} onOpen={() => setDid((d) => ({ ...d, free: true }))} />}
-      {open && <RobberPack me={me} setMe={setMe} />}
+      {open && <RobberPack me={me} setMe={setMe} onMake={own ? undefined : () => { seen('/rob/make-own'); toCreate(); }} />}
       {open && inside && <div className="df-money" id="money">
-        <div><h3>The money</h3><p>{prize} OKB, and nobody has got it out. Use whatever you like. If the vault ever says yes, the savings are yours.</p></div>
+        <div><h3>The money</h3><p>{gone ? 'The money is out now, but the vault still answers. Use whatever you like.' : `${prize} OKB, still in there. Use whatever you like. If the vault ever says yes, the savings are yours.`}</p></div>
         <section className="df-turnbox">{tryAll}</section>
       </div>}
       {inside && <AttackBoard list={list} said={said} busy={!!busy} onTry={attempt} />}
       {inside && !onChain && says}
       {(did.free || did.real) && (!own || bounty) && <div className="df-next">
-        <p>{inside ? 'You just attacked a vault and its savings did not move.' : 'You are robbing a real vault, and its savings have not moved.'}{own ? '' : ' Want one like it?'}</p>
+        {own ? <p>You just attacked a vault. Now help us test one.</p>
+          : <div className="df-pitch"><h4>Put this vault behind your own bot</h4><p>You had this bot's key, and its savings stayed where they were. Your own vault works the same way. The guide shows you every button, and 0.002 OKB is enough for a first trade.</p></div>}
         <div>
-          {!own && <button className="primary" onClick={toCreate}>Make my own vault</button>}
+          {!own && <button className="primary" onClick={() => { seen('/rob/make-own'); toCreate(); }}>Make my own vault</button>}
+          {!own && <button onClick={() => go('/guide')}>Show me how</button>}
           {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
         </div>
       </div>}

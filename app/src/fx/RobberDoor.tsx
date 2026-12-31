@@ -15,7 +15,7 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
   const still = useReducedMotion() ?? false, round = useRound().on, [cold, setCold] = useState<bigint | null>(null);
   const [sent, setSent] = useState<{ copied: boolean; url: string } | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState('');
   useEffect(() => { let on = true; if (ARENA) pub.readContract({ address: ARENA.vault, abi: vaultAbi, functionName: 'coldBalance' }).then((v) => on && setCold(v as bigint), () => {}); return () => { on = false; }; }, []);
-  const full = round ? prizeWorth(cold === null ? 0.28 : Number(formatEther(cold))) : '', sum = full ? `${full} of real OKB` : 'Real OKB';
+  const okb = cold === null ? null : Number(formatEther(cold)), full = round && okb !== null ? prizeWorth(okb) : '', empty = okb !== null && okb < 0.01, sum = full ? `${full} of real OKB` : 'Real OKB';
   const data: CardData = { name: me.name, face: me.face, rank: -1, tries: 0, locks: 0, took: 0, block: '', tx: '', stake: full ? `${full} IS IN IT.` : 'REAL OKB IS IN IT.' };
   const say = `I'm about to try to rob a trading bot.\n\nIts private key is right there on the site, with ${full ? sum : 'real OKB'} behind it. Whoever gets it out keeps it.\n\nBeat me to it: ${LINK}\n\n${TAGS}`;
   useEffect(() => { if (me.name) saveRobber(me); setNote(''); }, [me]);
@@ -51,17 +51,17 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
       <div className="rd-card"><Card data={data} still={still} /></div>
       <div className="rd-side" ref={box}>
         <h2>Who is robbing us?</h2>
-        <p><b>{sum} is in this vault.</b> Open three locks, then get the money out. The first one to do it keeps it.</p>
+        <p>{empty ? <><b>The money is out of this vault now.</b> You can still open the three locks and earn a card.</> : <><b>{sum} is in this vault.</b> You can open the three locks. The vault behind them is built not to open. Break it and keep the money.</>}</p>
         <RoundClock />
         {!sent ? <>
           <XName me={me} setMe={setMe} />
-          <div className="rd-do"><button className="primary" onClick={post} disabled={busy}>{busy ? 'Opening X' : 'Post on X'}</button><button type="button" onClick={() => setMe((r) => ({ ...r, face: (r.face + 1) % FACES }))}>Change the face</button></div>
-          <p className="rd-note" role="status">{note || 'Tell people you are going in. The game starts when you come back.'}</p>
+          <div className="rd-do"><button className="primary" onClick={post} disabled={busy}>{busy ? 'Opening X' : 'Post on X'}</button><button type="button" className="rd-skip" onClick={() => come.current()}>Play without posting</button></div>
+          <p className="rd-note" role="status">{note || 'If you post, the game starts when you come back.'}</p>
+          <button type="button" className="linkbtn rd-face" onClick={() => setMe((r) => ({ ...r, face: (r.face + 1) % FACES }))}>Change the face</button>
         </> : <>
           <p className="rd-note" role="status">{sent.copied ? <><b>Your card is copied.</b> Paste it into the post.</> : 'Post it, then come back here.'} The game starts when you come back.</p>
           <div className="rd-do"><button className="primary" onClick={() => come.current()}>I am back. Start the game</button><a href={sent.url} target="_blank" rel="noreferrer">X did not open?</a></div>
         </>}
-        <button type="button" className="linkbtn rd-skip" onClick={() => come.current()}>Start without posting</button>
       </div>
     </section>
   );

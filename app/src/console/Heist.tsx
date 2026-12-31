@@ -7,7 +7,7 @@ import { clock, type Robber } from '../robber';
 import type { Slip } from '../pqProof';
 import type { SessionInfo } from './SessionStatus';
 import { SafeDial } from '../fx/SafeDial';
-import { clunk, flip, nope, pass, quiet, setQuiet } from '../fx/sound';
+import { clunk, flip, nope, pass, quiet, setQuiet, tick } from '../fx/sound';
 import '../styles/heist.css';
 
 /* The robbery as a game. Three locks that open for people who work them out, and then the savings, which nobody has
@@ -49,7 +49,7 @@ export function Heist({ vault, botKey, info, from, me, setMe, inside, onSkip, on
         {at === 2 && <Forge vault={vault} turn={turn} open={() => open(3)} />}
         {at === 3 && <div className="hs-end">
           <b>{prize} <small>OKB</small></b>
-          <div><p>You hold the bot key and a signature that X Layer accepts. Now make it pay you.</p><p>Nobody has done that yet, and we do not think anyone can. Prove us wrong and you keep all of it.</p>
+          <div><p>You opened all three locks. That was the warm up.</p><p>This is the real vault. There is no code to guess here and no hidden clue. Find a hole in the contract and all of it is yours.</p>
           <button className="primary" onClick={toMoney}>Go for the money</button></div>
         </div>}
         <AnimatePresence>{gate > 0 && <motion.div className="hs-gate" role="status" key="gate" initial={still ? { opacity: 0 } : {}} animate={{ opacity: 1 }} exit={still ? { opacity: 0 } : { transition: { duration: .5 } }}>
@@ -84,7 +84,7 @@ function Guard({ vault, botKey, info, from, turn, open }: { vault: Address; botK
         <p>Turn the dial, ask the real vault, and find the biggest trade it lets through.</p>
         {dead ? <><p className="hs-say">The bot key has run out, so this lock is stuck. You can walk past it.</p><button className="primary" onClick={open}>Walk past it</button></>
           : <><button className="primary" onClick={ask} disabled={!step || say.kind === 'run'}>{say.kind === 'run' ? 'Asking the vault' : 'Try this size'}</button><p className={`hs-say is-${say.kind}`} role="status">{say.text}</p></>}
-        <p className="hs-hint">{low || high <= TOP ? `It is ${high <= TOP ? `under ${okb(high)}` : `over ${okb(low)}`}${low && high <= TOP ? ` and at least ${okb(low)}` : ''}.` : 'Green ticks got through. Dark ticks were too big.'}</p>
+        <p className="hs-hint">{low || high <= TOP ? `It is ${high <= TOP ? `under ${okb(high)}` : `over ${okb(low)}`}${low && high <= TOP ? ` and at least ${okb(low)}` : ''}.` : 'Green ticks got through. Dark ticks were too big.'}{(low > 0 || high <= TOP) && !dead && say.kind !== 'run' && Math.floor((low + high) / 2) !== n && <> <button type="button" className="linkbtn" onClick={() => { tick(); setN(Math.max(1, Math.floor((low + high) / 2))); }}>Turn it to the middle</button></>}</p>
       </div>
     </div>
   );
@@ -131,7 +131,7 @@ function Forge({ vault, turn, open }: { vault: Address; turn: () => void; open: 
     try {
       const yes = await (await proof()).checkPayment(who as Hex, parseEther(sum)); turn();
       if (yes) { setSay({ kind: 'yes', text: 'X Layer says the signature is real.' }); setTimeout(open, 900); return; }
-      nope(); setSay({ kind: 'no', text: 'No. X Layer read every byte, and the cold key never signed that payment.' });
+      nope(); setSay({ kind: 'no', text: 'No. X Layer read every byte, and the cold key never signed that payment. The first row is the wallet that got paid. Match its last letters.' });
     } catch { setSay({ kind: '', text: lost }); }
   }
   return (

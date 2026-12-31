@@ -65,3 +65,8 @@
 .df-robit h3 { margin-bottom: var(--s-2); } .df-robit p { margin: 0; color: var(--dim); }
 .rob main { margin-top: 0; }
 .rob .df-arena { margin-bottom: 0; }
+
+/* The last thing a robber sees: the same vault, for their own bot. */
+.df-arena .df-next:has(.df-pitch) { padding: var(--s-6); border: 0; border-radius: var(--r-lg); background: #0b0c0c; color: #f4f4f6; }
+.df-pitch { display: grid; gap: var(--s-2); max-width: 46ch; } .df-pitch h4, .df-pitch p { margin: 0; color: inherit; } .df-arena .df-pitch h4 { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0; font-size: clamp(1.625rem, 2.8vw, 2.5rem); line-height: 1; } .df-pitch p { color: #c9cfd2; }
+.df-arena .df-next:has(.df-pitch) button:not(.primary) { background: transparent; border-color: rgba(244, 244, 246, .4); }

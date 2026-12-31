@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ARENA, type ConsoleProps, type Log } from '../site';
 import { ActivityLog } from '../console/ActivityLog';
 import { Arena } from '../console/Arena';
@@ -18,6 +18,8 @@ export function RobPage({ logs, ...ctx }: Pick<ConsoleProps, 'wallet' | 'account
     saveRobber({ ...me, in: true }); setInside(true); seen('/rob/started');
     setTimeout(() => document.querySelector('.hs')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 120);
   };
+  // While the door is up, the page title makes room for it on a phone.
+  useEffect(() => { const c = document.documentElement.classList; c.toggle('rob-door', !inside); return () => c.remove('rob-door'); }, [inside]);
   return (
     <section className="console rob">
       <div className="console-inner">
