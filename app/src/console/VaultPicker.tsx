@@ -4,8 +4,10 @@ import { ADDR, pub, vaultAbi } from '../chain';
 import { balanceOf, vaultsMadeBy } from '../actions';
 import { keystore, loadWarmBlob } from '../keystore';
 import { island } from './tx';
+import { readWalletKey, type WalletKey } from '../walletKey';
 import type { LogFn } from '../site';
 import '../styles/vault-picker.css';
+import '../styles/wallet-check.css';
 
 /* Which vault is on screen? One wallet can own several, and each has its own keys. Pick one from the list, or give the
    Recovery Card and Sluice finds the vault it belongs to. The card is read on this device and nothing is sent. */
@@ -36,6 +38,13 @@ export function VaultPicker({ account, vault, setVault, connect, log, onAway }: 
     if (account) readMine(account).then((m) => on && setMine(m), () => {});
     return () => { on = false; };
   }, [account, vault]);
+
+  const [key, setKey] = useState<WalletKey | null>(null);   // does the connected wallet still use its old key?
+  useEffect(() => {
+    let on = true; setKey(null);
+    if (account) readWalletKey(account).then((k) => on && setKey(k), () => {});
+    return () => { on = false; };
+  }, [account]);
 
   const miss = (text: string) => { setNote({ bad: true, text }); log(text); };
   async function openWith(file: File) {
@@ -71,6 +80,7 @@ export function VaultPicker({ account, vault, setVault, connect, log, onAway }: 
           <input className="vh" type="file" accept="application/json,.json" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) openWith(f); }} />
         </label>
       </div>
+      {(key === 'on' || key === 'off') && <p className="vp-key">{key === 'off' ? 'Your wallet is quantum ready. Its old key is switched off.' : 'Your wallet still uses its old key. That key cannot open your savings here.'} <a href="#/proof">What is this?</a></p>}
       {note && <p className={note.bad ? 'cv-error' : 'vp-note'} role={note.bad ? 'alert' : 'status'}>{note.text}</p>}
     </div>
   );

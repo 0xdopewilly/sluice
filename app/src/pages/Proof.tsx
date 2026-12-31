@@ -5,6 +5,7 @@ import { ARENA, BIG_POLICY, CANARY, FACTORY, ML_DSA, POLICY, SLH_DSA, go, sayErr
 import { SIGNED, checkSigned, type Answer } from '../pqProof';
 import { ContractRows } from '../fx/ContractRows';
 import { Scan } from '../fx/Scan';
+import { WalletCheck } from '../fx/WalletCheck';
 import { Freeze } from '../console/Freeze';
 import '../styles/console-defense.css';
 import '../styles/proof.css';
@@ -94,6 +95,7 @@ export function ProofPage() {
   return (
     <div className="pf">
       <Part title="The post-quantum signatures" kind="Real transactions" say={<p>These are all the post-quantum actions the public vault has accepted. The button reads each one from X Layer, rebuilds the exact 32 bytes that were signed, and asks X Layer's own signature check. Then it changes one bit and asks again.</p>}><p>OKX's explorer marks them too. Open any of these and it says on a green bar that the transaction uses a post-quantum signature. A normal trade by the bot does not get that bar: <Tx hash={SALE} />.</p><Signatures /></Part>
+      <Part title="Is your wallet quantum ready?" kind="Live on X Layer" say={<p>Paste any wallet. X Layer keeps its own record of wallets that switched off the old kind of key, and this asks it. It is free, and you do not connect or sign anything.</p>}><WalletCheck /></Part>
       <Part title="X Layer's post-quantum list" kind="Live on X Layer" say={<p>X Layer keeps a <a href="https://web3.okx.com/explorer/x-layer/evm/post-quantum" target="_blank" rel="noreferrer">page of what it has built</a> for this. Here is what Sluice does with each part.</p>}>
         <dl className="pf-list">
           <div><dt>ML-DSA-65</dt><dd>In use. The warm key signs with it to start a session, stop every session and take money back.</dd></div>
