@@ -116,6 +116,10 @@ export function SiteFooter({ route, onHack }: { route: Route; onHack: () => void
             { label: 'ML-DSA-65', href: explorerAddr(ML_DSA), out: true },
             { label: 'SLH-DSA', href: explorerAddr(SLH_DSA), out: true },
           ]} />
+          <LensList title="Talk to us" links={[
+            { label: '@sluicevault', href: 'https://x.com/sluicevault', out: true },
+            { label: 'Email', href: 'mailto:hello@sluicevault.com' },
+          ]} />
         </div>
       </div>
       <p className="foot-note"><span>Live on X Layer mainnet, chain 196.</span><span>© 2026 Sluice</span></p>
