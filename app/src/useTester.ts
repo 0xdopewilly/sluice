@@ -2,15 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Address } from 'viem';
 import { STEPS, readProgress, readTester, type Progress } from './bounty';
 
+/* The last reading, so moving between pages does not start again from nothing. */
+let last: { account: Address; progress: Progress } | null = null;
+
 /* The tester's place in the checklist. It reads again after each transaction and when they come back to the tab. */
 export function useTester(account: Address | null) {
   const [tester, setTester] = useState(readTester);
-  const [progress, setProgress] = useState<Progress | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(() => (last && last.account === account ? last.progress : null));
   const [failed, setFailed] = useState(false);
   const reload = useCallback(() => {
     setTester(readTester());
     if (!account) { setProgress(null); return Promise.resolve(); }
-    return readProgress(account).then((p) => { setProgress(p); setFailed(false); }, () => setFailed(true));
+    return readProgress(account).then((p) => { last = { account, progress: p }; setProgress(p); setFailed(false); }, () => setFailed(true));
   }, [account]);
   useEffect(() => {
     reload();
