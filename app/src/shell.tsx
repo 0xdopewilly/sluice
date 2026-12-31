@@ -118,6 +118,7 @@ export function SiteFooter({ route, onHack }: { route: Route; onHack: () => void
           ]} />
           <LensList title="Talk to us" links={[
             { label: '@sluicevault', href: 'https://x.com/sluicevault', out: true },
+            { label: 'GitHub', href: 'https://github.com/0xdopewilly/sluice', out: true },
             { label: 'Email', href: 'mailto:hello@sluicevault.com' },
           ]} />
         </div>

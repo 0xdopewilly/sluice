@@ -112,7 +112,7 @@ export function ProofPage() {
         <p>We also sent one raid for real. It asked for 1,000 WOKB, and X Layer kept the refusal: <Tx hash={REFUSED} />.</p>
       </Part>
       <section className="df pf-freeze"><span className="pf-kind is-sim">Simulation</span><Freeze /></section>
-      <Part title="The contracts" kind="Live on X Layer" say={<p>The source of each one is published on Sourcify as an exact match: <Source of={FACTORY} /> of the factory, <Source of={ARENA!.vault} /> of the public vault, <Source of={CANARY} /> of the canary.</p>}>
+      <Part title="The contracts" kind="Live on X Layer" say={<p>All of our code is <a href="https://github.com/0xdopewilly/sluice" target="_blank" rel="noreferrer">open on GitHub</a>. The source of each contract is also published on Sourcify as an exact match: <Source of={FACTORY} /> of the factory, <Source of={ARENA!.vault} /> of the public vault, <Source of={CANARY} /> of the canary.</p>}>
         <ContractRows rows={[
           { name: 'Vault factory', note: 'Makes every new vault', addr: FACTORY },
           { name: 'Session policy', note: 'Up to 2 OKB a day', addr: POLICY },
