@@ -1,10 +1,11 @@
 import { useRef, type CSSProperties } from 'react';
-import type { ConsoleProps, ConsoleTab, Log } from '../site';
+import { BOUNTY_SHOWN, type ConsoleProps, type ConsoleTab, type Log } from '../site';
 import { SlideTabs } from '../fx/SlideTabs';
 import { ActivityLog } from '../console/ActivityLog';
 import { CreateVault } from '../console/CreateVault';
 import { SessionSwap } from '../console/SessionSwap';
 import { Defense } from '../console/Defense';
+import { TesterBar } from '../console/TesterBar';
 import '../styles/console.css';
 
 const TABS = [['create', 'Create'], ['session', 'Trade'], ['defense', 'Defend']] as const;
@@ -24,6 +25,7 @@ export function ConsolePage({ tab, setTab, logs, ...ctx }: ConsoleProps & {
             <SlideTabs tabs={TABS} value={tab} onChange={setTab} label="Console screens" panel="console-panel" />
             <a href={tab === 'defense' ? '#/guide' : '#/guide/own'}>New here? See how to use it</a>
           </div>
+          {BOUNTY_SHOWN && <TesterBar account={ctx.account} tab={tab} setTab={setTab} />}
           <main id="console-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} style={{ '--dir': last.current.dir } as CSSProperties}>
             {tab === 'create' && <CreateVault {...ctx} />}
             {tab === 'session' && <SessionSwap {...ctx} toCreate={() => setTab('create')} />}

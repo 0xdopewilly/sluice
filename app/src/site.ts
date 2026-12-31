@@ -22,13 +22,22 @@ export const ARENA: { vault: Address; key: `0x${string}` } | null = {
 export const ML_DSA = '0x786C617965720000000000000000000000000100';
 export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 
-export type Route = '/' | '/guide' | '/app' | '/partners' | '/docs' | '/proof' | '/lost';
-export const ROUTES: Route[] = ['/', '/guide', '/app', '/partners', '/docs', '/proof', '/lost'];
+/* The tester bounty. Its contract goes here once it is live. Until then the page only shows while developing. */
+export const BOUNTY = {
+  contract: ((import.meta.env.VITE_BOUNTY as string | undefined) ?? null) as Address | null,
+  winners: 5, prize: 5, results: 'Jan 5', claimBy: 'Jan 20',
+  reportsEnd: Date.UTC(2027, 0, 4, 22, 59), closes: 'Jan 4, 22:59 UTC',
+};
+export const BOUNTY_SHOWN = !!BOUNTY.contract || import.meta.env.DEV;
+
+export type Route = '/' | '/bounty' | '/guide' | '/app' | '/partners' | '/docs' | '/proof' | '/lost';
+export const ROUTES: Route[] = ['/', '/guide', '/app', '/bounty', '/partners', '/docs', '/proof', '/lost'];
 export function readRoute(): Route {
   const h = location.hash.replace(/^#/, '').split('?')[0];
   if (h.startsWith('/app') || h.startsWith('/rob')) return '/app';
   if (h.startsWith('/guide') || h.startsWith('/how')) return '/guide';
   if (h.startsWith('/partners')) return '/partners';
+  if (BOUNTY_SHOWN && (h.startsWith('/bounty') || h.startsWith('/test'))) return '/bounty';
   if (h.startsWith('/docs')) return '/docs';
   if (h.startsWith('/proof') || h.startsWith('/verify')) return '/proof';
   return h === '' || h === '/' ? '/' : '/lost';

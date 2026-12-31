@@ -1,0 +1,27 @@
+import type { Address } from 'viem';
+import { STEPS } from '../bounty';
+import type { ConsoleTab } from '../site';
+import { StepRing } from '../fx/StepRing';
+import { useTester, when } from '../useTester';
+import '../styles/tester-bar.css';
+
+/* Shown on every console screen to somebody who joined the bounty: where they are and what to press next. */
+export function TesterBar({ account, tab, setTab }: { account: Address | null; tab: ConsoleTab; setTab: (t: ConsoleTab) => void }) {
+  const { tester, progress, next, waiting } = useTester(account);
+  if (!tester) return null;
+  const n = progress?.count ?? 0;
+  return (
+    <div className="tb" role="status">
+      <StepRing done={n} of={STEPS.length} />
+      <div key={next?.id ?? 'end'} className="tb-say">
+        {!account ? <><strong>Connect the wallet you test with</strong><span>Then this shows your next step.</span></>
+          : !progress ? <strong>Reading your steps</strong>
+          : waiting ? <><strong>Day 1 is done</strong><span>Come back after {when(progress.day2!)}. Keep your password and your Recovery Card.</span></>
+          : next ? <><strong>Next: {next.title}</strong><span>{next.how}</span></>
+          : <><strong>All nine steps are done</strong><span>Now tell us what you really think.</span></>}
+      </div>
+      {next && !waiting && progress && next.tab !== tab && <button type="button" className="primary" onClick={() => setTab(next.tab)}>Take me there</button>}
+      <a href="#/bounty">{progress && !next ? 'Write the report' : 'See all steps'}</a>
+    </div>
+  );
+}

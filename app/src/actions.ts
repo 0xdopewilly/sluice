@@ -3,6 +3,7 @@ import { privateKeyToAccount, generatePrivateKey, sign, serializeSignature } fro
 import {
   factoryAbi, pub, ADDR, PRICE_ONE, vaultAbi, erc20Abi, v2FactoryAbi, v2PairAbi, type Market,
 } from './chain';
+import { remember } from './steps';
 
 // ---- ephemeral ECDSA session key (hot, low-trust, deliberately exposable for the honeypot) ----
 const SK = 'sluice.sessionKey';
@@ -34,6 +35,7 @@ export async function send(
     await pub.simulateContract({ address, abi, functionName, args, value, account: wallet.account!, blockNumber: r.blockNumber });
     throw new Error(`${functionName} reverted`);
   }
+  remember(address, hash);
   return hash;
 }
 

@@ -1,0 +1,98 @@
+/* ============================================================ TESTER BOUNTY */
+.bt { width: var(--wrap); margin: var(--s-6) auto var(--s-10); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-9); }
+.bt h2 { margin: 0; font-size: var(--t-3xl); line-height: var(--lh-head); text-transform: uppercase; }
+.bt p { max-width: var(--measure); margin: 0; color: var(--dim); font-size: var(--t-body); line-height: 1.7; }
+.bt a { text-underline-offset: .1875rem; }
+.bt button.primary { min-height: 3rem; font-size: var(--t-body); }
+.bt p.bt-preview { justify-self: start; max-width: none; padding: var(--s-2) var(--s-4); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line-ui); color: var(--ink); }
+
+.bt-way { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s-8); align-items: start; }
+.bt-side { position: sticky; top: var(--nav-clear); display: grid; gap: var(--s-5); justify-items: start; }
+.bt-facts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0; border-radius: var(--r-lg); overflow: hidden; }
+.bt-facts > div { display: grid; gap: var(--s-2); padding: var(--s-5); background: var(--plate); color: var(--plate-ink); }
+.bt-facts > div:last-child { background: var(--accent); color: var(--accent-ink); }
+.bt-facts dt { font-size: var(--t-body); }
+.bt-facts dd { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: clamp(3rem, 5.4vw, 5.5rem); line-height: .95; }
+.bt-join { display: grid; gap: var(--s-4); width: 100%; }
+.bt-join label { display: grid; gap: var(--s-2); color: var(--ink); font-size: var(--t-body); }
+.bt-join input { min-height: 3rem; width: 100%; font-size: var(--t-body); }
+.bt-join button, .bt-connect { justify-self: start; }
+.bt-join p[role=alert] { color: var(--danger); }
+.bt .bt-who strong { color: var(--ink); }
+
+/* the checklist: the next step stands out, the finished ones move below */
+.bt-card { display: grid; gap: var(--s-5); padding: var(--s-6); border-radius: var(--r-lg); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.bt-card header { display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); }
+.bt-card header .fx-ring { width: 4rem; height: 4rem; }
+.bt-card ol, .bt-card ul { list-style: none; margin: 0; padding: 0; }
+.bt-left li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; padding: var(--s-4) var(--s-5); border-radius: var(--r-md); }
+.bt-left li.is-next { padding: var(--s-5); background: var(--card-2); animation: bt-next 320ms var(--ease-out); }
+.bt-left i { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px dashed var(--line-ui); }
+.bt-left .is-next i { border: 3px solid var(--accent-text); }
+.bt-left h3 { margin: 0; font-size: var(--t-xl); line-height: 1.25; }
+.bt-left li:not(.is-next) h3 { color: var(--dim); }
+.bt-left li p { margin-top: var(--s-2); line-height: 1.6; }
+.bt-left li > span { color: var(--dim); font-size: var(--t-body); }
+@keyframes bt-next { from { opacity: 0; transform: translateY(.75rem); } }
+.bt-done { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.bt-done summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); }
+.bt-done li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; padding: var(--s-3) var(--s-5); color: var(--dim); font-size: var(--t-body); }
+.bt-done svg { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); fill: none; stroke: var(--accent-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bt-look button { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent-text); font: inherit; text-decoration: underline; text-underline-offset: .1875rem; text-transform: none; letter-spacing: 0; }
+
+.bt-report { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s-6) var(--s-8); align-items: start; scroll-margin-top: var(--nav-clear); }
+.bt-report > div { display: grid; gap: var(--s-4); justify-items: start; }
+.bt-form { display: grid; gap: var(--s-6); }
+.bt-form label { display: grid; gap: var(--s-2); }
+.bt-form strong { color: var(--ink); font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.25; }
+.bt-form label > span { color: var(--dim); font-size: var(--t-body); line-height: 1.6; }
+.bt-form input:not([type=checkbox]), .bt-form textarea { width: 100%; min-height: 3rem; font-size: var(--t-body); line-height: 1.6; }
+.bt-form textarea { resize: vertical; }
+.bt-form .bt-check { grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.bt-check input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+.bt-form button { justify-self: start; }
+.bt .bt-said { color: var(--ink); font-weight: 700; }
+.bt .bt-said:empty { display: none; }
+.bt-peek { justify-self: start; }
+
+/* the prize */
+.bt-prize { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-6); align-items: center; padding: var(--s-7); border-radius: var(--r-lg); background: var(--plate); color: var(--plate-ink); }
+.bt .bt-prize p, .bt-prize a { color: var(--plate-ink); }
+.bt-prize h2 { margin-bottom: var(--s-3); }
+.bt-claim { position: relative; display: grid; place-items: center; width: 14rem; height: 4rem; padding: 0; border: 0; border-radius: 2rem; background: #0b0c0c; color: #f4f4f6; font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); opacity: 1 !important; transition: width 320ms var(--ease-out), background-color 240ms var(--ease-out); }
+.bt-claim > * { grid-area: 1 / 1; transition: opacity 160ms linear; }
+.bt-claim i { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 3px solid #f4f4f6; border-right-color: transparent; opacity: 0; }
+.bt-claim svg { width: 2.25rem; height: 2.25rem; fill: none; stroke: #0b0c0c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.bt-claim.is-busy, .bt-claim.is-paid { width: 4rem; }
+.bt-claim.is-busy span, .bt-claim.is-paid span { opacity: 0; }
+.bt-claim.is-busy i { opacity: 1; animation: bt-spin 800ms linear infinite; }
+.bt-claim.is-paid { background: var(--accent); }
+.bt-claim.is-paid svg { stroke-dashoffset: 0; transition: stroke-dashoffset 280ms 120ms var(--ease-out); }
+.bt-claim::before, .bt-claim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid #0b0c0c; opacity: 0; pointer-events: none; }
+.bt-claim.is-paid::before, .bt-claim.is-paid::after { animation: bt-burst 700ms 160ms var(--ease-out); }
+.bt-claim.is-paid::after { animation-delay: 300ms; }
+@keyframes bt-spin { to { transform: rotate(1turn); } }
+@keyframes bt-burst { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(2.4); } }
+
+.bt-note { display: grid; gap: var(--s-3); }
+.bt-rules h2 { margin-bottom: var(--s-5); }
+.bt-rules dl { margin: 0; border-top: 1px solid var(--line); }
+.bt-rules dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s-2) var(--s-8); padding: var(--s-5) 0; border-bottom: 1px solid var(--line); }
+.bt-rules dt { color: var(--ink); font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); line-height: 1.25; }
+.bt-rules dd { max-width: var(--measure); margin: 0; color: var(--dim); font-size: var(--t-body); line-height: 1.7; }
+
+@media (max-width: 900px) {
+  .bt { gap: var(--s-8); }
+  .bt-way, .bt-report, .bt-rules dl > div { grid-template-columns: minmax(0, 1fr); }
+  .bt-side { position: static; }
+  .bt-prize { grid-template-columns: minmax(0, 1fr); padding: var(--s-5); }
+}
+@media (max-width: 620px) {
+  .bt-card { padding: var(--s-5) var(--s-4); }
+  .bt-left li, .bt-left li.is-next { gap: var(--s-3); padding: var(--s-3); }
+  .bt-left li.is-next { padding: var(--s-4) var(--s-3); }
+  .bt-left li > button { grid-column: 2 / -1; justify-self: start; }
+  .bt-done li { grid-template-columns: 1.5rem minmax(0, 1fr); padding: var(--s-3); }
+  .bt-done li a { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .bt * { animation: none !important; transition: none !important; } }

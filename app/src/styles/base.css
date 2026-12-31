@@ -145,7 +145,7 @@ label {
   line-height: var(--lh-body);
   color: var(--dim);
 }
-input, select {
+input, select, textarea {
   font-family: var(--f-mono);
   font-size: max(1rem, 14px);
   color: var(--ink);
@@ -157,8 +157,8 @@ input, select {
   min-width: 0;
   width: 100%;
 }
-input:hover, select:hover { border-color: rgba(var(--on-rgb), 0.34); }
-input:focus-visible, select:focus-visible {
+input:hover, select:hover, textarea:hover { border-color: rgba(var(--on-rgb), 0.34); }
+input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: .1875rem;
   border-color: var(--accent-line);

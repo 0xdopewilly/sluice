@@ -4,7 +4,7 @@ import type { WalletOption } from './chain';
 import { explorerAddr } from './links';
 import { ChromeObject } from './hero';
 import { RollBtn } from './motion';
-import { ARENA, FACTORY_SCAN, ML_DSA, POLICY, SLH_DSA, type Route } from './site';
+import { ARENA, BOUNTY_SHOWN, FACTORY_SCAN, ML_DSA, POLICY, SLH_DSA, type Route } from './site';
 import { LensList } from './fx/LensList';
 import { Mark } from './logo';
 import { Model } from './three/Model';
@@ -66,6 +66,7 @@ export function SiteNav({ account, onConnect, route }: { account: Address | null
         {item('/', 'Home')}
         {item('/guide', 'How to use')}
         {item('/app', 'Launch')}
+        {BOUNTY_SHOWN && item('/bounty', 'Bounty')}
         {item('/partners', 'Partners')}
         {item('/docs', 'Docs')}
         {item('/proof', 'Proof')}
@@ -78,7 +79,7 @@ export function SiteNav({ account, onConnect, route }: { account: Address | null
           : <RollBtn variant="primary" className="pill connect" onClick={onConnect}>Connect<span className="wide">&nbsp;wallet</span></RollBtn>}
       </div>
       <div className={`navsheet ${menu ? 'is-open' : ''}`} id="nav-sheet" inert={!menu}>
-        {([['/', 'Home'], ['/guide', 'How to use'], ['/app', 'Launch'], ['/partners', 'Partners'], ['/docs', 'Docs'], ['/proof', 'Proof']] as const).map(([to, label]) => (
+        {([['/', 'Home'], ['/guide', 'How to use'], ['/app', 'Launch'], ...(BOUNTY_SHOWN ? [['/bounty', 'Bounty']] as const : []), ['/partners', 'Partners'], ['/docs', 'Docs'], ['/proof', 'Proof']] as const).map(([to, label]) => (
           <a key={to} href={`#${to}`} aria-current={route === to ? 'page' : undefined} onClick={() => setMenu(false)}>{label}</a>
         ))}
       </div>
@@ -100,6 +101,7 @@ export function SiteFooter({ route, onHack }: { route: Route; onHack: () => void
             { label: 'Home', href: '#/', current: route === '/' },
             { label: 'How to use', href: '#/guide', current: route === '/guide' },
             { label: 'Launch', href: '#/app', current: route === '/app' },
+            ...(BOUNTY_SHOWN ? [{ label: 'Tester bounty', href: '#/bounty', current: route === '/bounty' }] : []),
             { label: 'Partners', href: '#/partners', current: route === '/partners' },
             { label: 'Docs', href: '#/docs', current: route === '/docs' },
             { label: 'Proof', href: '#/proof', current: route === '/proof' },

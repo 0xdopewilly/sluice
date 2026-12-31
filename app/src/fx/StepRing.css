@@ -1,0 +1,8 @@
+.fx-ring { width: 3rem; height: 3rem; flex: none; fill: none; stroke-width: 5; stroke-linecap: round; }
+.fx-ring circle { stroke: var(--line-2); transition: stroke-dasharray 180ms var(--ease-out), stroke-dashoffset 260ms var(--ease-out), opacity 120ms linear; }
+.fx-ring .fx-ring-on { stroke: var(--accent-text); }
+.fx-ring .fx-ring-fill { stroke: none; fill: var(--accent); transform: scale(0); transform-origin: 24px 24px; transition: transform 260ms 160ms var(--ease-out); }
+.fx-ring path { stroke: var(--accent-ink); stroke-width: 4; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 260ms 320ms var(--ease-out); }
+.fx-ring.is-full .fx-ring-fill { transform: scale(1.1); }
+.fx-ring.is-full path { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .fx-ring * { transition: none !important; } }
