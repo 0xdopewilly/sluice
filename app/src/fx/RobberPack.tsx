@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { FACES, cardFonts, drawBack, drawCard, robberPicture, type CardData } from './robberCard';
-import { RANKS, cleanName, earned, rankOf, saveRobber, type Robber } from '../robber';
+import { RANKS, cleanName, clock, earned, rankOf, saveRobber, type Robber } from '../robber';
 import '../styles/robber.css';
 
 /* The reward for robbing our vault: a sealed foil pack with the visitor's own card in it.
@@ -11,9 +11,9 @@ import '../styles/robber.css';
 const LINK = 'https://sluicevault.com/rob', SPRING = { stiffness: 260, damping: 26 };
 const BITS = Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, far = 130 + (i % 5) * 38; return { x: Math.cos(a) * far, y: Math.sin(a) * far * .9 - 60, r: (i % 2 ? 1 : -1) * (140 + i * 13), c: i % 3 }; });
 
-export function RobberPack({ me, setMe, all }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void; all: number }) {
-  const still = useReducedMotion() ?? false, rank = rankOf(me, all), ready = rank >= 0;
-  const data: CardData = { name: me.name, face: me.face, rank, tries: me.tries, block: me.block, tx: me.tx };
+export function RobberPack({ me, setMe }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void }) {
+  const still = useReducedMotion() ?? false, rank = rankOf(me), ready = rank >= 0;
+  const data: CardData = { name: me.name, face: me.face, rank, tries: me.tries, locks: me.locks, took: me.took, block: me.block, tx: me.tx };
   const [burst, setBurst] = useState(false), [note, setNote] = useState('');
   useEffect(() => { if (me.tries || me.name) saveRobber(me); }, [me]);
   useEffect(() => { setNote(''); }, [me.name, me.face, me.tries]);
@@ -28,8 +28,9 @@ export function RobberPack({ me, setMe, all }: { me: Robber; setMe: (f: (r: Robb
   const up = () => { if (from.current === null) return; from.current = null; if (tear.get() > .5 || tear.get() < .02) press(); else animate(tear, 0, { type: 'spring', ...SPRING }); };
 
   async function save(kind: 'post' | 'file') {
-    const text = me.tx ? 'I tried to rob a trading bot\'s vault with its own private key. For real, on chain.' : `I tried to rob a trading bot's vault with its own private key. ${me.tries} ${me.tries === 1 ? 'try' : 'tries'}, 0 OKB.`;
-    const say = `${text}\n\nThe money is still in there. Your turn: ${LINK}`;
+    const tries = `${me.tries} ${me.tries === 1 ? 'try' : 'tries'}`;
+    const text = me.locks ? `I opened ${me.locks} of 3 locks on a real vault${me.took ? ` in ${clock(me.took)}` : ''}. ${tries}.` : 'I tried to rob a trading bot\'s vault with its own private key.';
+    const say = `${text}${me.tx ? ' Then I did it for real, on chain.' : ''}\n\nThe money is still in there. Get it out and you keep it. Your turn: ${LINK}`;
     try {
       const make = robberPicture(data), name = 'sluice-robber-card.png';
       if (kind === 'post') {
@@ -46,7 +47,7 @@ export function RobberPack({ me, setMe, all }: { me: Robber; setMe: (f: (r: Robb
     } catch (e: any) { if (e?.name !== 'AbortError') setNote('This browser could not make the picture. A screenshot of the card works too.'); }
   }
 
-  const got = earned(me, all);
+  const got = earned(me);
   return (
     <section className="rp" id="card" aria-label="Your robber's card">
       <div className="rp-stage">
@@ -71,7 +72,7 @@ export function RobberPack({ me, setMe, all }: { me: Robber; setMe: (f: (r: Robb
       </div>
       <div className="rp-side">
         <h4>{!ready ? 'There is a card in here for you' : me.opened ? 'Your robber\'s card' : 'You earned it. Tear it open'}</h4>
-        <p>{!ready ? 'Every robber gets one, for free. Try one attack and the pack opens.' : me.opened ? rank === 3 ? 'That is the top rank. Put your name on it and show people.' : 'Put your name on it and show people. The rank goes up when you try more.' : 'Drag along the top of the pack, or press the button.'}</p>
+        <p>{!ready ? 'Open the first lock and the pack is yours. It is free, and your name goes on the card.' : me.opened ? rank === 3 ? 'That is the top rank. Put your name on it and show people.' : 'Put your name on it and show people. Every lock you open raises the rank.' : 'Drag along the top of the pack, or press the button.'}</p>
         {ready && !me.opened && <button className="primary" onClick={press}>Tear it open</button>}
         {ready && me.opened && <>
           <div className="rp-name">
@@ -89,17 +90,17 @@ export function RobberPack({ me, setMe, all }: { me: Robber; setMe: (f: (r: Robb
 /* What a robber can earn, shown before the first try. */
 export function CardTease() {
   const a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { let on = true; const base = { name: '@you', tries: 10, block: '', sample: true };
-    cardFonts().then(() => { if (!on || !a.current || !b.current) return; drawCard(a.current, { ...base, face: 2, rank: 1, tx: '' }); drawCard(b.current, { ...base, face: 3, rank: 3, tx: '0x' }); });
+  useEffect(() => { let on = true; const base = { name: '@you', tries: 19, locks: 3, took: 252_000, block: '', sample: true };
+    cardFonts().then(() => { if (!on || !a.current || !b.current) return; drawCard(a.current, { ...base, face: 2, rank: 2, tx: '' }); drawCard(b.current, { ...base, face: 3, rank: 3, tx: '0x' }); });
     return () => { on = false; }; }, []);
-  return <div className="rp-tease"><div aria-hidden="true"><canvas ref={a} width={900} height={1260} /><canvas ref={b} width={900} height={1260} /></div><p>Every robber gets a card with their name on it. Rob it on chain and yours turns green.</p></div>;
+  return <div className="rp-tease"><div aria-hidden="true"><canvas ref={a} width={900} height={1260} /><canvas ref={b} width={900} height={1260} /></div><p>Open a lock and you get a card with your name on it. Rob it on chain and it turns green.</p></div>;
 }
 const open_ = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
 function Card({ data, still }: { data: CardData; still: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), back = useRef<HTMLCanvasElement>(null), [ready, setReady] = useState(false);
   useEffect(() => { cardFonts().then(() => setReady(true)); }, []);
-  useLayoutEffect(() => { if (canvas.current) drawCard(canvas.current, data); }, [data.name, data.face, data.rank, data.tries, data.block, data.tx, ready]);
+  useLayoutEffect(() => { if (canvas.current) drawCard(canvas.current, data); }, [data.name, data.face, data.rank, data.tries, data.locks, data.took, data.block, data.tx, ready]);
   useLayoutEffect(() => { if (back.current) drawBack(back.current, data.rank === 3); }, [data.rank]);
   const x = useMotionValue(0), y = useMotionValue(0), sx = useSpring(x, SPRING), sy = useSpring(y, SPRING), spin = useMotionValue(0);
   const rotateY = useTransform([sx, spin], ([a, s]: number[]) => a * 22 + s), rotateX = useTransform(sy, (v) => v * -16), foil = useTransform(sx, (v) => `${v * 46}%`), glare = useTransform(sy, (v) => `${v * 40}%`);
@@ -113,7 +114,7 @@ function Card({ data, still }: { data: CardData; still: boolean }) {
       <motion.div className="rp-turn" style={{ rotateX, rotateY }}>
       <canvas ref={back} className="rp-back" width={900} height={1260} aria-hidden="true" />
       <div className="rp-card">
-        <canvas ref={canvas} width={900} height={1260} role="img" aria-label={`Robber's card. ${data.name || 'Name unknown'}. ${RANKS[Math.max(0, data.rank)].name}. ${data.tries} ${data.tries === 1 ? 'try' : 'tries'}, all refused, 0 OKB.`} />
+        <canvas ref={canvas} width={900} height={1260} role="img" aria-label={`Robber's card. ${data.name || 'Name unknown'}. ${RANKS[Math.max(0, data.rank)].name}. ${data.locks} of 3 locks, ${data.tries} ${data.tries === 1 ? 'try' : 'tries'}, 0 OKB.`} />
         <motion.i className="rp-sheen" style={{ x: foil, y: glare }} />
       </div>
       </motion.div>

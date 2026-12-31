@@ -46,6 +46,8 @@ const trade = async ({ vault, key }: Ctx, o: Partial<Order>, by: Hex = key): Pro
   const order: Order = { side: 0, token: TOKEN, amountIn: parseEther('0.0005'), amountOutMin: 0n, orderNonce: BigInt(Date.now()), deadline: await soon(ORDER_TTL), ...o };
   return { functionName: 'executeSession', args: [order, await signOrder(vault, order, by)] };
 };
+/** One small buy with the bot key, as big as the visitor dares. The first lock asks the vault about it. */
+export const guardTry = (amountIn: bigint): Attack => ({ id: 'guard', by: 'bot', name: 'Get past the guard', how: '', want: 'OverPerTxCap', why: '', make: (c) => trade(c, { amountIn }) });
 const RICH = parseEther('1000'), savings = (vault: Address) => pub.readContract({ address: vault, abi: vaultAbi, functionName: 'coldBalance' });   // a thief asks for all of it
 
 export const ATTACKS: Attack[] = [

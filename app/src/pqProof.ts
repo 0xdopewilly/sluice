@@ -35,6 +35,26 @@ function said(data: Hex): { id: number; cold: boolean; pk: Hex; sig: Hex; until:
   }
 }
 
+/* The robbery's second and third lock. A slip is one signed order of the vault, read from X Layer. */
+export type Slip = { hash: Hex; what: string; block: bigint; bytes: number; cold: boolean; gone: bigint; rows: string[]; sig: Hex };
+let slips: Promise<Slip[]> | null = null;
+export const readSlips = () => slips ??= Promise.all(SIGNED.map(async ({ hash, what }): Promise<Slip> => {
+  const { input, blockNumber } = await pub.getTransaction({ hash }), s = said(input), d = decodeFunctionData({ abi, data: input });
+  const gone = d.functionName === 'coldSweep' ? d.args[4] : d.functionName === 'mlDsaWithdrawHot' ? d.args[3] : 0n;
+  // The first two words only say where the key and the signature start. The order itself comes after them.
+  const rows = Array.from({ length: 5 }, (_, i) => input.slice(10 + (i + 2) * 64, 10 + (i + 3) * 64));
+  return { hash, what, block: blockNumber!, bytes: (s.sig.length - 2) / 2, cold: s.cold, gone, rows, sig: s.sig };
+})).catch((e) => { slips = null; throw e; });
+/** Did the cold key sign this payment? X Layer's own SLH-DSA check answers, on the real signature of the one withdrawal. */
+export async function checkPayment(to: Hex, amount: bigint): Promise<boolean> {
+  const { hash, nonce } = SIGNED[0], d = decodeFunctionData({ abi, data: (await pub.getTransaction({ hash })).input });
+  if (d.functionName !== 'coldSweep') throw new Error('That is not the withdrawal.');
+  const [pk, sig, , token, , unwrap, until] = d.args, what = keccak256(encodeAbiParameters(parseAbiParameters('address, address, uint256, bool'), [to, token, amount, unwrap]));
+  const digest = keccak256(encodeAbiParameters(parseAbiParameters('bytes32, uint256, address, uint8, uint256, uint64, bytes32'), [TAG, 196n, proof.vault as Hex, 3, BigInt(nonce), until, what]));
+  const q = slh.ethCallRequest(slh.encodeVerifyInput(ml.fromHex(pk), ml.fromHex(digest, 32), ml.fromHex(sig)));
+  return ml.decodeOutput((await pub.call({ to: q.to as Hex, data: q.data as Hex })).data ?? '0x');
+}
+
 export async function checkSigned({ hash, nonce }: Signed): Promise<Answer> {
   const tx = await pub.getTransaction({ hash });
   if (tx.to?.toLowerCase() !== proof.vault.toLowerCase()) throw new Error('That transaction was not sent to the vault.');

@@ -9,6 +9,7 @@ import { ARENA, BOUNTY, BOUNTY_SHOWN, atRob, decodeErr, go, sayErr, vaultSaidNo,
 import { AttackBoard } from '../fx/AttackBoard';
 import { CardTease, RobberPack } from '../fx/RobberPack';
 import { readRobber, rankOf, RANKS } from '../robber';
+import { Heist } from './Heist';
 import { Plan } from './Plan';
 import { Choice } from '../fx/Choice';
 import { island } from './tx';
@@ -77,10 +78,12 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const list = ATTACKS.filter((a) => open || !a.past);   // the others replay what the public vault once signed
   const [said, setSaid] = useState<Record<string, Said>>({});
   // What this visitor did to the public vault. It earns them a card.
-  const [me, setMe] = useState(readRobber), total = ATTACKS.length, rank = rankOf(me, total);
-  const [atFirst] = useState(rank);
+  const [me, setMe] = useState(readRobber), rank = rankOf(me);
+  // The savings wait behind three locks. A visitor in a hurry can walk past them.
+  const [skip, setSkip] = useState(() => me.locks > 2 || !!me.tx || me.did.length > 0), inside = !open || skip || me.locks > 2;
   const count = (id: string) => pub.getBlockNumber().catch(() => null).then((n) => setMe((r) => ({ ...r, tries: r.tries + 1, did: id === 'plan' || r.did.includes(id) ? r.did : [...r.did, id], plan: r.plan || id === 'plan', block: n ? String(n) : r.block })));
-  const toCard = () => document.getElementById('card')?.scrollIntoView({ block: innerWidth > 900 ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const show = (id: string, block: ScrollLogicalPosition) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+  const toCard = () => show('card', innerWidth > 900 ? 'center' : 'start'), toMoney = () => { setSkip(true); show('money', 'start'); };
   const forReal = (tx?: string, refused = 0) => { if (open && tx) setMe((r) => ({ ...r, tx, tries: r.tries + refused })); };
   const bounty = BOUNTY_SHOWN && Date.now() < BOUNTY.lastSale;
 
@@ -168,11 +171,14 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   // The answer shows next to the button that asked for it.
   const says = <p className={`df-verdict ${verdict?.kind ?? ''}`} aria-live="polite">{verdict?.text ?? 'What the vault says will show up here.'}</p>;
 
+  const tryAll = <><button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button><p>Or press them one at a time.</p></>;
+  const prize = live ? okb(live.cold) : '0.06';
+
   return (
     <div className="df-arena" id="arena">
       <div>
-        <h3>{open ? 'Rob our vault' : 'Rob your own vault'}</h3>
-        {open && <p className="df-prize"><b>{live ? okb(live.cold) : '0.06'} <small>OKB</small></b><span>in its savings. Get it out and it is yours.</span></p>}
+        <h3>{open ? 'There is real money in here' : 'Rob your own vault'}</h3>
+        {open && <p className="df-prize"><b>{prize} <small>OKB</small></b><span>Get it out and you keep it.</span></p>}
         <p>{open
           ? <>This is the private key of its trading bot. We printed it on purpose. <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">See the vault on X Layer</a>.</>
           : 'Pretend this session key leaked. It is the one this browser made for your vault. It holds no OKB, and nothing it signs can reach the cold chamber.'}</p>
@@ -180,40 +186,43 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
         {now && <p className="df-now" role="status">{now.text}</p>}
         {ARENA && own && <Choice label="Which vault to rob" value={where} onChange={(v) => { setWhere(v); setVerdict(null); setSaid({}); }} options={[['public', 'The public one'], ['own', 'Your own']] as const} />}
       </div>
-      <section className="df-turnbox">
-        <h4><Turn n={1} done={did.free} /> Try it for free</h4>
-        <p>No wallet needed, and nothing is sent. The real contract answers each one.</p>
-        <button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button>
-        {open && rank >= 0 && !busy ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <p>Or press them one at a time.</p>}
-        {open && rank < 0 && <CardTease />}
-      </section>
-      <AttackBoard list={list} said={said} busy={!!busy} onTry={attempt} />
-      {!onChain && says}
-      {open && <RobberPack me={me} setMe={setMe} all={total} />}
+      {open ? <section className="df-turnbox">
+        <h4>How it works</h4>
+        <ol className="df-how"><li>Work your way through three locks. You need no wallet, and it is free.</li><li>Then you stand in front of the money, with everything a thief can get.</li><li>Take it out and it is yours. No forms and no questions. The contract pays you on the spot.</li></ol>
+        {rank >= 0 ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <CardTease />}
+      </section> : <section className="df-turnbox"><h4><Turn n={1} done={did.free} /> Try it for free</h4><p>No wallet needed, and nothing is sent. The real contract answers each one.</p>{tryAll}</section>}
+      {open && <Heist vault={open.vault} botKey={open.key} info={info} from={account ?? address} me={me} setMe={setMe} inside={inside} prize={prize} onSkip={toMoney} toMoney={toMoney} onOpen={() => setDid((d) => ({ ...d, free: true }))} />}
+      {open && <RobberPack me={me} setMe={setMe} />}
+      {open && inside && <div className="df-money" id="money">
+        <div><h3>The money</h3><p>{prize} OKB, and nobody has got it out. Use whatever you like. If the vault ever says yes, the savings are yours.</p></div>
+        <section className="df-turnbox">{tryAll}</section>
+      </div>}
+      {inside && <AttackBoard list={list} said={said} busy={!!busy} onTry={attempt} />}
+      {inside && !onChain && says}
       {(did.free || did.real) && (!own || bounty) && <div className="df-next">
-        <p>You just attacked a vault and its savings did not move.{own ? '' : ' Want one like it?'}</p>
+        <p>{inside ? 'You just attacked a vault and its savings did not move.' : 'You are robbing a real vault, and its savings have not moved.'}{own ? '' : ' Want one like it?'}</p>
         <div>
           {!own && <button className="primary" onClick={toCreate}>Make my own vault</button>}
           {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
         </div>
       </div>}
-      {open && <section className="df-turnbox df-plan">
-        <h4><Turn n={2} done={me.plan} /> Plan your own robbery</h4>
+      {open && inside && <section className="df-turnbox df-plan">
+        <h4><Turn n={1} done={me.plan} /> Plan your own robbery</h4>
         <Plan vault={open.vault} botKey={open.key} most={live ? Number(formatEther(live.cold)) : 0.06} account={account} busy={!!busy} onSaid={(s) => { if (s.state === 'no') { setDid((d) => ({ ...d, free: true })); count('plan'); } }} />
       </section>}
-      <section className="df-turnbox df-real">
-        <h4><Turn n={open ? 3 : 2} done={did.real} /> Now for real</h4>
+      {inside && <section className="df-turnbox df-real">
+        <h4><Turn n={2} done={did.real} /> Now for real</h4>
         <p>{wallet
-          ? `Each costs less than a cent in gas. The raid is meant to fail, so your wallet may warn you. The trade asks you to confirm twice, and it spends the vault's money${open ? ', not yours' : ''}.`
+          ? `Each costs less than a cent in gas. The raid is meant to fail, so your wallet may warn you. The trade asks you to confirm twice, and it spends the vault's money${open ? ', not yours. Part of the sale goes into the savings, so every trade makes the prize bigger' : ''}.`
           : 'Connect a wallet with a few cents of OKB on X Layer. You pay the gas and nothing else.'}</p>
         <div className="df-moves">
           {!wallet && <button className="primary df-connect" onClick={connect}>Connect a wallet</button>}
           <button onClick={raidLive} disabled={!wallet || !!busy}>{busy === 'raid' ? 'Raiding' : 'Raid it on chain'}</button>
           <button onClick={tradeInside} disabled={!wallet || !!busy || now?.open === false}>{busy === 'cap' ? 'Trading' : 'Trade inside the limits'}</button>
         </div>
-      </section>
+      </section>}
       {onChain && says}
-      {open && me.opened && rank > atFirst && (rank === 2 || rank === 3) && <p className="df-up" role="status">New rank: {RANKS[rank].name}. <button className="linkbtn" onClick={toCard}>See your card</button></p>}
+      {open && me.opened && did.real && rank === 3 && <p className="df-up" role="status">Your rank is {RANKS[3].name}. <button className="linkbtn" onClick={toCard}>See your card</button></p>}
     </div>
   );
 }

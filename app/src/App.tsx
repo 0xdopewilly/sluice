@@ -106,7 +106,7 @@ export default function App() {
       <div className={VT.page}>
         {route === '/' && <HomePage onLaunch={launch} onHack={hack} />}
         {route === '/app' && (robbing && tab === 'defense'
-          ? <PageHead title={ARENA ? 'Rob our vault.' : 'Rob your vault.'} sub={ARENA ? 'We printed its bot key on this page. Get the savings out and they are yours.' : 'Pretend its bot key leaked, and try to get the savings out.'} />
+          ? <PageHead title={ARENA ? 'Rob our vault.' : 'Rob your vault.'} sub={ARENA ? 'Real OKB is on the line. Beat three locks, take the savings, and they are yours.' : 'Pretend its bot key leaked, and try to get the savings out.'} />
           : <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />)}
         {route === '/guide' && <PageHead title="How to use it." sub="Start with the robbery. It is free, and it shows you what the vault does." />}
         {route === '/partners' && <PageHead title="Keep half the fee." sub="For trading apps and bots. Your users trade from a vault you hold no keys to, and you earn on every sale they make." />}

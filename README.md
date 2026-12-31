@@ -25,10 +25,10 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- | --- |
 | Post-quantum integration | Starting a session, stopping the bot and taking back the trading balance each need an ML-DSA-65 signature. The savings open only with an SLH-DSA one. X Layer's own precompiles check both, on mainnet. | [Proof page](https://sluicevault.com/#/proof), or `npm run verify` below |
 | Business model | 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
-| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it. A tester bounty with 25 USDT0 locked in a contract. As of Dec 31 every transaction is still our own. | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
+| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. A tester bounty with 25 USDT0 locked in a contract, which opens on Jan 1 2027 at 11:00 UTC. As of Dec 31 every transaction is still our own. | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
 | Completeness and design | Works on mainnet from start to finish. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
 
-Two minutes, no wallet: [rob the public vault ten ways for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of the ten use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
+Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of its ten ready attacks use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
 
 ## Three keys
 
@@ -78,7 +78,13 @@ Every transaction sent from the app also carries Sluice's X Layer [Builder Code]
 
 The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how.
 
-The page has ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. Everybody who tries gets a robber's card. It is only a picture, kept in the browser. It is not a token.
+The page is a game with three locks, and X Layer gives every answer:
+
+1. **The guard.** Find the biggest trade the bot key may make, by asking the vault.
+2. **The paper trail.** Eight real orders, signed by the owner. Find the one that opened the savings.
+3. **The signature.** Rebuild the payment it was made for. X Layer's own SLH-DSA check says yes or no.
+
+After that comes the money, with ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. The three locks can be opened. As far as we know, the savings cannot, and nobody has done it. Judges in a hurry can press "Skip the locks". Whoever opens the first lock gets a robber's card. It is only a picture, kept in the browser. It is not a token.
 
 These are the vault's own post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
 

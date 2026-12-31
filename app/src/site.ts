@@ -25,12 +25,16 @@ export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 /* The tester bounty. The contract holds the prize money. VITE_BOUNTY points a test build at another one. */
 export const BOUNTY = {
   contract: ((import.meta.env.VITE_BOUNTY as string | undefined) ?? '0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A') as Address | null,
+  // Closed to visitors until then: no link leads there, and the address itself goes to the home page.
+  opens: Date.UTC(2027, 0, 1, 11, 0),
   winners: 5, prize: 5, results: 'Jan 5', claimBy: 'Jan 20',
   reportsEnd: Date.UTC(2027, 0, 4, 22, 59), closes: 'Jan 4, 22:59 UTC',
   // Day 2 opens 20 hours after the first sale. A first sale later than this leaves no time for it.
   lastSale: Date.UTC(2027, 0, 4, 2, 0), startBy: 'Jan 3', saleBy: 'Jan 4, 02:00 UTC',
 };
-export const BOUNTY_SHOWN = !!BOUNTY.contract || import.meta.env.DEV;
+/* Somebody who already joined keeps their page. */
+const joined = () => { try { return !!localStorage.getItem('sluice.tester'); } catch { return false; } };
+export const BOUNTY_SHOWN = import.meta.env.DEV || !!import.meta.env.VITE_BOUNTY || (!!BOUNTY.contract && (Date.now() >= BOUNTY.opens || joined()));
 
 export type Route = '/' | '/bounty' | '/guide' | '/app' | '/partners' | '/docs' | '/proof' | '/lost';
 export const ROUTES: Route[] = ['/', '/guide', '/app', '/bounty', '/partners', '/docs', '/proof', '/lost'];
@@ -39,7 +43,7 @@ export function readRoute(): Route {
   if (h.startsWith('/app') || h.startsWith('/rob')) return '/app';
   if (h.startsWith('/guide') || h.startsWith('/how')) return '/guide';
   if (h.startsWith('/partners')) return '/partners';
-  if (BOUNTY_SHOWN && (h.startsWith('/bounty') || h.startsWith('/test'))) return '/bounty';
+  if (h.startsWith('/bounty') || h.startsWith('/test')) return BOUNTY_SHOWN ? '/bounty' : '/';
   if (h.startsWith('/docs')) return '/docs';
   if (h.startsWith('/proof') || h.startsWith('/verify')) return '/proof';
   return h === '' || h === '/' ? '/' : '/lost';
