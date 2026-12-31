@@ -4,6 +4,8 @@ A post-quantum vault for people who let bots trade Pump.fun tokens on X Layer.
 
 A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
 
+**Live at [sluice-vault.vercel.app](https://sluice-vault.vercel.app)**
+
 Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts, the app and the scripts here were written during the event. Sluice uses Fusebox, an earlier project by the same builder, for one check: a daily cap circuit that every new session has to pass.
 
 | Folder | What is in it |
@@ -56,6 +58,7 @@ These are the vault's own post-quantum transactions, in order:
 | Stopped every session (kill switch) | Warm, ML-DSA | [0x91dcc96c…bedd24](https://www.oklink.com/xlayer/tx/0x91dcc96c7940acf20a696de89ad2ea2dce17f9f7c258d2914864b77960bedd24) |
 | Replaced the warm key, which reopened the vault | Cold, SLH-DSA | [0x66394e27…71109c](https://www.oklink.com/xlayer/tx/0x66394e27aae15797e870a499423d8fb1abf9d430347e79407fd40b42cc71109c) |
 | Started the public session with the new warm key | Warm, ML-DSA | [0x095424f4…f56cf8](https://www.oklink.com/xlayer/tx/0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8) |
+| Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://www.oklink.com/xlayer/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
 
 We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
 
