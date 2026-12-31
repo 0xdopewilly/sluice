@@ -4,6 +4,7 @@ import { ADDR, explorerTx, pub } from '../chain';
 import { ARENA, BIG_POLICY, CANARY, FACTORY, ML_DSA, POLICY, SLH_DSA, go, sayErr } from '../site';
 import { SIGNED, checkSigned, type Answer } from '../pqProof';
 import { ContractRows } from '../fx/ContractRows';
+import { Scan } from '../fx/Scan';
 import { Freeze } from '../console/Freeze';
 import '../styles/console-defense.css';
 import '../styles/proof.css';
@@ -17,7 +18,7 @@ const events = parseAbi([
   'event ProtocolFeePaid(address indexed to, uint256 amount)', 'event SluiceSkimmed(uint256 riffleSkim, uint256 weirOverflow, uint256 newColdBalance)',
   'event Transfer(address indexed from, address indexed to, uint256 value)',
 ]);
-const Tx = ({ hash, children }: { hash: string; children?: ReactNode }) => <a className="mono" href={explorerTx(hash)} target="_blank" rel="noreferrer">{children ?? `${hash.slice(0, 8)}…${hash.slice(-6)}`}</a>;
+const Tx = ({ hash, children }: { hash: string; children?: ReactNode }) => <Scan mono href={explorerTx(hash)}>{children ?? `${hash.slice(0, 8)}…${hash.slice(-6)}`}</Scan>;
 
 function Part({ title, kind, say, children }: { title: string; kind?: Kind; say?: ReactNode; children: ReactNode }) {
   return (

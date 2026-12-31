@@ -92,7 +92,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
   const advance = () => setPicked(null);
 
   const download = cardJson && (
-    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} data-guide={downloaded ? undefined : 'download'} download={cardFile}
+    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} download={cardFile}
        href={`data:application/json,${encodeURIComponent(cardJson)}`}
        onClick={() => { setDownloaded(true); advance(); }}>{downloaded ? 'Download it again' : 'Download the card'}</a>
   );
@@ -116,7 +116,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
       hint: 'Save the Recovery Card and keep it offline. It is the only thing that can open the cold chamber, so there is no way back without it.',
       content: (
         <>
-          <div className="cv-actions">{download}<CardPicture className="linkbtn" /></div>
+          <div className="cv-actions cv-lit" data-guide={downloaded ? undefined : 'download'}>{download}<CardPicture className="linkbtn" /></div>
           <p className="cv-note cv-small">The 3D picture is for keeping or posting. It has no secret in it, so it cannot open your savings. Only the downloaded card can.</p>
         </>
       ),
@@ -129,10 +129,13 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
         : (
           <>
             <p className="cv-note cv-small">Look in your Downloads folder for <strong className="mono">{cardFile}</strong></p>
-            <label className="linkbtn primary cv-file" data-guide="choose">Choose the card you saved
-              <input className="vh" type="file" accept="application/json,.json"
-                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { advance(); verifyReupload(f); } }} />
-            </label>
+            <div className="cv-actions cv-lit" data-guide="choose">
+              <label className="linkbtn primary cv-file">Choose the card you saved
+                <input className="vh" type="file" accept="application/json,.json"
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { advance(); verifyReupload(f); } }} />
+              </label>
+              <CardPicture className="linkbtn" />
+            </div>
             {wrongCard && <p className="cv-error" role="alert">{wrongCard}</p>}
           </>
         ),
@@ -167,7 +170,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
         <KeySteps active={open} steps={steps} onSelect={setPicked} label={created ? 'Vault live' : 'Sealing the chamber'} />
         <RecoveryTicket className={`cv-ticket ${gen ? '' : 'is-waiting'}`} printed={!!gen} qr={wiped ? undefined : qr} rootPk={gen?.slhRootPk ?? ''}
           seed={!gen || wiped ? undefined : gen.coldSeedHex} verified={verified}>
-          {downloaded && <CardPicture />}
+          {created && <CardPicture />}
           {created && <p className="cv-note">Vault created. The cold seed is gone from this browser and lives only on your card.</p>}
         </RecoveryTicket>
       </div>

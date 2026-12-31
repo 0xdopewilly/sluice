@@ -1,0 +1,6 @@
+.fx-scan { flex: none; display: inline-flex; gap: var(--s-2); }
+.fx-scan a { display: inline-flex; align-items: center; gap: .25rem; min-height: var(--tap); padding: 0 var(--s-2); color: inherit; font-size: max(.875rem, 13px); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .1875rem; transition: text-decoration-color var(--dur-2) var(--ease-out); }
+.fx-scan a:hover, .fx-scan a:focus-visible { text-decoration-color: currentColor; }
+.fx-scan svg { width: 1rem; height: 1rem; }
+.fx-scan path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .fx-scan a { transition: none; } }

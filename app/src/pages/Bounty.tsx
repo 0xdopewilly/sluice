@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Scan } from '../fx/Scan';
 import { type Address, formatEther } from 'viem';
 import { explorerAddr, explorerTx } from '../chain';
 import { send } from '../actions';
@@ -86,7 +87,7 @@ function Prize({ account, wallet, win, paid, onPaid }: { account: Address; walle
     <section className="bt-prize">
       <div>
         <h2>{paid ? 'You are paid.' : 'Your report won.'}</h2>
-        <p>{paid ? <>{BOUNTY.prize} USDT0 is in your wallet. {tx && <a href={explorerTx(tx)} target="_blank" rel="noreferrer">See the payment</a>}</> : `We approved this wallet with a post-quantum signature. X Layer checks it when you claim. Claim by ${BOUNTY.claimBy}.`}</p>
+        <p>{paid ? <>{BOUNTY.prize} USDT0 is in your wallet. {tx && <Scan href={explorerTx(tx)}>See the payment</Scan>}</> : `We approved this wallet with a post-quantum signature. X Layer checks it when you claim. Claim by ${BOUNTY.claimBy}.`}</p>
         {said && <p role="alert">{said}</p>}
       </div>
       <button className={`bt-claim ${paid ? 'is-paid' : busy ? 'is-busy' : ''}`} onClick={claim} disabled={busy || paid} aria-label={paid ? 'Paid' : busy ? 'Waiting for X Layer' : undefined}>
@@ -146,7 +147,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
     return () => clearTimeout(t);
   }, [form]);
   const finished = STEPS.filter((s) => progress?.done[s.id]), left = STEPS.filter((s) => !progress?.done[s.id]);
-  const proof = (id: StepId) => { const d = progress!.done[id]!; return d.hash ? <a className="mono" href={explorerTx(d.hash)} target="_blank" rel="noreferrer">{when(d.at)}</a> : <a className="mono" href={explorerAddr(progress!.vault!)} target="_blank" rel="noreferrer">Your vault</a>; };
+  const proof = (id: StepId) => { const d = progress!.done[id]!; return d.hash ? <Scan mono href={explorerTx(d.hash)}>{when(d.at)}</Scan> : <Scan mono href={explorerAddr(progress!.vault!)}>Your vault</Scan>; };
 
   return (
     <div className="bt">
@@ -160,7 +161,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
             <div><dt>Winners</dt><dd>{BOUNTY.winners}</dd></div>
             <div><dt>Each gets</dt><dd>${BOUNTY.prize}</dd></div>
           </dl>
-          <p>{entry?.funded ? <>The prize money is already locked in <a href={explorerAddr(BOUNTY.contract!)} target="_blank" rel="noreferrer">the contract</a>. </> : ''}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>
+          <p>{entry?.funded ? <>The prize money is already locked in <Scan href={explorerAddr(BOUNTY.contract!)}>the contract</Scan>. </> : ''}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>
           {!tester ? !closed && <Join onJoin={() => open('create')} /> : <p className="bt-who">You joined as <strong>@{tester.x}</strong></p>}
           {tester && !account && <button className="primary bt-connect" onClick={connect}>Connect your wallet</button>}
           {!tester && <p>New to this? <a href="#/guide">Rob our vault first</a>. It is free and takes two minutes.</p>}

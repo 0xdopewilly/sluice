@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ScanPair } from '../fx/Scan';
 import { formatEther, type Hash } from 'viem';
 import { pub } from '../chain';
 import type { Log } from '../site';
@@ -51,7 +52,7 @@ function Row({ l, i }: { l: Log; i: number }) {
     <li className={`al-row is-${kind} ${open ? 'is-open' : ''}`} style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
       <div className="al-line">
         {hash ? <button type="button" className="al-main" aria-expanded={open} onClick={() => setOpen(!open)}>{body}</button> : <div className="al-main">{body}</div>}
-        {l.href && <a className="al-go" href={l.href} target="_blank" rel="noreferrer" aria-label="Open in the explorer"><span aria-hidden="true">Explorer</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 10.5l5-5M6.5 5.5h4v4" /></svg></a>}
+        {l.href && <ScanPair href={l.href} what="this" />}
       </div>
       {open && hash && <Details hash={hash} />}
     </li>

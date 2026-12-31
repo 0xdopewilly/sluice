@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Scan } from '../fx/Scan';
 import { type Address, formatEther, formatUnits, parseEther } from 'viem';
 import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
@@ -70,6 +71,7 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   const need = () => { island.failed(vault ? 'No wallet connected' : 'No vault yet', vault ? 'Connect a wallet to send this.' : 'Create a vault first.'); log(vault ? 'Connect a wallet first.' : 'Create a vault first.'); };
 
   useEffect(() => { refreshCold(); }, [vault]);
+  useEffect(() => { setQuote(''); }, [token]);   // a quote belongs to one coin
   useEffect(() => {
     let on = true;
     if (!vault) { setHot(null); return; }
@@ -208,7 +210,7 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
       <div className="cv-head">
         <h2>Run a session</h2>
         <p>Give a bot a key that can trade inside your limits and nothing else. {vault
-          ? <>Working on vault <a className="mono" href={explorerAddr(vault)} target="_blank" rel="noreferrer">{vault.slice(0, 8)}…{vault.slice(-6)}</a>.</>
+          ? <>Working on vault <Scan mono href={explorerAddr(vault)}>{vault.slice(0, 8)}…{vault.slice(-6)}</Scan>.</>
           : ''}</p>
       </div>
       {!vault && <NoVault text="This screen runs a vault, and you do not have one yet. You can still look around and get a live quote." toCreate={toCreate} setVault={setVault} />}
@@ -260,10 +262,10 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
         <div className="sw-trade">
           <h3><i className="sw-n">3</i> Trade</h3>
           <div className="sw-token">
-            <label>Token<select value={token} onChange={(e) => { setToken(e.target.value as Address); setQuote(''); }}>
+            <label>Token<select value={token} onChange={(e) => { setToken(e.target.value as Address); }}>
               {tokens.map((t) => <option key={t} value={t}>{nameOf(t)}</option>)}
             </select></label>
-            <p className="sw-at">Contract <a className="mono" href={explorerAddr(token)} target="_blank" rel="noreferrer">{short(token)}</a> <a className="sw-pump" href={pumpUrl(token)} target="_blank" rel="noreferrer">See it on Pump.fun</a></p>
+            <p className="sw-at">Contract <Scan mono href={explorerAddr(token)}>{short(token)}</Scan> <a className="sw-pump" href={pumpUrl(token)} target="_blank" rel="noreferrer">See it on Pump.fun</a></p>
           </div>
           <LimitSlider label="Trade size" value={tradeOkb} onChange={(v) => { setTradeOkb(v); setQuote(''); }} min={big ? 0.5 : 0.001} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           <Choice label="Refuse the trade if it returns less than the quote by" value={slip} onChange={(v) => { setSlip(v); setQuote(''); }} options={SLIPS} />

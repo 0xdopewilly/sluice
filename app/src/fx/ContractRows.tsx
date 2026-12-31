@@ -1,5 +1,6 @@
 import { scan } from '../site';
 import { CopyButton } from './CopyButton';
+import { ScanPair } from './Scan';
 import './ContractRows.css';
 
 /* Contract addresses as rows. The row under the hand fills with ink and its
@@ -15,7 +16,7 @@ export function ContractRows({ rows }: { rows: ContractRow[] }) {
           <code>{r.addr}</code>
           <div className="fx-rows-do">
             <CopyButton text={r.addr} what={`the ${r.name} address`} />
-            {r.scan !== false && <a href={scan(r.addr)} target="_blank" rel="noreferrer" aria-label={`Open the ${r.name} in the explorer`}><span aria-hidden="true">Explorer</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 10.5l5-5M6.5 5.5h4v4" /></svg></a>}
+            {r.scan !== false && <ScanPair href={scan(r.addr)} what={`the ${r.name}`} />}
           </div>
         </li>
       ))}

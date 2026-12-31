@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Scan } from '../fx/Scan';
 import { type Address, formatEther, getAddress, isAddress } from 'viem';
 import { ADDR, explorerAddr, factoryAbi, policyAbi, pub, splitAbi } from '../chain';
 import { send } from '../actions';
@@ -155,7 +156,7 @@ export function PartnersPage({ wallet, account }: PartnerProps) {
           <div><dt>Sales that pay for a session</dt><dd>{totals ? `$${(Number(totals.perSession) / 1e6 / FEE).toFixed(2)}, or $${(Number(totals.perSession) / 1e6 / FEE / (1 - SHARE)).toFixed(2)} with a partner` : '…'}</dd></div>
           <div><dt>Sessions already paid for</dt><dd>{totals ? String(totals.sessions) : '…'}</dd></div>
         </dl>}
-        <p><a href={explorerAddr(ADDR.factory)} target="_blank" rel="noreferrer">See the contract</a></p>
+        <p><Scan href={explorerAddr(ADDR.factory)}>See the contract</Scan></p>
       </section>
 
       <section className="pt-code">
