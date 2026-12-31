@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Scan } from '../fx/Scan';
-import { type Address, formatEther, formatUnits, parseEther } from 'viem';
+import { type Address, formatEther, formatUnits, parseEther, isAddress, getAddress } from 'viem';
 import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
 import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, GAS, type Order, type Pool } from '../actions';
@@ -30,13 +30,22 @@ const LOW = { fund: '0.002', daily: '0.01', perTx: '0.01', trade: '0.001' }, LOW
 
 /* Session and swap. The vault's own reading of the session on top, the two
    things you set up on the left, the trade on the right. */
+/* The coins on the list, remembered for each vault, so leaving this screen does not lose them. */
+const COINS = 'sluice.coins';
+const allCoins = (): Record<string, Address[]> => { try { return JSON.parse(localStorage.getItem(COINS) || '{}'); } catch { return {}; } };
+const coinsOf = (vault: Address | null): Address[] => {
+  const had = vault && allCoins()[vault.toLowerCase()];
+  return Array.isArray(had) && had.length && had.length <= MAX_MARKETS && had.every((t) => isAddress(t, { strict: false })) ? had.map((t) => getAddress(t)) : [KNOWN_TOKENS[0].address];
+};
+
 export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const session = useMemo(() => getSessionKey(), []);
   const [fundOkb, setFundOkb] = useState(LOW.fund);
   const [dailyOkb, setDailyOkb] = useState(LOW.daily);
   const [perTxOkb, setPerTxOkb] = useState(LOW.perTx);
-  const [tokens, setTokens] = useState<Address[]>([KNOWN_TOKENS[0].address]);   // what the next session may trade
-  const [token, setToken] = useState<Address>(KNOWN_TOKENS[0].address);
+  const [tokens, setTokens] = useState<Address[]>(() => coinsOf(vault));   // what the next session may trade
+  const [token, setToken] = useState<Address>(() => coinsOf(vault).at(-1)!);
+  useEffect(() => { if (vault) localStorage.setItem(COINS, JSON.stringify({ ...allCoins(), [vault.toLowerCase()]: tokens })); }, [vault, tokens]);
   const [offered] = useState(linkedCoin);   // the link that opened this page can suggest a coin
   const [paste, setPaste] = useState(offered ? pumpUrl(offered) : '');
   const [badToken, setBadToken] = useState('');
@@ -91,10 +100,10 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   // The first price, tried again until it arrives. Nothing can be signed before it is on screen.
   useEffect(() => {
     let t = 0, on = true;
-    const read = () => { readToken(KNOWN_TOKENS[0].address).catch(() => { if (on) t = window.setTimeout(read, 3000); }); };
+    const read = () => { Promise.all(tokens.map(readToken)).catch(() => { if (on) t = window.setTimeout(read, 3000); }); };
     read();
     return () => { on = false; clearTimeout(t); };
-  }, []);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // A small coin can leave its price range in minutes, so a running session keeps an eye on it.
   const running = info?.state === 'live';
   useEffect(() => {
