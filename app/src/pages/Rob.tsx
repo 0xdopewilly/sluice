@@ -4,6 +4,7 @@ import { ActivityLog } from '../console/ActivityLog';
 import { Arena } from '../console/Arena';
 import { RobberDoor } from '../fx/RobberDoor';
 import { readRobber, saveRobber } from '../robber';
+import { seen } from '../count';
 import '../styles/console.css';
 import '../styles/console-defense.css';
 import '../styles/robber.css';
@@ -14,7 +15,7 @@ export function RobPage({ logs, ...ctx }: Pick<ConsoleProps, 'wallet' | 'account
   const [me, setMe] = useState(readRobber), [inside, setInside] = useState(!ARENA || me.in || me.tries > 0 || me.locks > 0 || !!me.tx);
   const enter = () => {
     if (inside) return;
-    saveRobber({ ...me, in: true }); setInside(true);
+    saveRobber({ ...me, in: true }); setInside(true); seen('/rob/started');
     setTimeout(() => document.querySelector('.hs')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 120);
   };
   return (

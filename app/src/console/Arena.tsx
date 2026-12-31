@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Address, formatEther, parseEther } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { KNOWN_TOKENS, ORDER_TTL, PRICE_ONE, chainTime, explorerAddr, explorerTx, pub, vaultAbi } from '../chain';
@@ -10,6 +10,7 @@ import { AttackBoard } from '../fx/AttackBoard';
 import { CardTease, RobberPack } from '../fx/RobberPack';
 import { readRobber, rankOf, RANKS } from '../robber';
 import { Heist } from './Heist';
+import { seen } from '../count';
 import { RoundClock, endsHere, useRound } from './RoundClock';
 import { Plan } from './Plan';
 import { Choice } from '../fx/Choice';
@@ -80,6 +81,9 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const [said, setSaid] = useState<Record<string, Said>>({});
   // What this visitor did to the public vault. It earns them a card.
   const [me, setMe] = useState(readRobber), rank = rankOf(me);
+  const locks = useRef(me.locks);
+  useEffect(() => { for (let n = locks.current + 1; n <= me.locks; n++) seen(`/rob/lock-${n}`); locks.current = me.locks; }, [me.locks]);
+  useEffect(() => { if (did.free && open) seen('/rob/attacked'); }, [did.free]);
   // The savings wait behind three locks. A visitor in a hurry can walk past them.
   const [skip, setSkip] = useState(() => me.locks > 2 || !!me.tx || me.did.length > 0), inside = !open || skip || me.locks > 2;
   const count = (id: string) => pub.getBlockNumber().catch(() => null).then((n) => setMe((r) => ({ ...r, tries: r.tries + 1, did: id === 'plan' || r.did.includes(id) ? r.did : [...r.did, id], plan: r.plan || id === 'plan', block: n ? String(n) : r.block })));

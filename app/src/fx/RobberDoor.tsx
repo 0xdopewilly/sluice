@@ -5,6 +5,7 @@ import { pub, vaultAbi } from '../chain';
 import { ARENA } from '../site';
 import { RoundClock, useRound } from '../console/RoundClock';
 import { saveRobber, type Robber } from '../robber';
+import { seen } from '../count';
 import { FACES, robberPicture, type CardData } from './robberCard';
 import { Card, LINK, TAGS, XName, postOnX } from './RobberPack';
 
@@ -28,7 +29,7 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
   const box = useRef<HTMLDivElement>(null);
   async function post() {
     if (!me.name) { setNote('Type your X name first. It goes on the card.'); box.current?.querySelector('input')?.focus(); return; }
-    setBusy(true);
+    setBusy(true); seen('/rob/post-pressed');
     try {
       const went = await postOnX(draw(), say, () => saveRobber({ ...me, in: true }));   // some phones open X in this same tab: on the way back they are in
       if (went.how === 'shared') return come.current();

@@ -12,8 +12,10 @@ import App from './App.tsx'
 import { startMetal } from './fx/metal';
 import { warmPages } from './pages/load';
 import { watchExplorer } from './links';
+import { startCount } from './count';
 
 initTheme()
+startCount()
 
 startMetal();
 createRoot(document.getElementById('root')!).render(
