@@ -158,6 +158,9 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
   if (hello) {
     key = 'hello'; title = `Welcome, @${tester!.x}`; say = <>We light up the one thing to press, and move on when it is done. Five steps today, then four more after 20 hours. You need about 0.005 OKB on X Layer and a safe place for one file.</>;
     act = <button className="primary" onClick={() => setRead((r) => ({ ...r, hello: true }))}>Start</button>;
+  } else if (!account && busy) {
+    key = 'connect-wait'; title = 'Look at your wallet'; say = 'Approve the connection there. If you do not see a window, click the wallet icon at the top of your browser.';
+    act = <button onClick={connect}>Ask it again</button>;
   } else if (!account) {
     key = 'connect'; title = 'Connect your wallet'; say = 'Use one with a little OKB on X Layer. If it asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.';
     act = <button className="primary" onClick={connect}>Connect wallet</button>;
@@ -184,7 +187,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
     if (moved && (mark.id === 'register' || mark.id === 'unlock')) { key += '-moved'; title = 'The price moved'; say = mark.id === 'register' ? 'This coin left the price range you signed, so the vault protects you and refuses. Register the session again to sign a new range.' : 'This coin left the price range you signed. Type your vault password, and then sign a new range.'; }
     if (mark.id === 'limits') act = <button className="primary" onClick={() => setRead((r) => ({ ...r, limits: true }))}>Keep the lowest</button>;
     if (landed) { key = 'landed'; title = 'It went through'; say = 'Reading it back from X Layer.'; act = null; }
-    if (busy && tx) { key = `busy-${tx.phase}`; title = tx.phase === 'signing' ? 'Signing' : 'Look at your wallet'; say = tx.phase === 'signing' ? 'Your browser is making the post-quantum signature. Keep this page open.' : 'Confirm it there. Then X Layer takes a second or two.'; act = null; }
+    if (busy && tx) { key = `busy-${tx.phase}`; title = tx.phase === 'signing' ? 'Signing' : 'Look at your wallet'; say = tx.phase === 'signing' ? 'Your browser is making the post-quantum signature. Keep this page open.' : 'Confirm it there. If you do not see a window, click the wallet icon at the top of your browser. Then X Layer takes a second or two.'; act = null; }
   }
 
   return createPortal(

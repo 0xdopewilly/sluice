@@ -44,6 +44,7 @@ export default function App() {
 
   async function doConnect(provider?: unknown) {
     setPickWallet(false);
+    island.pending('Look at your wallet', 'Approve the connection there');
     try { const { account, wallet } = await (await import('./chain')).connectWallet(provider); setAccount(account); setWallet(wallet); log(`Wallet connected: ${account}`); island.mined('Wallet connected', undefined, 'On X Layer, chain 196'); }
     catch (e) { const why = reasonOf(e); log('Connecting failed: ' + why); island.failed('Wallet not connected', why); }
   }
