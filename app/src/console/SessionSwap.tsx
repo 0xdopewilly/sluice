@@ -3,8 +3,7 @@ import { Scan } from '../fx/Scan';
 import { type Address, formatEther, formatUnits, parseEther } from 'viem';
 import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
-import { keystore } from '../keystore';
-import { getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, GAS, type Order, type Pool } from '../actions';
+import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, GAS, type Order, type Pool } from '../actions';
 import { sayErr, type ConsoleProps } from '../site';
 import { NumberFlow } from '../ui';
 import { LimitSlider } from '../fx/LimitSlider';
@@ -22,7 +21,7 @@ const THIN = parseEther('5');   // under this a pool is mostly empty: most new c
 /* WOKB for one whole token, in plain digits. */
 const perToken = (price: bigint, decimals: number) => (Number(price) * 10 ** decimals / 1e42).toLocaleString('en', { maximumSignificantDigits: 3 });
 
-type TokenInfo = { symbol: string; decimals: number; pool: Pool };
+type TokenInfo = { symbol: string; decimals: number; real?: string; pool: Pool };
 type Band = { min: bigint; max: bigint };
 type Hot = { free: bigint; cap: bigint; held: bigint };   // what the bot can use, the most the hot side keeps, and the coin it holds now
 const wei = (s: string) => { try { return parseEther(s || '0'); } catch { return null; } };
@@ -160,11 +159,11 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
       const grant: Grant = { sessionKey: session.address, dailyCap: parseEther(dailyOkb), perTxCap: parseEther(perTxOkb), expiry: now + BigInt(hours * 3600 - (hours === 168 ? 600 : 0)), markets };
       const until = now + BigInt(PQ_TTL);
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [1, until, registerActionHash(grant)] });
-      const { pk, sig } = await keystore.signML(digest);
+      const { pk, sig } = await signWarm(vault, digest);
       island.pending('Registering the session');
       const h = await send(wallet, vault, vaultAbi, 'registerSession', [pk, sig, grant, until], undefined, GAS.registerSession(markets.length));
       log('Session registered. ML-DSA-65 verified on chain, limits checked by Fusebox.', explorerTx(h)); island.mined('Session registered', h); setBeat((b) => b + 1);
-    } catch (e: any) { log('Registering failed: ' + sayErr(e)); island.failed('Session not registered', sayErr(e)); } finally { setBusy(''); }
+    } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Registering failed: ' + sayErr(e)); island.failed('Session not registered', sayErr(e)); } finally { setBusy(''); }
   }
   async function swap(side: 0 | 1, nonce: bigint) {
     if (!wallet || !vault) return need();
@@ -266,6 +265,7 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
               {tokens.map((t) => <option key={t} value={t}>{nameOf(t)}</option>)}
             </select></label>
             <p className="sw-at">Contract <Scan mono href={explorerAddr(token)}>{short(token)}</Scan> <a className="sw-pump" href={pumpUrl(token)} target="_blank" rel="noreferrer">See it on Pump.fun</a></p>
+            {meta[token]?.real && <p className="sw-at">Its real name on X Layer is {meta[token].real}. {meta[token].symbol} is what that means in English.</p>}
           </div>
           <LimitSlider label="Trade size" value={tradeOkb} onChange={(v) => { setTradeOkb(v); setQuote(''); }} min={big ? 0.5 : 0.001} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           <Choice label="Refuse the trade if it returns less than the quote by" value={slip} onChange={(v) => { setSlip(v); setQuote(''); }} options={SLIPS} />

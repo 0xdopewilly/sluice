@@ -89,7 +89,8 @@ export type ConsoleProps = {
   setVault: (v: Address) => void;
   connect: () => void;
   warmUnlocked: boolean;
-  setWarmUnlocked: (b: boolean) => void;
+  /** Says whose key is open. Without a vault it means the one on screen. */
+  setWarmUnlocked: (b: boolean, vault?: Address) => void;
   log: LogFn;
 };
 

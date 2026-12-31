@@ -27,8 +27,13 @@ export const ADDR = {
 
 // A couple of known live WOKB meme pairs to pre-load; the UI also accepts any pasted token.
 export const KNOWN_TOKENS: { symbol: string; address: Address }[] = [
-  { symbol: '量子狗', address: '0xA3382264C05ab4D5355F0d822c620BC1C090f204' },
+  { symbol: 'Quantum Dog', address: '0xA3382264C05ab4D5355F0d822c620BC1C090f204' },   // on chain: 量子狗
 ];
+/** What a coin's own name means in English, for coins we looked at ourselves. The page shows the real name too. */
+export const ENGLISH: Record<string, string> = {
+  '0xa3382264c05ab4d5355f0d822c620bc1c090f204': 'Quantum Dog',   // 量子狗
+  '0x1ec639bd0da5b45b63f2939fc9b9bf3c36aa98bb': 'Quantum Cat',   // 量子猫
+};
 
 export const pub = createPublicClient({ chain: xlayer, transport: http(RPC) });
 

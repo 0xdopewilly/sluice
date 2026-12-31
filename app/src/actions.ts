@@ -1,9 +1,11 @@
-import { type Address, type WalletClient } from 'viem';
+import { keccak256, type Address, type WalletClient } from 'viem';
 import { privateKeyToAccount, generatePrivateKey, sign, serializeSignature } from 'viem/accounts';
 import {
   factoryAbi, pub, ADDR, PRICE_ONE, vaultAbi, erc20Abi, v2FactoryAbi, v2PairAbi, type Market,
+  ENGLISH,
 } from './chain';
 import { remember } from './steps';
+import { keystore } from './keystore';
 
 // ---- ephemeral ECDSA session key (hot, low-trust, deliberately exposable for the honeypot) ----
 const SK = 'sluice.sessionKey';
@@ -22,12 +24,40 @@ export async function signOrder(vault: Address, order: Order, pk = getSessionKey
   return serializeSignature(signature);
 }
 
+// ---- the warm key signs, for one vault ----
+/** Signs with the warm key that is open, but only if it is the key this vault knows. Another vault's key would make a
+    transaction that can only fail, so it is locked instead and the person is asked for the right password. */
+export async function signWarm(vault: Address, digest: string) {
+  const [want, made] = await Promise.all([
+    pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash' }) as Promise<string>, keystore.signML(digest),
+  ]);
+  if (keccak256(made.pk).toLowerCase() === want.toLowerCase()) return made;
+  await keystore.lock();
+  throw new WrongKey('The key of another vault was open. Type the password of this vault, then try again.');
+}
+export class WrongKey extends Error {}
+
+/* Asks X Layer what would happen, before any wallet opens. If a contract would refuse, the person reads why and pays
+   nothing. A refusal is asked again, because a node can be a block behind. When X Layer does not answer, the wallet decides. */
+async function tryFirst(call: any) {
+  for (let left = 2; ; left--) {
+    try { await Promise.race([pub.simulateContract(call), new Promise((go) => setTimeout(go, 5000))]); return; }
+    catch (e: any) {
+      const no = e?.walk?.((x: any) => x?.name === 'ContractFunctionRevertedError') as { raw?: string } | null;
+      if (!no?.raw || no.raw === '0x') return;
+      if (!left) throw e;
+      await new Promise((go) => setTimeout(go, 900));
+    }
+  }
+}
+
 // ---- generic write + wait ----
 // `gas` is an explicit limit: passing it makes viem/OKX SKIP eth_estimateGas, which some wallets botch on the
 // 5.3 KB (ML-DSA) / 7.9 KB (SLH-DSA) PQ calldata. We measured real usage on mainnet and buffer ~2x here.
 export async function send(
-  wallet: WalletClient, address: Address, abi: any, functionName: string, args: any[], value?: bigint, gas?: bigint,
+  wallet: WalletClient, address: Address, abi: any, functionName: string, args: any[], value?: bigint, gas?: bigint, doomed = false,
 ): Promise<`0x${string}`> {
+  if (!doomed) await tryFirst({ address, abi, functionName, args, value, gas, account: wallet.account! });
   const hash = await wallet.writeContract({ address, abi, functionName, args, value, gas, account: wallet.account!, chain: wallet.chain });
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') {
@@ -78,13 +108,15 @@ export function marketAround(token: Address, spot: bigint, pct: number): Market 
 /** False when the band would lose its floor to rounding, or when its ceiling does not fit the vault. */
 export const canBand = (m: Market) => m.minPrice > 0n && m.maxPrice <= MAX_PRICE;
 
-export async function tokenMeta(token: Address) {
+/** `symbol` is the name to read. `real` is what the coin calls itself, when that is something else. */
+export async function tokenMeta(token: Address): Promise<{ symbol: string; decimals: number; real?: string }> {
   try {
     const [symbol, decimals] = await Promise.all([
       pub.readContract({ address: token, abi: erc20Abi, functionName: 'symbol' }) as Promise<string>,
       pub.readContract({ address: token, abi: erc20Abi, functionName: 'decimals' }) as Promise<number>,
     ]);
-    return { symbol, decimals };
+    const english = ENGLISH[token.toLowerCase()];
+    return english ? { symbol: english, decimals, real: symbol } : { symbol, decimals };
   } catch { return { symbol: '???', decimals: 18 }; }
 }
 

@@ -16,7 +16,7 @@ import '../styles/console-create.css';
 
 /* Create a vault. Four steps, one open at a time, with the Recovery Card
    printing beside them. A step only opens once the one before it is done. */
-export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }: ConsoleProps) {
+export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlocked, toTrade }: ConsoleProps & { toTrade: () => void }) {
   const [pw, setPw] = useState('');
   const [gen, setGen] = useState<{ mldsaPkHash: string; slhRootPk: string; coldSeedHex: string } | null>(null);
   const [qr, setQr] = useState('');
@@ -38,7 +38,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
     try {
       const g = await keystore.generateVault();
       const blob = await keystore.encryptWarm(pw);
-      saveWarmBlob(g.mldsaPkHash, blob); setWarmUnlocked(true);
+      saveWarmBlob(g.mldsaPkHash, blob); setWarmUnlocked(false);   // these keys have no vault yet, and the last vault's key just closed
       setGen(g); setQr(await QRCode.toDataURL(JSON.stringify({ sluiceColdSeed: g.coldSeedHex, slhRootPk: g.slhRootPk })));
       log('Warm ML-DSA seed made and encrypted in this browser. The cold SLH-DSA seed is on the card only.');
     } catch (e) { log('Key generation failed: ' + reasonOf(e)); } finally { setMaking(false); }
@@ -78,7 +78,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
       log('Vault created', explorerTx(hash));
       island.mined('Vault created', hash);
       const mine = await pub.readContract({ address: ADDR.factory as Address, abi: factoryAbi, functionName: 'vaultsOf', args: [account] }) as Address[];
-      const v = mine[mine.length - 1]; setVault(v); log('Active vault is ' + v, explorerAddr(v));
+      const v = mine[mine.length - 1]; setVault(v); setWarmUnlocked(true, v); log('Active vault is ' + v, explorerAddr(v));
       setGen({ ...gen, coldSeedHex: 'wiped' }); setQr(''); setCreated(true);
     } catch (e: any) { log('Create vault failed: ' + e.message); island.failed('Vault not created', reasonOf(e)); } finally { setBusy(false); }
   }
@@ -166,6 +166,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
         <h2>Create a vault</h2>
         <p>Two keys, one card, four steps. The card opens your savings, so you prove you saved it before anything goes live. At the last step you choose the size: up to 2 OKB of trading a day, or up to 200.</p>
       </div>
+      {vault && !gen && <div className="cv-have"><p>You already have a vault, <span className="mono">{vault.slice(0, 6)}…{vault.slice(-4)}</span>. To use it, go to Trade. This page makes another one, with its own password and card.</p><button type="button" className="primary" onClick={toTrade}>Go to Trade</button></div>}
       <div className="cv-grid">
         <KeySteps active={open} steps={steps} onSelect={setPicked} label={created ? 'Vault live' : 'Sealing the chamber'} />
         <RecoveryTicket className={`cv-ticket ${gen ? '' : 'is-waiting'}`} printed={!!gen} qr={wiped ? undefined : qr} rootPk={gen?.slhRootPk ?? ''}

@@ -104,7 +104,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
     setBusy('raid'); island.pending('Raiding the vault', 'Sent for real. It should be refused.');
     try {
       const o = await order(ATTACKS.over.order);
-      await send(wallet, vault, vaultAbi, 'executeSession', [o, await signOrder(vault, o, key)], undefined, GAS.raid);
+      await send(wallet, vault, vaultAbi, 'executeSession', [o, await signOrder(vault, o, key)], undefined, GAS.raid, true);
       log('The raid went through. That should never happen.'); island.failed('The raid went through', 'That should never happen.');
       setVerdict({ kind: 'pending', text: 'The raid went through. That should never happen, so look into it.' });
     } catch (e: any) {

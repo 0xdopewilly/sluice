@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak256, parseEther, size } from 'viem';
 import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, canaryAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
-import { send, balanceOf, tokenMeta, GAS } from '../actions';
+import { signWarm, WrongKey, send, balanceOf, tokenMeta, GAS } from '../actions';
 import { sayErr, type ConsoleProps } from '../site';
 import { PasswordField } from '../fx/PasswordField';
 import { Arena } from './Arena';
@@ -68,11 +68,11 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
     try {
       const until = await chainTime(PQ_TTL);
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [2, until, ZERO32] });
-      const { pk, sig } = await keystore.signML(digest);
+      const { pk, sig } = await signWarm(vault, digest);
       island.pending('Killing every session');
       const h = await send(wallet, vault, vaultAbi, 'mlDsaKillSwitch', [pk, sig, until], undefined, GAS.mlDsaKillSwitch);
       log('Kill switch thrown. Every session key is dead.', explorerTx(h)); island.mined('Every session is dead', h);
-    } catch (e: any) { log('Kill failed: ' + sayErr(e)); island.failed('Kill switch failed', sayErr(e)); } finally { setBusy(''); }
+    } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Kill failed: ' + sayErr(e)); island.failed('Kill switch failed', sayErr(e)); } finally { setBusy(''); }
   }
 
   async function withdrawHot() {
@@ -86,11 +86,11 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
       if (amount === 0n) { log('There is no hot balance to withdraw.'); island.failed('Nothing to withdraw', 'The hot side is empty.'); setBusy(''); return; }
       const ah = withdrawHotActionHash(account, amount, unwrap), until = await chainTime(PQ_TTL);
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [5, until, ah] });
-      const { pk, sig } = await keystore.signML(digest);
+      const { pk, sig } = await signWarm(vault, digest);
       island.pending('Withdrawing the hot side');
       const h = await send(wallet, vault, vaultAbi, 'mlDsaWithdrawHot', [pk, sig, account, amount, unwrap, until], undefined, GAS.mlDsaWithdrawHot);
       log(`Withdrew ${formatEther(amount)} ${unwrap ? 'OKB' : 'WOKB'} from the hot side. Cold is untouched.`, explorerTx(h)); island.mined('Hot side withdrawn', h);
-    } catch (e: any) { log('Withdrawal failed: ' + sayErr(e)); island.failed('Withdrawal failed', sayErr(e)); } finally { setBusy(''); }
+    } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Withdrawal failed: ' + sayErr(e)); island.failed('Withdrawal failed', sayErr(e)); } finally { setBusy(''); }
   }
 
   async function sweep() {

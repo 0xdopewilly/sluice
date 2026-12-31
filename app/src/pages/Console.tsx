@@ -34,7 +34,7 @@ export function ConsolePage({ tab, setTab, logs, ...ctx }: ConsoleProps & {
           </div>
           {tester && <TesterBar at={{ ...read, tester }} account={ctx.account} tab={tab} setTab={setTab} />}
           <main id="console-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} style={{ '--dir': last.current.dir } as CSSProperties}>
-            {tab === 'create' && <CreateVault {...ctx} />}
+            {tab === 'create' && <CreateVault {...ctx} toTrade={() => setTab('session')} />}
             {tab === 'session' && <SessionSwap {...ctx} toCreate={() => setTab('create')} />}
             {tab === 'defense' && <Defense {...ctx} toCreate={() => setTab('create')} />}
           </main>

@@ -29,9 +29,12 @@ export default function App() {
   const route = useRoute();
   const [account, setAccount] = useState<Address | null>(null);
   const [wallet, setWallet] = useState<WalletClient | null>(null);
-  const [tab, setTab] = useState<ConsoleTab>(() => (atRob() ? 'defense' : 'create'));
+  const [tab, setTab] = useState<ConsoleTab>(() => (atRob() ? 'defense' : localStorage.getItem('sluice.vault') ? 'session' : 'create'));   // somebody with a vault comes back to use it
   const [vault, setVault] = useState<Address | null>(() => (localStorage.getItem('sluice.vault') as Address) || null);
-  const [warmUnlocked, setWarmUnlocked] = useState(false);
+  // The key that is open belongs to one vault, so remember which. For any other vault it counts as locked.
+  const [openFor, setOpenFor] = useState<Address | null>(null);
+  const warmUnlocked = !!vault && openFor?.toLowerCase() === vault.toLowerCase();
+  const setWarmUnlocked = (b: boolean, v: Address | null = vault) => setOpenFor(b ? v : null);
   const [logs, setLogs] = useState<Log[]>([]);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [pickWallet, setPickWallet] = useState(false);
