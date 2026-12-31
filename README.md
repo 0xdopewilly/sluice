@@ -45,6 +45,19 @@ The source of both factories, all three policies, the canary and the public aren
 
 The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The Defend screen can show this on the live arena vault for free, as a simulation.
 
+## What Sluice uses of X Layer's post-quantum work
+
+X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/evm/post-quantum).
+
+| Part | In Sluice |
+| --- | --- |
+| ML-DSA-65 | The warm key: start a session, stop every session, take the trading balance back |
+| SLH-DSA-SHA2-128s | The Recovery Card: open the savings, replace the warm key |
+| Native verification on mainnet | The vault calls both precompiles before it moves anything |
+| SDK | The app makes its keys and signs with `xlayer-pqc` |
+| Explorer labels | All eight transactions below carry one |
+| OKX Wallet upgrade | Not out yet. A vault never records the wallet that made it and that wallet's key cannot move its money, so an upgraded wallet should need no change here |
+
 ## The public arena
 
 The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber.

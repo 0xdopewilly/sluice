@@ -93,6 +93,16 @@ export function ProofPage() {
   return (
     <div className="pf">
       <Part title="The post-quantum signatures" kind="Real transactions" say={<p>These are all the post-quantum actions the public vault has accepted. The button reads each one from X Layer, rebuilds the exact 32 bytes that were signed, and asks X Layer's own signature check. Then it changes one bit and asks again.</p>}><p>OKX's explorer marks them too. Open any of these and it says on a green bar that the transaction uses a post-quantum signature. A normal trade by the bot does not get that bar: <Tx hash={SALE} />.</p><Signatures /></Part>
+      <Part title="X Layer's post-quantum list" kind="Live on X Layer" say={<p>X Layer keeps a <a href="https://web3.okx.com/explorer/x-layer/evm/post-quantum" target="_blank" rel="noreferrer">page of what it has built</a> for this. Here is what Sluice does with each part.</p>}>
+        <dl className="pf-list">
+          <div><dt>ML-DSA-65</dt><dd>In use. The warm key signs with it to start a session, stop every session and take money back.</dd></div>
+          <div><dt>SLH-DSA-SHA2-128s</dt><dd>In use. The Recovery Card signs with it to open the savings and to replace the warm key.</dd></div>
+          <div><dt>The check built into X Layer</dt><dd>In use. The vault asks X Layer's own code about every one of these signatures before it moves anything.</dd></div>
+          <div><dt>The developer SDK</dt><dd>In use. This app makes its keys and signatures with it.</dd></div>
+          <div><dt>Labels on the explorer</dt><dd>All {SIGNED.length} transactions above have one.</dd></div>
+          <div><dt>The wallet upgrade</dt><dd>OKX Wallet has said it is coming soon. A vault here never records which wallet made it, and your wallet's key cannot move its money. So if you upgrade your wallet and keep your address, your vault needs no change. We cannot test that with OKX Wallet until it is out.</dd></div>
+        </dl>
+      </Part>
       <Part title="Where one sale went" kind="Real transactions" say={<p>The bot sold a little of what it held. In the same transaction the vault split the money. We made this sale ourselves: <Tx hash={SALE} />. A sale that loses money is split the same way.</p>}><Split /></Part>
       <Part title="A stolen bot key" kind="Simulation" say={<p>Take the public bot key and try to rob the vault. The first two tries run the real contract and send nothing.</p>}>
         <button className="primary" onClick={() => go('/rob')}>Rob it for free</button>

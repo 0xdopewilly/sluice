@@ -2,6 +2,7 @@ import {
   createPublicClient, createWalletClient, custom, http,
   keccak256, encodeAbiParameters, parseAbiParameters, type Address,
 } from 'viem';
+import { BUILDER_TAG } from './builder';
 
 export const RPC = 'https://rpc.xlayer.tech';
 
@@ -120,7 +121,7 @@ export async function connectWallet(provider?: any) {
       });
     }
   }
-  const wallet = createWalletClient({ account: accounts[0] as Address, chain: xlayer, transport: custom(eth) });
+  const wallet = createWalletClient({ account: accounts[0] as Address, chain: xlayer, transport: custom(eth), dataSuffix: BUILDER_TAG });
   return { account: accounts[0] as Address, wallet };
 }
 
