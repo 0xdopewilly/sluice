@@ -1,5 +1,5 @@
 import { type Address, type Hex, decodeFunctionData, parseEther } from 'viem';
-import { generatePrivateKey } from 'viem/accounts';
+import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts';
 import { ADDR, KNOWN_TOKENS, ORDER_TTL, PQ_TTL, chainTime, pub, vaultAbi } from './chain';
 import { signOrder, type Order } from './actions';
 import { decodeErr, sayErr, vaultSaidNo } from './site';
@@ -64,6 +64,16 @@ export const ATTACKS: Attack[] = [
     make: async (c) => { const [pk, sig] = await old('sweep'); return { functionName: 'coldSweep', args: [pk, sig, THIEF, ADDR.wokb, await savings(c.vault), true, await soon(PQ_TTL)] }; } },
   { id: 'repeat', by: 'pq', name: 'Repeat a withdrawal', how: 'A real order from the owner, sent a second time as it was.', want: 'SigExpired', why: 'Every order from the cold key runs out after a few minutes.', past: true, make: async () => ({ functionName: 'coldSweep', args: await old('sweep') }) },
 ];
+
+/** A robbery the visitor makes up. Asks for the savings with whichever key they picked. */
+export const ownPlan = (by: 'bot' | 'warm' | 'cold', amount: bigint, to: Address = THIEF): Attack => ({
+  id: 'plan', by: by === 'bot' ? 'bot' : 'pq', name: 'My own plan', how: '', want: by === 'cold' ? 'PqVerifyFailed' : 'BadPqKey', past: true,
+  why: by === 'bot' ? 'The bot key can only trade. It opens nothing here.' : by === 'warm' ? 'The warm key can stop the bot, but it cannot touch the savings.' : 'The signature is real, but the owner signed another payment. Change the amount or the address and it is worth nothing.',
+  make: async (c) => {
+    const bot = privateKeyToAccount(c.key), [pk, sig] = by === 'cold' ? await old('sweep') : by === 'warm' ? await old('session') : [bot.publicKey, await bot.signMessage({ message: 'Give me the savings.' })];
+    return { functionName: 'coldSweep', args: [pk, sig, to, ADDR.wokb, amount, true, await soon(PQ_TTL)] };
+  },
+});
 
 export type Said = { state: 'run' | 'no' | 'through' | 'lost'; by?: string; text: string };
 /** One attack, on the live contract. A node that does not answer is asked once more. */

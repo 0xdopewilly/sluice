@@ -1,0 +1,122 @@
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { FACES, cardFonts, drawBack, drawCard, robberPicture, type CardData } from './robberCard';
+import { RANKS, cleanName, earned, rankOf, saveRobber, type Robber } from '../robber';
+import '../styles/robber.css';
+
+/* The reward for robbing our vault: a sealed foil pack with the visitor's own card in it.
+   After two Kites clips. The pack you drag along its top edge until the strip tears off, and the burst behind it:
+   "Holo card pack you can tear open" by @Yassshhu. The foil that shifts under the pointer: "Holographic card with
+   material presets" by @sucodeee. Ours has one card, chrome or lime, and no rainbow. */
+const LINK = 'https://sluicevault.com/rob', SPRING = { stiffness: 260, damping: 26 };
+const BITS = Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, far = 130 + (i % 5) * 38; return { x: Math.cos(a) * far, y: Math.sin(a) * far * .9 - 60, r: (i % 2 ? 1 : -1) * (140 + i * 13), c: i % 3 }; });
+
+export function RobberPack({ me, setMe, all }: { me: Robber; setMe: (f: (r: Robber) => Robber) => void; all: number }) {
+  const still = useReducedMotion() ?? false, rank = rankOf(me, all), ready = rank >= 0;
+  const data: CardData = { name: me.name, face: me.face, rank, tries: me.tries, block: me.block, tx: me.tx };
+  const [burst, setBurst] = useState(false), [note, setNote] = useState('');
+  useEffect(() => { if (me.tries || me.name) saveRobber(me); }, [me]);
+  useEffect(() => { setNote(''); }, [me.name, me.face, me.tries]);
+
+  // the tear: 0 is sealed, 1 is open
+  const tear = useMotionValue(0), from = useRef<number | null>(null), pack = useRef<HTMLDivElement>(null), done = useRef(false);
+  const stripTurn = useTransform(tear, [0, 1], [0, 17]), stripUp = useTransform(tear, [0, 1], [0, -20]), light = useTransform(tear, [0, .25, 1], [0, .55, 1]), peek = useTransform(tear, [0, 1], [0, -26]);
+  const open = () => { if (!ready || done.current) return; done.current = true; setBurst(!still); setMe((r) => ({ ...r, opened: true })); };
+  const press = () => { if (!ready) return; if (still) return open(); animate(tear, 1, { duration: .42, ease: [.65, 0, .35, 1] }).then(open); };
+  const down = (e: PointerEvent) => { if (ready && !still) { from.current = e.clientX; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); } };
+  const move = (e: PointerEvent) => { if (from.current !== null) tear.set(Math.min(1, Math.max(0, Math.abs(e.clientX - from.current) / (pack.current!.offsetWidth * .75)))); };
+  const up = () => { if (from.current === null) return; from.current = null; if (tear.get() > .5 || tear.get() < .02) press(); else animate(tear, 0, { type: 'spring', ...SPRING }); };
+
+  async function save(kind: 'post' | 'file') {
+    const text = me.tx ? 'I tried to rob a trading bot\'s vault with its own private key. For real, on chain.' : `I tried to rob a trading bot's vault with its own private key. ${me.tries} ${me.tries === 1 ? 'try' : 'tries'}, 0 OKB.`;
+    const say = `${text}\n\nThe money is still in there. Your turn: ${LINK}`;
+    try {
+      const make = robberPicture(data), name = 'sluice-robber-card.png';
+      if (kind === 'post') {
+        if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+          const file = new File([await make], name, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text: say });
+        }
+        // A post link cannot carry a picture, so it goes on the clipboard and the person pastes it in.
+        const copied = await navigator.clipboard.write([new ClipboardItem({ 'image/png': make })]).then(() => true, () => false);
+        setNote(copied ? 'Your card is copied. Paste it into the post.' : 'Save the picture, then add it to the post.');
+        open_(`https://x.com/intent/post?text=${encodeURIComponent(say)}`); return;
+      }
+      const url = URL.createObjectURL(await make), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); setNote('Saved.');
+    } catch (e: any) { if (e?.name !== 'AbortError') setNote('This browser could not make the picture. A screenshot of the card works too.'); }
+  }
+
+  const got = earned(me, all);
+  return (
+    <section className="rp" id="card" aria-label="Your robber's card">
+      <div className="rp-stage">
+        <AnimatePresence initial={false}>
+          {me.opened && ready
+            ? <motion.div key="card" className="rp-in" initial={still ? { opacity: 0 } : { opacity: 0, y: 70, scale: .72, rotateY: -170 }} animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }} transition={still ? { duration: .2 } : { type: 'spring', stiffness: 90, damping: 14 }}><Card data={data} still={still} /></motion.div>
+            : <motion.div key="pack" ref={pack} className={`rp-pack ${ready ? 'is-ready' : ''}`} exit={still ? { opacity: 0 } : { opacity: 0, y: 90, scale: .94 }} transition={{ duration: .32, ease: [.7, 0, .84, 0] }}
+                onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+                <motion.i className="rp-light" style={{ opacity: light }} />
+                <motion.i className="rp-peek" style={{ y: peek }} />
+                <motion.div className="rp-strip rp-foil" style={{ rotate: stripTurn, y: stripUp }} exit={still ? {} : { x: 190, y: -170, rotate: 110, opacity: 0, transition: { duration: .55, ease: [.16, 1, .3, 1] } }} />
+                <div className="rp-body rp-foil">
+                  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8H53a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H36a6 6 0 0 0-6 6a2 2 0 0 1-2 2H20a11 11 0 0 1 0-22z" /><path d="M44 56H11a2 2 0 0 1-2-2V44a2 2 0 0 1 2-2H28a6 6 0 0 0 6-6a2 2 0 0 1 2-2H44a11 11 0 0 1 0 22z" /></svg>
+                  <b>Robber's card</b><span>One inside</span><i className="rp-shine" />
+                </div>
+              </motion.div>}
+        </AnimatePresence>
+        {burst && <div className="rp-burst" aria-hidden="true">
+          <motion.i className="rp-ring" initial={{ scale: .3, opacity: .9 }} animate={{ scale: 2.1, opacity: 0 }} transition={{ duration: .7, ease: [.16, 1, .3, 1] }} />
+          {BITS.map((b, i) => <motion.i key={i} className={`rp-bit c${b.c}`} initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: b.x, y: [0, b.y, b.y + 240], opacity: [1, 1, 0], rotate: b.r }} transition={{ duration: 1.35, ease: [.16, 1, .3, 1], times: [0, .45, 1] }} onAnimationComplete={i ? undefined : () => setBurst(false)} />)}
+        </div>}
+      </div>
+      <div className="rp-side">
+        <h4>{!ready ? 'There is a card in here for you' : me.opened ? 'Your robber\'s card' : 'You earned it. Tear it open'}</h4>
+        <p>{!ready ? 'Every robber gets one, for free. Try one attack and the pack opens.' : me.opened ? rank === 3 ? 'That is the top rank. Put your name on it and show people.' : 'Put your name on it and show people. The rank goes up when you try more.' : 'Drag along the top of the pack, or press the button.'}</p>
+        {ready && !me.opened && <button className="primary" onClick={press}>Tear it open</button>}
+        {ready && me.opened && <>
+          <div className="rp-name">
+            <label>Name on the card<input value={me.name} maxLength={16} placeholder="@you" spellCheck={false} autoComplete="off" onChange={(e) => setMe((r) => ({ ...r, name: cleanName(e.target.value) }))} /></label>
+            <button type="button" onClick={() => setMe((r) => ({ ...r, face: (r.face + 1) % FACES }))}>Change the face</button>
+          </div>
+          <div className="rp-do"><button className="primary" onClick={() => save('post')}>Post it on X</button><button onClick={() => save('file')}>Save the picture</button></div>
+          <p className="rp-note" role="status">{note}</p>
+        </>}
+        <ol className="rp-ranks">{RANKS.map((r, i) => <li key={r.name} className={got[i] ? 'is-got' : ''}><i aria-hidden="true">{got[i] && <svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" pathLength={1} /></svg>}</i><div><b>{r.name}</b><span>{r.how}</span></div>{got[i] && <em className="vh">Done</em>}</li>)}</ol>
+      </div>
+    </section>
+  );
+}
+/* What a robber can earn, shown before the first try. */
+export function CardTease() {
+  const a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { let on = true; const base = { name: '@you', tries: 10, block: '', sample: true };
+    cardFonts().then(() => { if (!on || !a.current || !b.current) return; drawCard(a.current, { ...base, face: 2, rank: 1, tx: '' }); drawCard(b.current, { ...base, face: 3, rank: 3, tx: '0x' }); });
+    return () => { on = false; }; }, []);
+  return <div className="rp-tease"><div aria-hidden="true"><canvas ref={a} width={900} height={1260} /><canvas ref={b} width={900} height={1260} /></div><p>Every robber gets a card with their name on it. Rob it on chain and yours turns green.</p></div>;
+}
+const open_ = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+
+function Card({ data, still }: { data: CardData; still: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null), back = useRef<HTMLCanvasElement>(null), [ready, setReady] = useState(false);
+  useEffect(() => { cardFonts().then(() => setReady(true)); }, []);
+  useLayoutEffect(() => { if (canvas.current) drawCard(canvas.current, data); }, [data.name, data.face, data.rank, data.tries, data.block, data.tx, ready]);
+  useLayoutEffect(() => { if (back.current) drawBack(back.current, data.rank === 3); }, [data.rank]);
+  const x = useMotionValue(0), y = useMotionValue(0), sx = useSpring(x, SPRING), sy = useSpring(y, SPRING), spin = useMotionValue(0);
+  const rotateY = useTransform([sx, spin], ([a, s]: number[]) => a * 22 + s), rotateX = useTransform(sy, (v) => v * -16), foil = useTransform(sx, (v) => `${v * 46}%`), glare = useTransform(sy, (v) => `${v * 40}%`);
+  // a new rank turns the card once
+  const was = useRef(data.rank);
+  useEffect(() => { if (data.rank > was.current && !still) { spin.jump(-360); animate(spin, 0, { type: 'spring', stiffness: 60, damping: 13 }); } was.current = data.rank; }, [data.rank, still, spin]);
+  const move = (e: PointerEvent<HTMLDivElement>) => { if (still) return; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left) / r.width - .5); y.set((e.clientY - r.top) / r.height - .5); };
+  const leave = () => { x.set(0); y.set(0); };
+  return (
+    <div className="rp-hold" onPointerMove={move} onPointerLeave={leave}>
+      <motion.div className="rp-turn" style={{ rotateX, rotateY }}>
+      <canvas ref={back} className="rp-back" width={900} height={1260} aria-hidden="true" />
+      <div className="rp-card">
+        <canvas ref={canvas} width={900} height={1260} role="img" aria-label={`Robber's card. ${data.name || 'Name unknown'}. ${RANKS[Math.max(0, data.rank)].name}. ${data.tries} ${data.tries === 1 ? 'try' : 'tries'}, all refused, 0 OKB.`} />
+        <motion.i className="rp-sheen" style={{ x: foil, y: glare }} />
+      </div>
+      </motion.div>
+    </div>
+  );
+}

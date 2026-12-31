@@ -7,6 +7,9 @@ import { ATTACKS, rob, type Attack, type Said } from '../attacks';
 import { okb, useSession, type SessionInfo } from './SessionStatus';
 import { ARENA, BOUNTY, BOUNTY_SHOWN, atRob, decodeErr, go, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
 import { AttackBoard } from '../fx/AttackBoard';
+import { CardTease, RobberPack } from '../fx/RobberPack';
+import { readRobber, rankOf, RANKS } from '../robber';
+import { Plan } from './Plan';
 import { Choice } from '../fx/Choice';
 import { island } from './tx';
 
@@ -73,6 +76,12 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const now = open ? standing(info, live) : null;
   const list = ATTACKS.filter((a) => open || !a.past);   // the others replay what the public vault once signed
   const [said, setSaid] = useState<Record<string, Said>>({});
+  // What this visitor did to the public vault. It earns them a card.
+  const [me, setMe] = useState(readRobber), total = ATTACKS.length, rank = rankOf(me, total);
+  const [atFirst] = useState(rank);
+  const count = (id: string) => pub.getBlockNumber().catch(() => null).then((n) => setMe((r) => ({ ...r, tries: r.tries + 1, did: id === 'plan' || r.did.includes(id) ? r.did : [...r.did, id], plan: r.plan || id === 'plan', block: n ? String(n) : r.block })));
+  const toCard = () => document.getElementById('card')?.scrollIntoView({ block: innerWidth > 900 ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const forReal = (tx?: string, refused = 0) => { if (open && tx) setMe((r) => ({ ...r, tx, tries: r.tries + refused })); };
   const bounty = BOUNTY_SHOWN && Date.now() < BOUNTY.lastSale;
 
   // Someone who came by the #/rob link lands here, once the page above has its full height.
@@ -92,7 +101,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
     setSaid((s) => ({ ...s, [a.id]: { state: 'run', text: '' } }));
     const got = await rob(a, { vault: vault!, key }, account ?? address);
     setSaid((s) => ({ ...s, [a.id]: got }));
-    if (got.state === 'no') setDid((d) => ({ ...d, free: true }));
+    if (got.state === 'no') { setDid((d) => ({ ...d, free: true })); if (open) count(a.id); }
     return got;
   }
   async function attempt(a: Attack) {
@@ -126,7 +135,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
     } catch (e: any) {
       const no = vaultSaidNo(e), why = sayErr(e);
       log(no ? `Raid refused on chain: ${why}` : `The raid was not sent: ${why}`);
-      if (no) { setDid((d) => ({ ...d, real: true })); island.blocked('Raid refused', why); } else island.failed('The raid was not sent', why);
+      if (no) { setDid((d) => ({ ...d, real: true })); forReal(e?.txHash, 1); island.blocked('Raid refused', why); } else island.failed('The raid was not sent', why);
       setVerdict(no ? { kind: 'blocked', text: `Refused on chain with ${decodeErr(e)}. The cold chamber did not move.` } : { kind: 'pending', text: `The raid was not sent. ${why}` });
     } finally { setBusy(''); }
   }
@@ -150,7 +159,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
       const h = await trade(1, held);
       const grew = (await cold()) - before;
       setVerdict({ kind: 'grew', text: `Allowed, because it stayed inside the limits. The cold chamber grew by ${formatEther(grew)} WOKB.` });
-      setDid((d) => ({ ...d, real: true }));
+      setDid((d) => ({ ...d, real: true })); forReal(h);
       log('Round trip inside the limits. The skim is in the cold chamber.', explorerTx(h)); island.mined('Allowed and skimmed', h);
     } catch (e: any) { setVerdict({ kind: 'pending', text: `The trade did not go through. ${sayErr(e)}` }); log('Trade failed: ' + sayErr(e)); island.failed('Trade failed', sayErr(e)); }
     finally { setBusy(''); setBeat((b) => b + 1); }
@@ -163,8 +172,9 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
     <div className="df-arena" id="arena">
       <div>
         <h3>{open ? 'Rob our vault' : 'Rob your own vault'}</h3>
+        {open && <p className="df-prize"><b>{live ? okb(live.cold) : '0.06'} <small>OKB</small></b><span>in its savings. Get it out and it is yours.</span></p>}
         <p>{open
-          ? <>We printed this bot key on purpose. Use it. It trades <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">a real vault</a> inside its limits, and nothing it signs can reach the {live ? `${okb(live.cold)} OKB in its savings` : 'savings'}.</>
+          ? <>This is the private key of its trading bot. We printed it on purpose. <a href={explorerAddr(open.vault)} target="_blank" rel="noreferrer">See the vault on X Layer</a>.</>
           : 'Pretend this session key leaked. It is the one this browser made for your vault. It holds no OKB, and nothing it signs can reach the cold chamber.'}</p>
         <p className="df-key mono">{open ? open.key : address}</p>
         {now && <p className="df-now" role="status">{now.text}</p>}
@@ -172,12 +182,14 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
       </div>
       <section className="df-turnbox">
         <h4><Turn n={1} done={did.free} /> Try it for free</h4>
-        <p>No wallet needed. Nothing is sent. The real contract answers each one.</p>
+        <p>No wallet needed, and nothing is sent. The real contract answers each one.</p>
         <button className="primary" onClick={attemptAll} disabled={!!busy}>{busy === 'all' ? 'Robbing the vault' : `Try all ${list.length} ways to rob it`}</button>
-        <p>Or press them one at a time.</p>
+        {open && rank >= 0 && !busy ? <button onClick={toCard}>{me.opened ? 'See your card' : 'You earned a card. Open it'}</button> : <p>Or press them one at a time.</p>}
+        {open && rank < 0 && <CardTease />}
       </section>
       <AttackBoard list={list} said={said} busy={!!busy} onTry={attempt} />
       {!onChain && says}
+      {open && <RobberPack me={me} setMe={setMe} all={total} />}
       {(did.free || did.real) && (!own || bounty) && <div className="df-next">
         <p>You just attacked a vault and its savings did not move.{own ? '' : ' Want one like it?'}</p>
         <div>
@@ -185,8 +197,12 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
           {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
         </div>
       </div>}
+      {open && <section className="df-turnbox df-plan">
+        <h4><Turn n={2} done={me.plan} /> Plan your own robbery</h4>
+        <Plan vault={open.vault} botKey={open.key} most={live ? Number(formatEther(live.cold)) : 0.06} account={account} busy={!!busy} onSaid={(s) => { if (s.state === 'no') { setDid((d) => ({ ...d, free: true })); count('plan'); } }} />
+      </section>}
       <section className="df-turnbox df-real">
-        <h4><Turn n={2} done={did.real} /> Now for real</h4>
+        <h4><Turn n={open ? 3 : 2} done={did.real} /> Now for real</h4>
         <p>{wallet
           ? `Each costs less than a cent in gas. The raid is meant to fail, so your wallet may warn you. The trade asks you to confirm twice, and it spends the vault's money${open ? ', not yours' : ''}.`
           : 'Connect a wallet with a few cents of OKB on X Layer. You pay the gas and nothing else.'}</p>
@@ -197,6 +213,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
         </div>
       </section>
       {onChain && says}
+      {open && me.opened && rank > atFirst && (rank === 2 || rank === 3) && <p className="df-up" role="status">New rank: {RANKS[rank].name}. <button className="linkbtn" onClick={toCard}>See your card</button></p>}
     </div>
   );
 }

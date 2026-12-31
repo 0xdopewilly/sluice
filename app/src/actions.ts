@@ -64,8 +64,8 @@ export async function send(
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') {
     // Ask the chain why, at the block it failed in, so the person reads a reason and not just "reverted".
-    await pub.simulateContract({ address, abi, functionName, args, value, account: wallet.account!, blockNumber: r.blockNumber });
-    throw new Error(`${functionName} reverted`);
+    const why = await pub.simulateContract({ address, abi, functionName, args, value, account: wallet.account!, blockNumber: r.blockNumber }).then(() => new Error(`${functionName} reverted`), (e) => e);
+    throw Object.assign(why, { txHash: hash });
   }
   remember(address, hash);
   return hash;
