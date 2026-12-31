@@ -1,0 +1,87 @@
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from 'react';
+import type { Address, WalletClient } from 'viem';
+import type { WalletOption } from './chain';
+import { PageHead, SiteNav, SiteFooter, WalletModal } from './shell';
+import { HomePage } from './pages/Home';
+import { NotFoundPage } from './pages/NotFound';
+import { island, reasonOf } from './console/tx';
+import { loadPage, pages } from './pages/load';
+import { go, useRoute, type ConsoleTab, type Log } from './site';
+import { VT } from './fx/route';
+import { txIsland } from './fx/txStore';
+
+const now = () => new Date().toLocaleTimeString();
+
+/* A page whose files are still on the way. Its title is already up. */
+function Waiting({ failed }: { failed: boolean }) {
+  return <div className="page-wait" role="status">{failed ? <><p>This page did not load.</p><button onClick={() => location.reload()}>Try again</button></> : <p>Loading</p>}</div>;
+}
+
+/* The transaction pill, fetched the first time it has something to say. */
+function Island() {
+  const busy = useSyncExternalStore(txIsland.subscribe, txIsland.get) !== null;
+  const [Pill, setPill] = useState<ComponentType | null>(null);
+  useEffect(() => { if (busy && !Pill) import('./fx/TxIsland').then((m) => setPill(() => m.TxIsland as ComponentType), () => {}); }, [busy, Pill]);
+  return Pill && <Pill />;
+}
+
+export default function App() {
+  const route = useRoute();
+  const [account, setAccount] = useState<Address | null>(null);
+  const [wallet, setWallet] = useState<WalletClient | null>(null);
+  const [tab, setTab] = useState<ConsoleTab>('create');
+  const [vault, setVault] = useState<Address | null>(() => (localStorage.getItem('sluice.vault') as Address) || null);
+  const [warmUnlocked, setWarmUnlocked] = useState(false);
+  const [logs, setLogs] = useState<Log[]>([]);
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [pickWallet, setPickWallet] = useState(false);
+  const log = (t: string, href?: string) => setLogs((l) => [{ t: `${now()}  ${t}`, href }, ...l].slice(0, 40));
+
+  useEffect(() => { if (vault) localStorage.setItem('sluice.vault', vault); }, [vault]);
+  // The chain code loads after the first paint. Pressing Connect sooner waits for it.
+  const find = async () => { const list = await (await import('./chain')).discoverWallets(); setWallets(list); return list; };
+  useEffect(() => { const t = setTimeout(() => { find().catch(() => {}); }, 1200); return () => clearTimeout(t); }, []);
+
+  async function doConnect(provider?: unknown) {
+    setPickWallet(false);
+    try { const { account, wallet } = await (await import('./chain')).connectWallet(provider); setAccount(account); setWallet(wallet); log(`Wallet connected: ${account}`); island.mined('Wallet connected', undefined, 'On X Layer, chain 196'); }
+    catch (e) { const why = reasonOf(e); log('Connecting failed: ' + why); island.failed('Wallet not connected', why); }
+  }
+  async function onConnectClick() {
+    const list = wallets.length ? wallets : await find().catch(() => []);
+    if (list.length <= 1) doConnect(list[0]?.provider);
+    else setPickWallet(true);
+  }
+
+  const launch = () => go('/app');
+  const Console = pages.console, Docs = pages.docs, Partners = pages.partners;
+  const [load, setLoad] = useState<'wait' | 'done' | 'failed'>('wait');
+  useEffect(() => { let on = true; loadPage(route).then(() => on && setLoad('done'), () => on && setLoad('failed')); return () => { on = false; }; }, [route]);
+  const hack = () => { setTab('defense'); go('/app'); };
+
+  return (
+    <>
+      {pickWallet && <WalletModal wallets={wallets} onPick={doConnect} onClose={() => setPickWallet(false)} />}
+
+      <SiteNav account={account} onConnect={onConnectClick} route={route} />
+      <Island />
+
+      <div className={VT.page}>
+        {route === '/' && <HomePage onLaunch={launch} onHack={hack} />}
+        {route === '/app' && <PageHead title="Run the vault." sub="Everything you send from here is a real transaction on X Layer mainnet." />}
+        {route === '/partners' && <PageHead title="Keep half the fee." sub="For trading apps and bots. Your users trade from a vault you hold no keys to, and you earn on every sale they make." />}
+        {route === '/docs' && <PageHead title="Read the manual." sub="How to make a vault, connect a bot, and what each key can and cannot do." />}
+        {((route === '/app' && !Console) || (route === '/docs' && !Docs) || (route === '/partners' && !Partners)) && <Waiting failed={load === 'failed'} />}
+        {route === '/app' && Console && (
+          <Console tab={tab} setTab={setTab} wallet={wallet} account={account}
+            vault={vault} setVault={setVault} warmUnlocked={warmUnlocked} setWarmUnlocked={setWarmUnlocked}
+            logs={logs} log={log} />
+        )}
+        {route === '/partners' && Partners && <Partners wallet={wallet} account={account} />}
+        {route === '/docs' && Docs && <Docs />}
+        {route === '/lost' && <NotFoundPage />}
+        <SiteFooter route={route} onHack={hack} />
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,60 @@
+/* Session and swap. Chrome is set, green is live. */
+.sw h3 { margin: 0; font-size: var(--t-xl); line-height: var(--lh-head); text-transform: uppercase; }
+.sw p .mono, .cv-head .mono { font-size: 1em; }
+.sw p { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+
+/* the vault's own reading */
+.ss { display: grid; grid-template-columns: 13.75rem minmax(0, 1fr); gap: var(--s-7); align-items: center; padding: var(--s-6); border-radius: var(--r-lg); background: var(--card-2); margin-bottom: var(--s-7); }
+.ss-ring { position: relative; width: 13.75rem; aspect-ratio: 1; }
+.ss-ring svg { width: 100%; height: 100%; overflow: visible; }
+.ss-ring circle { fill: var(--faint); opacity: 0.45; transition: r var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
+.ss-ring circle.on { fill: var(--ink); opacity: 0.8; }
+.ss-ring circle.head { fill: var(--ink); opacity: 1; }
+.is-live .ss-ring circle.head { fill: var(--accent); stroke: var(--accent-edge); }
+.ss-clock { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-1); }
+.ss-clock strong, .ss-clock strong .nf { font-family: var(--f-mono); font-weight: 500; font-size: 1.625rem; font-variant-numeric: tabular-nums; }
+.ss-clock > span { max-width: 8.5rem; color: var(--dim); font-size: max(.8125rem, 12px); line-height: 1.35; text-align: center; }
+.ss-body { display: grid; gap: var(--s-4); min-width: 0; }
+.ss-body h3 { font-size: var(--t-2xl); }
+.is-live .ss-body h3 { color: var(--accent-text); }
+.ss-ticks { display: flex; gap: .25rem; height: 1.75rem; }
+.ss-ticks i { flex: 1; border-radius: 2px; background: rgba(var(--on-rgb), 0.14); transition: background-color var(--dur-2) var(--ease-out); }
+.ss-ticks i.on { background: var(--accent); box-shadow: 0 0 0 1px var(--accent-edge); }
+.ss dl { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); margin: 0; }
+.ss dt { color: var(--dim); font-size: max(.875rem, 13px); }
+.ss dd { margin: var(--s-1) 0 0; font-family: var(--f-mono); font-size: var(--t-lg); font-variant-numeric: tabular-nums; }
+
+.sw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-7); align-items: start; }
+.sw-set, .sw-trade { display: grid; gap: var(--s-4); align-content: start; }
+.sw-set > h3:not(:first-child) { margin-top: var(--s-5); }
+.sw button { min-height: 3rem; font-size: var(--t-body); }
+.sw-set > button, .sw-unlock > button { justify-self: start; }
+.sw-unlock { display: grid; gap: var(--s-3); }
+.sw-token { display: grid; gap: var(--s-4); }
+.sw-token label { display: grid; gap: var(--s-2); color: var(--dim); font-size: max(.875rem, 13px); }
+.sw-token select, .sw-token input { width: 100%; min-height: 3rem; font-size: var(--t-body); }
+.sw-checks { list-style: none; display: grid; gap: var(--s-2); margin: 0; padding: 0; }
+.sw-checks li { position: relative; padding-left: var(--s-5); color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+.sw-checks li::before { content: ''; position: absolute; left: 2px; top: .5em; width: .625rem; height: .3125rem; border: solid var(--accent-text); border-width: 0 0 2px 2px; rotate: -45deg; }
+.sw-checks li.no { color: var(--danger); }
+.sw-checks li.no::before { width: .625rem; height: 2px; top: .7em; border: 0; background: var(--danger); rotate: 0deg; }
+.sw-quote { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.sw-quote span { flex: 1 1 12.5rem; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+.sw-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.sw-cold { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--s-2) var(--s-4); padding: var(--s-4) var(--s-5); border-radius: var(--r-md); background: var(--plate); color: var(--plate-ink); }
+.sw-cold strong { font-family: var(--f-mono); font-size: var(--t-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sw-cold em { margin-left: var(--s-2); font-style: normal; font-size: max(.875rem, 13px); }
+
+@media (max-width: 900px) { .sw-grid { grid-template-columns: minmax(0, 1fr); } .ss { grid-template-columns: minmax(0, 1fr); padding: var(--s-5); gap: var(--s-5); } .ss-ring { justify-self: center; } }
+@media (prefers-reduced-motion: reduce) { .ss-ring circle, .ss-ticks i { transition: none; } }
+
+.sw p.sw-note { padding: var(--s-4) var(--s-5); border-radius: var(--r-md); background: var(--plate); color: var(--plate-ink); }
+
+/* what the key may trade */
+.sw-list { display: grid; gap: var(--s-2); }
+.sw-list > span { color: var(--dim); font-size: max(.875rem, 13px); }
+.sw-list ul { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.sw-list li { display: flex; align-items: center; min-height: 2.75rem; padding: 0 var(--s-4); border-radius: 999px; background: var(--plate); color: var(--plate-ink); font-weight: 700; }
+.sw-list li button { min-width: 2.75rem; min-height: 2.75rem; margin-right: calc(var(--s-4) * -1); padding: 0; border: 0; background: none; color: inherit; font-size: var(--t-lg); }
+.sw-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); }
+.sw-add input { width: 100%; min-height: 3rem; font-size: var(--t-body); }

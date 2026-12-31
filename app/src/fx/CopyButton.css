@@ -1,0 +1,17 @@
+.fx-copy { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-sm); font-family: var(--f-mono); font-size: max(.875rem, 13px); font-weight: 500; letter-spacing: 0; text-transform: none; overflow: visible; }
+.fx-copy-word { display: inline-flex; }
+.fx-copy-tail { position: relative; display: inline-block; width: 1ch; height: 1.4em; line-height: 1.4; transition: width var(--dur-3) var(--ease-out); }
+.fx-copy-tail i { position: absolute; left: 0; top: 0; font-style: normal; transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-out), filter var(--dur-2) var(--ease-out); }
+.fx-copy-tail i:last-child { opacity: 0; transform: translateY(.3125rem); filter: blur(.25rem); }
+.fx-copy.is-done .fx-copy-tail { width: 3ch; }
+.fx-copy.is-done .fx-copy-tail i:first-child { opacity: 0; transform: translateY(-.3125rem); filter: blur(.25rem); }
+.fx-copy.is-done .fx-copy-tail i:last-child { opacity: 1; transform: none; filter: none; }
+/* the badge is ringed in the page colour, so it reads as notched into the corner */
+.fx-copy-badge { position: absolute; top: -.5rem; right: -.5rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 .1875rem var(--bg); transform: scale(0); transition: transform var(--dur-2) var(--ease-out); }
+.fx-copy-badge svg { display: block; width: 100%; height: 100%; }
+.fx-copy-badge path { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
+.fx-copy.is-done .fx-copy-badge { background: var(--accent); transform: scale(1); }
+.fx-copy.is-done .yes { stroke: var(--accent-ink); stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur-3) var(--ease-out) 90ms; }
+.fx-copy.is-no .fx-copy-badge { transform: scale(1); }
+.fx-copy.is-no .nope { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .fx-copy *, .fx-copy.is-done .yes { transition: none; } }

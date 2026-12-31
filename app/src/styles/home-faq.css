@@ -1,0 +1,52 @@
+/* ================================================================ FAQ */
+.faq { width: var(--wrap); margin: 0 auto; padding: var(--s-8) 0 var(--s-10); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-6) var(--s-8); align-items: start; }
+.faq .sec-head { width: auto; margin: 0; position: sticky; top: calc(var(--nav-clear) + var(--s-4)); }
+.faq-list { display: grid; gap: var(--s-2); }
+.faq-item { border-radius: var(--r-md); background: var(--card-2); }
+@media (max-width: 900px) { .faq { grid-template-columns: minmax(0, 1fr); } .faq .sec-head { position: static; } }
+.faq-q {
+  width: 100%; background: none; border: none; border-radius: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 1.25rem;
+  padding: var(--s-5); font-family: var(--f-display); font-weight: 700; font-size: clamp(1.25rem, 2vw, 1.6rem); line-height: 1.15;
+  color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0;
+}
+button.faq-q:hover:not(:disabled) { background: none; transform: none; color: var(--accent-text); }
+button.faq-q:active:not(:disabled) { transform: none; }
+.faq-plus { position: relative; width: 1rem; height: 1rem; flex: none; }
+.faq-plus::before, .faq-plus::after { content: ''; position: absolute; background: var(--accent-text); border-radius: 2px; transition: transform var(--dur-2) var(--ease-out); }
+.faq-plus::before { left: 0; right: 0; top: .4375rem; height: 2px; }
+.faq-plus::after { top: 0; bottom: 0; left: .4375rem; width: 2px; }
+.faq-item.open .faq-plus::after { transform: scaleY(0); }
+/* the answer opens on a grid row, so it fits any length of copy */
+.faq-a {
+  display: grid; grid-template-rows: 0fr; overflow: hidden; visibility: hidden;
+  transition: grid-template-rows var(--dur-4) var(--ease-out), visibility 0s linear var(--dur-4);
+}
+.faq-item.open .faq-a { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.faq-a p {
+  min-height: 0; overflow: hidden; margin: 0; padding: 0 var(--s-5);
+  color: var(--dim); font-size: var(--t-body); line-height: 1.65; max-width: var(--measure);
+  opacity: 0; transition: opacity var(--dur-3) var(--ease-out), padding-bottom var(--dur-4) var(--ease-out);
+}
+.faq-item.open .faq-a p { opacity: 1; padding-bottom: 1.5rem; }
+
+/* give every other action button the same tactility */
+.faq-q {
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out),
+              border-color var(--dur-2) var(--ease-out), filter var(--dur-2) var(--ease-out);
+}
+
+/* ---------------------------------------------------------------- reduced motion
+   Scoped to this sheet's own classes on purpose. A blanket rule on every
+   element would retime the components that bring their own reduced motion,
+   and it would turn every style change on the page into a tiny transition
+   (a resize could then leave a fluid title stuck at its smallest size).
+   Here: nothing loops, an entrance keeps its fade and loses its travel, hover
+   and press keep the colour change and lose the lift, and a state change
+   (tab, digit, row, answer) lands at once. */
+@media (prefers-reduced-motion: reduce) {
+
+  /* a state change lands at once: tab line, digit, nav pill, key row, answer */
+  .faq-plus::before, .faq-plus::after, .faq-a { transition: none; }
+  .faq-a p { transition-property: opacity; }
+}

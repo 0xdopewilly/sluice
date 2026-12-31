@@ -1,0 +1,42 @@
+/* HoldConfirm. While held, the label lifts away and the ratchet runs across
+   the button one tooth at a time. --hold (0 to 1) is set by the component. */
+button.fx-hold {
+  --hold: 0;
+  --fx-hold-ink: var(--danger);
+  position: relative; overflow: hidden; display: inline-grid; place-items: center;
+  min-height: 3rem; min-width: 13.125rem; padding: 0 var(--s-5);
+  border: 1px solid var(--fx-hold-ink); border-radius: var(--r-md);
+  background: transparent; color: var(--fx-hold-ink);
+  font-family: var(--f-display); font-weight: 700; font-size: var(--t-body); letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+button.fx-hold.fx-hold-live { --fx-hold-ink: var(--accent-text); }
+button.fx-hold:hover:not(:disabled) { background: color-mix(in srgb, var(--fx-hold-ink) 10%, transparent); transform: none; }
+button.fx-hold:focus-visible { outline: 2px solid var(--fx-hold-ink); outline-offset: .1875rem; }
+button.fx-hold.is-holding { background: color-mix(in srgb, var(--fx-hold-ink) 14%, transparent); transform: scale(0.98); }
+button.fx-hold:disabled { cursor: default; opacity: 0.6; }
+
+.fx-hold > * { grid-area: 1 / 1; }
+.fx-hold-label, .fx-hold-hint { transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out), filter var(--dur-2) var(--ease-out); }
+.fx-hold-hint { opacity: 0; transform: translateY(110%); }
+.is-holding .fx-hold-label { opacity: 0; transform: translateY(-70%); filter: blur(.25rem); }
+.is-armed .fx-hold-label { opacity: 0; transform: translateY(-110%); }
+.is-armed .fx-hold-hint { opacity: 1; transform: none; }
+
+/* 18 teeth, revealed from the left. Each one is a sharp rise and a long slope: it only goes one way. */
+.fx-hold-teeth {
+  position: absolute; left: .875rem; right: .875rem; top: 50%; height: 1rem; margin-top: -.5rem;
+  background: var(--fx-hold-ink);
+  -webkit-mask: linear-gradient(to top right, #000 49%, transparent 51%) 0 0 / calc(100% / 18) 100% repeat-x;
+  mask: linear-gradient(to top right, #000 49%, transparent 51%) 0 0 / calc(100% / 18) 100% repeat-x;
+  clip-path: inset(0 calc(100% - var(--hold) * 100%) 0 0);
+  transition: clip-path var(--dur-3) var(--ease-out);
+}
+.is-holding .fx-hold-teeth { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.fx-hold.is-holding { transform: none; }
+  .fx-hold-label, .fx-hold-hint, .fx-hold-teeth { transition: none; }
+  .is-holding .fx-hold-label { filter: none; }
+}

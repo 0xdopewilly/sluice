@@ -1,0 +1,32 @@
+/* ================================================================ DOCS */
+/* the manual reads larger than the rest of the site: about 88%, not 80% */
+@media (min-width: 921px) { .docs { --t-body: 14.5px; --s-2: .55rem; --s-3: .825rem; --s-4: 1.1rem; --s-5: 1.65rem; --s-6: 2.2rem; --s-8: 4.4rem; --s-9: 6.6rem; --tap: 3rem; } }
+.docs { width: var(--wrap); margin: var(--s-8) auto var(--s-10); display: grid; grid-template-columns: 19.5rem minmax(0, 1fr); gap: var(--s-8); align-items: start; }
+.docnav { position: sticky; top: calc(var(--nav-clear) + var(--s-2)); display: grid; }
+.docnav a { position: relative; display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-4); color: var(--dim); font-size: var(--t-body); text-decoration: none; transition: color var(--dur-2) var(--ease-out); }
+.docnav a:hover, .docnav a[aria-current] { color: var(--ink); }
+.docnav i { position: absolute; inset: 0; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(var(--on-rgb), 0.14); }
+.docnav span { position: relative; }
+
+.docbody { max-width: 900px; --prose: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
+.docbody section { margin-bottom: var(--s-9); scroll-margin-top: calc(var(--nav-clear) + var(--s-2)); }
+.docbody h2 { margin: 0 0 var(--s-4); font-size: clamp(2rem, 3.4vw, 3rem); line-height: 1; text-transform: uppercase; }
+.docbody h3 { margin: var(--s-6) 0 var(--s-2); }
+.docbody p, .docbody ol, .docbody section > ul:not(.fx-rows) { margin: 0 0 var(--s-4); max-width: var(--measure); color: var(--prose); font-size: var(--t-body); line-height: 1.7; }
+.docbody ol, .docbody section > ul:not(.fx-rows) { padding-left: 1.6em; }
+.docbody ol li, .docbody section > ul:not(.fx-rows) li { margin-bottom: var(--s-2); padding-left: var(--s-2); }
+.docbody li::marker { color: var(--dim); }
+.docbody p a, .docbody ol a { color: var(--accent-text); text-underline-offset: .1875rem; }
+.docbody p code, .docbody ol code { font-family: var(--f-mono); font-size: 1em; color: var(--ink); overflow-wrap: anywhere; }
+
+/* code, here and in the console */
+.codeblock { border-radius: var(--r-md); background: var(--field); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.codeblock-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-4) var(--s-2) var(--s-5); color: var(--dim); font-size: max(.875rem, 13px); }
+.codeblock pre { margin: 0; padding: var(--s-3) var(--s-5) var(--s-5); overflow-x: auto; }
+.codeblock pre:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -.1875rem; }
+.codeblock code { font-family: var(--f-mono); font-size: max(.875rem, 13px); line-height: 1.7; color: var(--code-ink); white-space: pre; }
+
+@media (max-width: 900px) {
+  .docs { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); margin-top: var(--s-6); }
+  .docnav { position: static; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
+}

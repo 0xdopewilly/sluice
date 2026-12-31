@@ -1,0 +1,5 @@
+/* ================================================================ THE DARE */
+.rob { width: var(--wrap); margin: 0 auto; padding: var(--s-10) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--s-8); }
+.rob p { max-width: 44ch; margin: var(--s-5) 0 var(--s-6); color: var(--dim); font-size: var(--t-lg); line-height: 1.6; }
+.rob .m3 { height: 34rem; }
+@media (max-width: 820px) { .rob { grid-template-columns: minmax(0, 1fr); padding: var(--s-8) 0; } .rob .m3 { height: 20rem; grid-row: 1; } }

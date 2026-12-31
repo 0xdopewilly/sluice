@@ -1,0 +1,41 @@
+/* Create vault: the four steps on the left, the card printing on the right. */
+.cv-head { max-width: var(--measure); margin-bottom: var(--s-6); }
+.cv-head h2 { margin: 0 0 var(--s-3); font-size: var(--t-2xl); line-height: var(--lh-head); }
+.cv-head p { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+.cv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(47.75rem, 1.55fr); gap: var(--s-6); align-items: start; }
+.cv .fx-keysteps-num { display: none; }  /* "Step 2 of 4" already says it */
+.cv-form { display: grid; gap: var(--s-4); max-width: 28.75rem; }
+.cv-form button, .cv button.primary { min-height: var(--tap); justify-self: start; }
+.cv-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.cv-limits { display: grid; gap: var(--s-3); }
+.cv .chk { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); margin: var(--s-3) 0; color: var(--dim); font-size: max(.875rem, 13px); }
+.cv-note { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+.cv-error { margin: var(--s-3) 0 0; color: var(--danger); font-size: var(--t-body); line-height: var(--lh-body); }
+
+/* a link that does a button's job */
+.linkbtn {
+  display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-5);
+  border: 1px solid var(--line-ui); border-radius: var(--r-md);
+  font-family: var(--f-display); font-weight: 700; font-size: var(--t-body); letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none;
+  color: var(--ink); background: transparent;
+  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.linkbtn:hover { background: rgba(var(--on-rgb), 0.08); }
+.linkbtn.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent-edge); }
+.linkbtn.primary:hover { background: var(--accent); filter: brightness(1.06); }
+.linkbtn:active { transform: scale(0.97); }
+.linkbtn:focus-visible, .cv-file:focus-within { outline: 2px solid var(--accent-text); outline-offset: .1875rem; }
+.cv-file { display: inline-flex; align-items: center; min-height: var(--tap); position: relative; }
+
+/* hidden to the eye, still there for the keyboard and a screen reader */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1400px) { .cv-grid { grid-template-columns: minmax(0, 1fr) 26.875rem; } }
+@media (max-width: 1000px) {
+  .cv-grid { grid-template-columns: minmax(0, 1fr); }
+  .cv-ticket.is-waiting { display: none; }  /* stacked: no empty tray to scroll past, the card appears when it prints */
+}
+@media (prefers-reduced-motion: reduce) { .linkbtn:active { transform: none; } }
+.cv-ref { margin: var(--s-4) 0; }
+.cv-ref button { min-height: 0; margin-left: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: .1875rem; color: var(--ink); }
+.cv-ref button:hover:not(:disabled) { background: none; transform: none; }

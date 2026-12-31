@@ -1,0 +1,9 @@
+.fx-choice { display: grid; gap: var(--s-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.fx-choice legend { padding: 0; margin-bottom: var(--s-2); color: var(--dim); font-size: max(.875rem, 13px); }
+.fx-choice > div { display: flex; gap: var(--s-1); padding: var(--s-1); border-radius: var(--r-md); background: rgba(var(--on-rgb), 0.08); }
+.fx-choice label { flex: 1; min-width: 0; cursor: pointer; }
+.fx-choice span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 var(--s-2); border-radius: calc(var(--r-md) - var(--s-1)); color: var(--dim); font-size: var(--t-body); font-variant-numeric: tabular-nums; transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out); }
+.fx-choice label:hover span { color: var(--ink); }
+.fx-choice input:checked + span { background: var(--plate); color: var(--plate-ink); font-weight: 700; }
+.fx-choice input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .fx-choice span { transition: none; } }

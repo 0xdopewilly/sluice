@@ -1,0 +1,155 @@
+/* ============================================================================
+   RouteTransition. Motion between the pages of the hash router, on the View
+   Transitions API. Rebuilt from the Kites clip "Browser window that moves with
+   you" by @oleksiibe: the frame holds still, only the content you changed
+   moves, and it moves the way you are heading.
+
+   Every rule sits under html.vt-route, the class route.ts keeps on <html> for
+   the length of one route change. The theme switch runs its own root
+   transition under html.vt-theme, and the two never share a frame.
+
+   Two marker classes carry the names (see VT in route.ts):
+     .fx-route-page   the element whose content is swapped by the router
+     .fx-route-nav    the nav, which stays put
+   The names exist only while a route change runs, so the theme reveal still
+   sees one flat page.
+   ========================================================================== */
+
+html.vt-route {
+  /* The root is left out: the backdrop and anything outside the page stay live
+     and do not move. */
+  view-transition-name: none;
+
+  /* The whole change is --dur-4 (420ms). The new page takes 69 percent of it
+     to arrive (290ms), the old one leaves 20 percent faster (232ms), and the
+     arrival starts 130ms in so both end on the same beat. They overlap for
+     about 100ms: by then the old page is faint and blurred, so the screen is
+     never empty and never shows two pages of text at full strength. */
+  --fx-route-dir: 1;                                          /* 1 forward, -1 back */
+  --fx-route-in: calc(var(--dur-4) * 0.69);
+  --fx-route-out: calc(var(--fx-route-in) * 0.8);
+  --fx-route-wait: calc(var(--dur-4) - var(--fx-route-in));
+}
+html.vt-route.vt-route-back { --fx-route-dir: -1; }
+
+/* No page marker on the page: the whole viewport is the page. */
+html.vt-route.vt-route-whole { view-transition-name: root; }
+
+html.vt-route .fx-route-page { view-transition-name: fx-route-page; }
+html.vt-route .fx-route-nav { view-transition-name: fx-route-nav; }
+/* A nav that is not in the same place on both pages travels with its page. */
+html.vt-route.vt-route-free .fx-route-nav { view-transition-name: none; }
+
+/* Clicks fall through to the live page, so a second click can change course. */
+html.vt-route::view-transition { pointer-events: none; }
+
+/* ---------------------------------------------------------------- the page
+   The box does not morph between the two pages (they can differ in height by
+   thousands of pixels). It sits where the new page is, and route.ts hands over
+   --fx-route-ox / --fx-route-oy so the picture of the old page stays exactly
+   where the reader last saw it. */
+html.vt-route::view-transition-group(fx-route-page) { animation: none; }
+html.vt-route::view-transition-image-pair(fx-route-page),
+html.vt-route::view-transition-image-pair(root) { isolation: auto; }
+
+html.vt-route::view-transition-old(fx-route-page),
+html.vt-route::view-transition-old(root) {
+  mix-blend-mode: normal;
+  translate: var(--fx-route-ox, 0px) var(--fx-route-oy, 0px);
+  animation: fx-route-out var(--fx-route-out) var(--ease-move) both;
+}
+html.vt-route::view-transition-new(fx-route-page),
+html.vt-route::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: fx-route-in var(--fx-route-in) var(--ease-out) var(--fx-route-wait) both;
+}
+
+/* ---------------------------------------------------------------- the nav
+   Same place on both pages: it is simply shown live, so it does not move, fade
+   or blink. Its glass is repainted on the group box, because a captured
+   element cannot blur what passes behind it. */
+html.vt-route::view-transition-group(fx-route-nav) {
+  z-index: 1;
+  --fx-route-ox: 0px;
+  --fx-route-oy: 0px;
+  animation-duration: var(--dur-4);
+  animation-timing-function: var(--ease-move);
+  -webkit-backdrop-filter: var(--fx-route-glass, none);
+  backdrop-filter: var(--fx-route-glass, none);
+  border-radius: var(--fx-route-radius, 0px);
+}
+html.vt-route::view-transition-old(fx-route-nav) { display: none; }
+html.vt-route::view-transition-new(fx-route-nav) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+/* The nav was rebuilt along with the page (a new element in the same place):
+   its two pictures dissolve into each other. What is the same on both stays
+   rock steady, only the active mark changes. */
+html.vt-route.vt-route-mix::view-transition-old(fx-route-nav) {
+  display: block;
+  mix-blend-mode: plus-lighter;
+  animation: fx-route-fade-out var(--dur-2) var(--ease-move) both;
+}
+html.vt-route.vt-route-mix::view-transition-new(fx-route-nav) {
+  mix-blend-mode: plus-lighter;
+  animation: fx-route-fade-in var(--dur-2) var(--ease-move) both;
+}
+
+/* A nav that exists on one side only (scrolled away, or absent) goes with its page. */
+html.vt-route.vt-route-free::view-transition-group(fx-route-nav) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.vt-route::view-transition-old(fx-route-nav):only-child {
+  display: block;
+  mix-blend-mode: normal;
+  animation: fx-route-out var(--fx-route-out) var(--ease-move) both;
+}
+html.vt-route::view-transition-new(fx-route-nav):only-child {
+  animation: fx-route-in var(--fx-route-in) var(--ease-out) var(--fx-route-wait) both;
+}
+
+/* ---------------------------------------------------------------- reduced motion
+   No travel and no blur: one short dissolve. route.ts sets vt-route-calm from
+   the system setting (or from opts.reduced), the media query is the safety net. */
+html.vt-route.vt-route-calm::view-transition-old(fx-route-page),
+html.vt-route.vt-route-calm::view-transition-old(root),
+html.vt-route.vt-route-calm::view-transition-old(fx-route-nav):only-child {
+  animation: fx-route-fade-out var(--dur-1) var(--ease-move) both;
+}
+html.vt-route.vt-route-calm::view-transition-new(fx-route-page),
+html.vt-route.vt-route-calm::view-transition-new(root),
+html.vt-route.vt-route-calm::view-transition-new(fx-route-nav):only-child {
+  animation: fx-route-fade-in var(--dur-1) var(--ease-move) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.vt-route::view-transition-old(fx-route-page),
+  html.vt-route::view-transition-old(root),
+  html.vt-route::view-transition-old(fx-route-nav):only-child {
+    animation: fx-route-fade-out var(--dur-1) var(--ease-move) both;
+  }
+  html.vt-route::view-transition-new(fx-route-page),
+  html.vt-route::view-transition-new(root),
+  html.vt-route::view-transition-new(fx-route-nav):only-child {
+    animation: fx-route-fade-in var(--dur-1) var(--ease-move) both;
+  }
+}
+
+/* ---------------------------------------------------------------- keyframes
+   Transform, opacity and filter only. The old page slides 12px the way it was
+   pushed and dissolves into a soft blur; the new one comes in from the side
+   you are heading to, 16px out, lands fast and settles. */
+@keyframes fx-route-out {
+  to { opacity: 0; transform: translate3d(calc(var(--fx-route-dir) * -12px), 0, 0); filter: blur(6px); }
+}
+@keyframes fx-route-in {
+  from { opacity: 0; transform: translate3d(calc(var(--fx-route-dir) * 16px), 0, 0); filter: blur(2px); }
+}
+@keyframes fx-route-fade-out {
+  to { opacity: 0; }
+}
+@keyframes fx-route-fade-in {
+  from { opacity: 0; }
+}

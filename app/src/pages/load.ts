@@ -1,0 +1,30 @@
+import type { ComponentType } from 'react';
+import type { ConsoleProps, ConsoleTab, Log, Route } from '../site';
+
+/* Launch and Docs are fetched on their own, so Home never pays for the wallet
+   and chain code. Moving between pages waits for the files, so nothing blank
+   ever slides in. Opening one directly shows its title while they arrive. */
+type ConsolePage = ComponentType<ConsoleProps & { tab: ConsoleTab; setTab: (t: ConsoleTab) => void; logs: Log[] }>;
+export type PartnerProps = Pick<ConsoleProps, 'wallet' | 'account'>;
+export const pages: { console?: ConsolePage; docs?: ComponentType; partners?: ComponentType<PartnerProps> } = {};
+
+export async function loadPage(r: Route): Promise<void> {
+  if (r === '/app') { import('../fx/TxIsland').catch(() => {}); pages.console ??= (await import('./Console')).ConsolePage; }
+  if (r === '/partners') pages.partners ??= (await import('./Partners')).PartnersPage;
+  if (r === '/docs') pages.docs ??= (await import('./Docs')).DocsPage;
+}
+
+/* Once the page is quiet, fetch the others so the next click is instant.
+   Pointing at a link fetches it sooner. Skipped for people saving data. */
+export function warmPages() {
+  const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  const quiet = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
+  const get = (r: Route) => { loadPage(r).catch(() => { /* the click will try again */ }); };
+  const near = (e: Event) => {
+    const to = (e.target as Element | null)?.closest?.('a[href^="#/"]')?.getAttribute('href')?.slice(1);
+    if (to === '/app' || to === '/docs' || to === '/partners') get(to);
+  };
+  addEventListener('pointerover', near, { passive: true });
+  addEventListener('focusin', near);
+  if (!saving) setTimeout(() => quiet(() => { get('/app'); quiet(() => { get('/docs'); quiet(() => get('/partners')); }); }), 2500);
+}

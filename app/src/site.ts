@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { routeDir, routeTransition } from './fx/route';
+import { loadPage } from './pages/load';
+import { explorerAddr } from './links';
+import type { Address, WalletClient } from 'viem';
+
+/* Shared constants, the hash router and the console's shared types. */
+
+export const FACTORY = '0xE263ab4aC43841A957795bdd2053646B41d22f4D';
+export const POLICY = '0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20';
+export const BIG_POLICY = '0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468';
+export const CANARY = '0x44245f9815B9a6D238e09e21837f352E7A4d6C36';
+export const scan = explorerAddr;
+export const FACTORY_SCAN = scan(FACTORY);
+/* The public vault. Its bot key is printed here on purpose: anyone may use it, and it still cannot reach the
+   cold chamber. With null here, the arena uses the visitor's own vault instead. */
+export const ARENA: { vault: Address; key: `0x${string}` } | null = {
+  vault: '0x3479DC1fA96AF60fa74B043edF17E8598ec587ED',
+  key: '0xc056261a1ea3608c8f6f70c5fdaf925290e54870dad6f7d4e2c45c654745dadf',
+};
+export const ML_DSA = '0x786C617965720000000000000000000000000100';
+export const SLH_DSA = '0x786C617965720000000000000000000000000101';
+
+export type Route = '/' | '/app' | '/partners' | '/docs' | '/lost';
+export const ROUTES: Route[] = ['/', '/app', '/partners', '/docs', '/lost'];
+export function readRoute(): Route {
+  const h = location.hash.replace(/^#/, '').split('?')[0];
+  if (h.startsWith('/app')) return '/app';
+  if (h.startsWith('/partners')) return '/partners';
+  if (h.startsWith('/docs')) return '/docs';
+  return h === '' || h === '/' ? '/' : '/lost';
+}
+/* A partner's link ends in ?ref=<their address>. The last one opened counts, and it is only used when this browser
+   makes a vault. The person sees it before they deploy and can take it off. */
+const REF = 'sluice.ref', ADDRESS = /^0x[0-9a-f]{40}$/i;
+export function keepRef() {
+  const ref = new URLSearchParams(location.hash.split('?')[1] ?? '').get('ref');
+  if (ref && ADDRESS.test(ref)) localStorage.setItem(REF, ref);
+}
+export const readRef = () => { const r = localStorage.getItem(REF); return r && ADDRESS.test(r) ? (r as Address) : null; };
+export const dropRef = () => localStorage.removeItem(REF);
+export const refLink = (who: string) => `${location.origin}${location.pathname}#/app?ref=${who}`;
+export const go = (path: string) => { location.hash = path; };
+export function useRoute(): Route {
+  const [r, setR] = useState<Route>(readRoute);
+  const cur = useRef<Route>(r);
+  useEffect(() => {
+    keepRef();
+    const on = () => {
+      keepRef();
+      const from = cur.current, to = readRoute();
+      if (from === to) return;
+      loadPage(to).then(() => {
+        const from = cur.current;
+        if (from === to || readRoute() !== to) return;   // they have moved on while it loaded
+        cur.current = to;
+        routeTransition(() => flushSync(() => setR(to)), routeDir(ROUTES, from, to), { scroll: { from, to } });
+      }, () => location.reload());   // the files changed under an open tab: start fresh on the new page
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return r;
+}
+
+export type Log = { t: string; href?: string };
+export type LogFn = (t: string, href?: string) => void;
+export type ConsoleTab = 'create' | 'session' | 'defense';
+
+/* Everything a console screen can ask the app for. */
+export type ConsoleProps = {
+  wallet: WalletClient | null;
+  account: Address | null;
+  vault: Address | null;
+  setVault: (v: Address) => void;
+  warmUnlocked: boolean;
+  setWarmUnlocked: (b: boolean) => void;
+  log: LogFn;
+};
+
+/* Why the vault said no, by the name it gives in the contract. */
+const WHY: Record<string, string> = {
+  WouldTouchCold: 'The hot side does not hold that much.',
+  OverPerTxCap: 'That is over the limit per trade.',
+  OverDailyCap: 'That is over what is left for today.',
+  OverHotBalance: 'The hot side does not hold that much.',
+  TokenNotAllowed: 'This session was not signed for that token.',
+  PriceOutOfBand: 'The price is outside the range you signed. Register again to set a new range.',
+  SlippageExceeded: 'The price moved more than you allowed. Try again, or allow more.',
+  SessionExpiredOrStale: 'The session has ended. Register it again.',
+  UnknownSigner: 'This key has no session yet.',
+  SessionTooLong: 'A session can last 7 days at most.',
+  BadMarkets: 'The token list is not valid.',
+  OrderNonceUsed: 'That order was already used.',
+  Killed_: 'The vault is killed. Replace the warm key to open it again.',
+  CanaryTripped: 'The quantum canary has tripped, so everyday keys are frozen.',
+  BadToken: 'That token cannot be traded here.',
+  NoPair: 'That token has no WOKB pool.',
+  EmptyReserves: 'That pool is empty.',
+  SigExpired: 'The signature ran out before it was sent. Sign again.',
+  Expired: 'The order ran out before it was sent. Try again.',
+  BadPqKey: 'That key does not belong to this vault.',
+  PqVerifyFailed: 'The post-quantum signature did not verify.',
+  CeilingExceeded: 'Those limits are over the most Fusebox allows for one session.',
+  GrantRejectedByFuse: 'Fusebox refused those limits.',
+};
+const text = (e: any) => String(e?.shortMessage || '') + ' ' + String(e?.message || e);
+/* The vault's own error name when there is one, else the start of the message. */
+export function decodeErr(e: any): string {
+  const s = text(e);
+  return Object.keys(WHY).find((name) => new RegExp(`\\b${name}\\b`).test(s)) ?? (e?.shortMessage || s.trim()).slice(0, 120);
+}
+/* True only when the vault itself said no, and not a wallet or the network. */
+export const vaultSaidNo = (e: any) => decodeErr(e) in WHY;
+/* The same thing as a sentence. */
+export const sayErr = (e: any) => {
+  if (/user rejected|denied/i.test(text(e))) return 'You declined it in the wallet.';
+  const name = decodeErr(e); return WHY[name] ?? name;
+};

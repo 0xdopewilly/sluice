@@ -1,0 +1,33 @@
+import { useRef, type CSSProperties } from 'react';
+import type { ConsoleProps, ConsoleTab, Log } from '../site';
+import { SlideTabs } from '../fx/SlideTabs';
+import { ActivityLog } from '../console/ActivityLog';
+import { CreateVault } from '../console/CreateVault';
+import { SessionSwap } from '../console/SessionSwap';
+import { Defense } from '../console/Defense';
+import '../styles/console.css';
+
+const TABS = [['create', 'Create'], ['session', 'Trade'], ['defense', 'Defend']] as const;
+
+/* The console: three screens and the activity log. A new screen comes in from
+   the side its tab sits on. */
+export function ConsolePage({ tab, setTab, logs, ...ctx }: ConsoleProps & {
+  tab: ConsoleTab; setTab: (t: ConsoleTab) => void; logs: Log[];
+}) {
+  const at = TABS.findIndex(([id]) => id === tab);
+  const last = useRef({ at, dir: 0 });
+  if (last.current.at !== at) last.current = { at, dir: Math.sign(at - last.current.at) };
+  return (
+      <section className="console">
+        <div className="console-inner">
+          <SlideTabs tabs={TABS} value={tab} onChange={setTab} label="Console screens" panel="console-panel" />
+          <main id="console-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} style={{ '--dir': last.current.dir } as CSSProperties}>
+            {tab === 'create' && <CreateVault {...ctx} />}
+            {tab === 'session' && <SessionSwap {...ctx} />}
+            {tab === 'defense' && <Defense {...ctx} />}
+          </main>
+          <ActivityLog logs={logs} />
+        </div>
+      </section>
+  );
+}

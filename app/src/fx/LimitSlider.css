@@ -1,0 +1,57 @@
+/* LimitSlider. --p (0 to 1) is the value. Green while it moves, chrome once set. */
+.fx-limit {
+  --fx-limit-h: 3.25rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; height: var(--fx-limit-h);
+  border: 1px solid var(--line-ui); border-radius: var(--r-md); overflow: hidden; background: var(--field);
+  transition: border-color var(--dur-2) var(--ease-out);
+}
+.fx-limit:hover, .fx-limit.is-live { border-color: var(--ink); }
+.fx-limit:focus-within { border-color: var(--accent-text); outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.fx-limit.is-bad { border-color: var(--danger); }
+.fx-limit.is-off { opacity: 0.6; }
+
+.fx-limit-track { position: relative; overflow: hidden; }
+.fx-limit-label {
+  position: absolute; left: var(--s-4); top: 0; height: 100%; display: flex; flex-direction: row; align-items: center; line-height: 1;
+  font-family: var(--f-display); font-weight: 600; font-size: var(--t-body); letter-spacing: 0.03em; white-space: nowrap;
+  color: var(--ink); pointer-events: none;
+}
+.fx-limit-stop { position: absolute; top: 50%; width: .25rem; height: .25rem; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--faint); pointer-events: none; }
+
+/* the slab carries its own copy of the label, so the words stay readable as it passes under them */
+.fx-limit-slab {
+  position: absolute; inset: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 20%, var(--field));
+  clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0 round 0 .625rem .625rem 0);
+  transition: clip-path var(--dur-2) var(--ease-out), background-color var(--dur-4) var(--ease-out);
+}
+.fx-limit-slab .fx-limit-label { transition: color var(--dur-4) var(--ease-out); }
+.is-live .fx-limit-slab { background: var(--accent); transition: background-color var(--dur-1) linear; }
+.is-live .fx-limit-slab .fx-limit-label { color: var(--accent-ink); transition: none; }
+
+.fx-limit-bar {
+  position: absolute; top: auto; bottom: .3125rem; left: max(.375rem, calc(var(--p) * 100% - .625rem)); width: .1875rem; height: .5625rem; margin-top: -.6875rem; border-radius: 2px;
+  background: var(--ink); opacity: 0.55; pointer-events: none;
+  transition: left var(--dur-2) var(--ease-out), height var(--dur-2) var(--ease-out), margin var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.fx-limit:hover .fx-limit-bar { opacity: 1; }
+.is-live .fx-limit-bar { height: 2rem; margin-top: -1rem; opacity: 1; background: var(--accent-ink); transition: height var(--dur-2) var(--ease-out), margin var(--dur-2) var(--ease-out); }
+
+.fx-limit-track input[type='range'] {
+  -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+  background: transparent; opacity: 0; cursor: grab; touch-action: pan-y;
+}
+.fx-limit-track input[type='range']:active { cursor: grabbing; }
+.fx-limit-track input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: var(--fx-limit-h); }
+.fx-limit-track input[type='range']::-moz-range-thumb { width: 1px; height: var(--fx-limit-h); border: 0; }
+
+.fx-limit-value { display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-4) 0 var(--s-3); border-left: 1px solid var(--line); }
+.fx-limit-value input[type='text'] {
+  width: 7ch; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: none; box-shadow: none;
+  color: var(--ink); font-family: var(--f-mono); font-size: var(--t-body); font-variant-numeric: tabular-nums; text-align: right;
+}
+.fx-limit-unit { min-width: 3ch; color: var(--dim); font-family: var(--f-mono); font-size: max(.875rem, 13px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-limit-slab, .fx-limit-slab .fx-limit-label, .fx-limit-bar, .is-live .fx-limit-slab, .is-live .fx-limit-bar { transition: none; }
+}

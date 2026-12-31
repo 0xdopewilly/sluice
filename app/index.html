@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="A vault for people who let a bot trade. The bot gets hard limits, and a cut of every sale moves into a chamber only a post-quantum key can open." />
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem('sluice.theme') === 'light' ? 'light' : 'dark'; }
+      catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sluice. Leak the key. Keep the profits." />
+    <meta property="og:description" content="A session firewall with a post-quantum cold chamber, live on X Layer mainnet." />
+    <meta property="og:image" content="/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/rajdhani/files/rajdhani-latin-700-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2" />
+    <title>Sluice: post-quantum session firewall</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

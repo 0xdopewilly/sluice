@@ -1,0 +1,235 @@
+/* ============================================================================
+   SLUICE design tokens. The single source of truth for BOTH themes.
+   Rule of the house: green means value is live or moving; chrome and ink mean
+   sealed and still. X Layer monochrome base, one lime accent shared with
+   Pump.fun, gradients only inside the green family (leaf > emerald > lime).
+   Never hard-code a colour in a component: read a token, so light and dark
+   both stay designed.
+   ========================================================================== */
+
+/* The size of everything. Every measure on the site is in rem, so this one
+   number is the zoom: 80% on a laptop, back up to 100% on a wall of a screen
+   and on a phone. */
+html { font-size: 100%; }
+@media (min-width: 921px) { html { font-size: 80%; } }
+@media (min-width: 1900px) { html { font-size: 90%; } }
+@media (min-width: 2400px) { html { font-size: 100%; } }
+
+:root {
+  /* type: Rajdhani for display, JetBrains Mono for everything else */
+  --f-display: 'Rajdhani', system-ui, sans-serif;
+  --f-body: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --f-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  /* motion (Kites motion-foundations) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 140ms;
+  --dur-2: 220ms;
+  --dur-3: 320ms;
+  --dur-4: 420ms;
+
+  /* layout */
+  --wrap: min(1840px, 93vw);
+
+  /* shape: three radii and a pill. Nested corners are concentric:
+     inner radius = outer radius minus the padding between them. */
+  --r-sm: .5rem;
+  --r-md: .75rem;
+  --r-lg: 1.25rem;
+  --r-xl: 1.25rem;     /* old name, same as --r-lg */
+  --r-pill: 999px;
+
+  /* type: one scale in rem. The small steps have a floor in px, so the
+     desktop scale (see html below) never makes text hard to read. */
+  --t-xs: max(0.75rem, 12px);    /* captions, table heads */
+  --t-sm: max(0.875rem, 13px);   /* secondary text, labels */
+  --t-body: max(1rem, 14px);     /* body */
+  --t-lg: max(1.125rem, 15px);   /* lede */
+  --t-xl: 1.375rem;              /* card titles */
+  --t-2xl: 1.75rem;
+  --t-3xl: clamp(1.75rem, 2.6vw, 2.75rem);
+  --t-4xl: clamp(2.25rem, 3.6vw, 3.75rem);
+  --t-mega: clamp(2.75rem, 5.7vw, 7rem);
+  --lh-body: 1.5;
+  --lh-head: 1.1;
+  --lh-display: 1;
+  /* a polished plate: the look of anything sealed. Same metal in both themes. */
+  --plate: linear-gradient(100deg, #c6cbcd 0%, #f1f3f3 28%, #aeb4b7 52%, #e8ebeb 76%, #bcc2c5 100%);
+  --plate-ink: #0b0c0c;
+  --measure: 65ch;      /* the widest a paragraph may run */
+
+  /* spacing: one scale. Space inside a group is clearly smaller than between groups. */
+  --s-1: .25rem;
+  --s-2: .5rem;
+  --s-3: .75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+  --s-11: 10rem;
+
+  --tap: 2.75rem;          /* the smallest thing a finger must hit */
+
+  /* the frame: one fixed nav pill; pages clear it with --nav-clear */
+  --nav-top: 1.125rem;
+  --nav-h: 4rem;
+  --nav-clear: calc(var(--nav-top) + var(--nav-h) + var(--s-5));
+}
+
+/* ------------------------------------------------------------------ DARK (default) */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #000000;
+  --bg-2: #060607;
+  --panel: #0a0a0c;
+  --card: #0f0f12;
+  --card-2: #16161a;
+  --field: #0b0b0e;      /* input wells, code blocks */
+  --raise: #212128;      /* a hovered raised control */
+
+  /* channel triples, for rgba(var(--x-rgb), a) */
+  --bg-rgb: 0, 0, 0;
+  --on-rgb: 255, 255, 255;   /* the ink channel: overlays, hairlines */
+  --accent-rgb: 155, 242, 74;
+  --teal-rgb: 98, 222, 86;
+  --emerald-rgb: 53, 201, 74;
+  --danger-rgb: 255, 106, 106;
+
+  /* lines */
+  --line: rgba(255, 255, 255, 0.10);
+  --line-2: rgba(255, 255, 255, 0.18);
+  --hair: rgba(255, 255, 255, 0.04);
+  --line-ui: #6c6d74;    /* the edge of a control (field, toggle, outline button): 3:1 or more */
+
+  /* ink */
+  --ink: #f4f4f6;
+  --dim: #9a9ba1;
+  --faint: #84858c;
+  --mute: #8e8f96;       /* quiet text that still passes AA on every surface: labels, meta */
+  --code-ink: #cfd2da;
+
+  /* the one accent */
+  --accent: #9bf24a;          /* fills, glows, live marks */
+  --accent-text: #9bf24a;     /* the accent used as TEXT or a thin stroke on the page */
+  --accent-ink: #07160a;      /* text sitting on an accent fill */
+  --accent-edge: transparent; /* outline that keeps an accent fill readable on the page */
+  --accent-soft: rgba(155, 242, 74, 0.12);
+  --accent-line: rgba(155, 242, 74, 0.24);
+  --accent-glow: rgba(155, 242, 74, 0.55);
+
+  /* gradient partners, green family only */
+  --teal: #62de56;       /* hot: fast, flowing */
+  --emerald: #35c94a;    /* cold: sealed */
+  --lime: #9bf24a;       /* warm / live */
+  --mark-live: #9bf24a;       /* the green half of the logo */
+  --accent-hi: #d6ffb0;  /* the bright end of an accent text gradient */
+
+  /* chrome (CSS-side metal effects) */
+  --chrome-hi: #ffffff;
+  --chrome-mid: #8f9399;
+  --chrome-lo: #050506;
+
+  /* state */
+  --danger: #ff6a6a;
+  --danger-soft: rgba(255, 106, 106, 0.13);
+  --danger-ink: #2a0606;
+  --ok: #9bf24a;
+
+  /* depth */
+  --scrim: rgba(3, 3, 5, 0.72);
+  --glass: rgba(8, 8, 9, 0.55);
+  --shadow: 0 1.125rem 3.125rem -1.25rem rgba(0, 0, 0, 0.8);
+
+  /* legacy aliases (older rules still read these) */
+  --cold: var(--accent-text);
+  --cold-soft: var(--accent-soft);
+  --hot: #d6d7da;
+  --hot-soft: rgba(255, 255, 255, 0.08);
+  --pq: #cfd0d4;
+  --pq-soft: rgba(255, 255, 255, 0.07);
+}
+
+/* ------------------------------------------------------------------ LIGHT */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f4f5f2;
+  --bg-2: #eceee9;
+  --panel: #fbfcfa;
+  --card: #ffffff;
+  --card-2: #f0f2ed;
+  --field: #f7f8f5;
+  --raise: #e4e7e1;
+
+  --bg-rgb: 244, 245, 242;
+  --on-rgb: 10, 12, 11;
+  --accent-rgb: 96, 196, 34;
+  --teal-rgb: 43, 127, 40;
+  --emerald-rgb: 29, 143, 56;
+  --danger-rgb: 198, 40, 40;
+
+  --line: rgba(10, 12, 11, 0.12);
+  --line-2: rgba(10, 12, 11, 0.24);
+  --hair: rgba(10, 12, 11, 0.05);
+  --line-ui: #7a7f7c;
+
+  --ink: #0a0c0b;
+  --dim: #4f5453;
+  --faint: #646967;
+  --mute: #5c6160;
+  --code-ink: #26302a;
+
+  --accent: #9bf24a;
+  --accent-text: #1a6f2b;
+  --accent-ink: #07160a;
+  --accent-edge: rgba(22, 84, 24, 0.42);
+  --accent-soft: rgba(60, 160, 40, 0.12);
+  --accent-line: rgba(26, 111, 43, 0.32);
+  --accent-glow: rgba(110, 210, 50, 0.5);
+
+  --teal: #2b7f28;
+  --emerald: #1d8f38;
+  --lime: #6fc420;
+  --mark-live: #4f9a10;
+  --accent-hi: #2f9a1e;
+
+  --chrome-hi: #ffffff;
+  --chrome-mid: #a9aeb0;
+  --chrome-lo: #2a2d2e;
+
+  --danger: #c62828;
+  --danger-soft: rgba(198, 40, 40, 0.10);
+  --danger-ink: #ffffff;
+  --ok: #1a6f2b;
+
+  --scrim: rgba(236, 238, 233, 0.74);
+  --glass: rgba(255, 255, 255, 0.62);
+  --shadow: 0 1.125rem 3.125rem -1.5rem rgba(12, 24, 12, 0.28);
+
+  --cold: var(--accent-text);
+  --cold-soft: var(--accent-soft);
+  --hot: #3c4140;
+  --hot-soft: rgba(10, 12, 11, 0.06);
+  --pq: #3c4140;
+  --pq-soft: rgba(10, 12, 11, 0.06);
+}
+
+/* ------------------------------------------------------------------ theme switch reveal
+   The new theme opens as a circle from the toggle (View Transitions). theme.ts
+   adds .vt-theme for the length of the switch and drives the clip-path. */
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.vt-theme::view-transition-old(root) { z-index: 1; }
+html.vt-theme::view-transition-new(root) { z-index: 2; }

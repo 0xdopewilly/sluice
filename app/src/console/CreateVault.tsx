@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { type Address, parseEther, zeroAddress } from 'viem';
+import QRCode from 'qrcode';
+import { ADDR, pub, factoryAbi, explorerTx, explorerAddr } from '../chain';
+import { keystore, saveWarmBlob } from '../keystore';
+import { send, GAS } from '../actions';
+import { Choice } from '../fx/Choice';
+import { LimitSlider } from '../fx/LimitSlider';
+import { KeySteps, type KeyStep } from '../fx/KeySteps';
+import { PasswordField } from '../fx/PasswordField';
+import { RecoveryTicket } from '../fx/RecoveryTicket';
+import { island, reasonOf } from './tx';
+import { dropRef, readRef, type ConsoleProps } from '../site';
+import '../styles/console-create.css';
+
+/* Create a vault. Four steps, one open at a time, with the Recovery Card
+   printing beside them. A step only opens once the one before it is done. */
+export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }: ConsoleProps) {
+  const [pw, setPw] = useState('');
+  const [gen, setGen] = useState<{ mldsaPkHash: string; slhRootPk: string; coldSeedHex: string } | null>(null);
+  const [qr, setQr] = useState('');
+  const [downloaded, setDownloaded] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [hotCapOkb, setHotCapOkb] = useState('0.1');
+  const [size, setSize] = useState<'small' | 'big'>('small');
+  const [partner, setPartner] = useState(readRef);
+  const [skimPct, setSkimPct] = useState('20');
+  const [busy, setBusy] = useState(false);
+  const [making, setMaking] = useState(false);
+  const [created, setCreated] = useState(false);
+  const [wrongCard, setWrongCard] = useState('');
+  const [picked, setPicked] = useState<number | null>(null);
+
+  async function generate() {
+    if (pw.length < 8) return log('The password needs 8 characters or more.');
+    setMaking(true);
+    try {
+      const g = await keystore.generateVault();
+      const blob = await keystore.encryptWarm(pw);
+      saveWarmBlob(g.mldsaPkHash, blob); setWarmUnlocked(true);
+      setGen(g); setQr(await QRCode.toDataURL(JSON.stringify({ sluiceColdSeed: g.coldSeedHex, slhRootPk: g.slhRootPk })));
+      log('Warm ML-DSA seed made and encrypted in this browser. The cold SLH-DSA seed is on the card only.');
+    } catch (e) { log('Key generation failed: ' + reasonOf(e)); } finally { setMaking(false); }
+  }
+
+  // The gate: you must RE-UPLOAD the file you downloaded. Parsing it + re-deriving the SLH key proves the
+  // card is really saved to disk and is the right one, before the vault ever goes live.
+  const miss = (why: string) => { setWrongCard(why); log(why); };
+  function verifyReupload(file: File) {
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const j = JSON.parse(String(r.result));
+        const seed = String(j.sluiceColdSeed || '').trim().replace(/^0x/, '');
+        if (!seed) return miss('That file has no cold seed in it. Choose the card you downloaded.');
+        const { slhRootPk } = await keystore.verifyCold(seed);
+        const ok = slhRootPk.toLowerCase() === gen!.slhRootPk.toLowerCase();
+        setVerified(ok);
+        if (ok) { setWrongCard(''); log('Recovery Card verified. It derives the same SLH-DSA key as this vault.'); }
+        else miss('That card belongs to a different vault. Choose the one you just saved.');
+      } catch { miss('That file could not be read as a Recovery Card.'); }
+    };
+    r.readAsText(file);
+  }
+
+  async function create() {
+    if (!wallet || !account) { island.failed('No wallet connected', 'Connect a wallet to deploy the vault.'); return log('Connect a wallet first.'); }
+    if (!gen || !verified) return log('Download the Recovery Card and give it back first.');
+    setBusy(true);
+    island.pending('Creating the vault', 'Confirm it in your wallet. Then it goes to chain 196.');
+    try {
+      const hotCap = parseEther(hotCapOkb || '0');
+      const skimBps = BigInt(Math.round(Number(skimPct) * 100));
+      const hash = await send(wallet, ADDR.factory as Address, factoryAbi, 'createVault',
+        [size === 'big' ? ADDR.bigPolicy : ADDR.policy, hotCap, skimBps, ADDR.mainnetCanary, gen.mldsaPkHash, gen.slhRootPk, partner ?? zeroAddress], undefined, GAS.createVault);
+      log('Vault created', explorerTx(hash));
+      island.mined('Vault created', hash);
+      const mine = await pub.readContract({ address: ADDR.factory as Address, abi: factoryAbi, functionName: 'vaultsOf', args: [account] }) as Address[];
+      const v = mine[mine.length - 1]; setVault(v); log('Active vault is ' + v, explorerAddr(v));
+      setGen({ ...gen, coldSeedHex: 'wiped' }); setQr(''); setCreated(true);
+    } catch (e: any) { log('Create vault failed: ' + e.message); island.failed('Vault not created', reasonOf(e)); } finally { setBusy(false); }
+  }
+
+  const wiped = gen?.coldSeedHex === 'wiped';
+  const cardJson = gen && !wiped ? JSON.stringify({ sluiceColdSeed: gen.coldSeedHex, slhRootPk: gen.slhRootPk }) : '';
+  const done = [!!gen, downloaded, verified, created];
+  const next = done.indexOf(false) === -1 ? done.length : done.indexOf(false);
+  const open = picked !== null && picked <= next ? picked : next;
+  const advance = () => setPicked(null);
+
+  const download = cardJson && (
+    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} download={`sluice-card-${gen!.slhRootPk.slice(2, 10)}.json`}
+       href={`data:application/json,${encodeURIComponent(cardJson)}`}
+       onClick={() => { setDownloaded(true); advance(); }}>{downloaded ? 'Download it again' : 'Download the card'}</a>
+  );
+
+  const steps: KeyStep[] = [
+    {
+      id: 'generate', title: 'Generate keys', tone: 'hot', glyph: 'key', done: done[0], busy: making,
+      hint: 'Two post-quantum keys are made in this browser. The warm ML-DSA-65 seed is encrypted with your password and stays here. The cold SLH-DSA seed goes on the Recovery Card and nowhere else.',
+      content: gen
+        ? <p className="cv-note">Both keys are made. The warm one is encrypted with your password.</p>
+        : (
+          <div className="cv-form">
+            <PasswordField value={pw} onChange={setPw} label="Vault password" placeholder="8 characters or more"
+              autoComplete="new-password" onEnter={() => { if (pw.length >= 8 && !making) generate(); }} disabled={making} />
+            <button className="primary" onClick={generate} disabled={making || pw.length < 8}>{making ? 'Making the keys' : 'Generate keys'}</button>
+          </div>
+        ),
+    },
+    {
+      id: 'download', title: 'Download the card', tone: 'warm', glyph: 'card', done: done[1], disabled: next < 1,
+      hint: 'Save the Recovery Card and keep it offline. It is the only thing that can open the cold chamber, so there is no way back without it.',
+      content: <div className="cv-actions">{download}</div>,
+    },
+    {
+      id: 'verify', title: 'Prove you saved it', tone: 'cold', glyph: 'verify', done: done[2], disabled: next < 2,
+      hint: 'Give back the file you just saved. Sluice derives the SLH-DSA key from it again and checks it against this vault, so a lost or wrong card is caught before anything goes live.',
+      content: verified
+        ? <p className="cv-note">The card matches this vault.</p>
+        : (
+          <>
+            <label className="filebtn cv-file">Choose the card you saved
+              <input className="vh" type="file" accept="application/json,.json"
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { advance(); verifyReupload(f); } }} />
+            </label>
+            {wrongCard && <p className="cv-error" role="alert">{wrongCard}</p>}
+          </>
+        ),
+    },
+    {
+      id: 'deploy', title: 'Deploy', tone: 'live', glyph: 'deploy', done: done[3], disabled: next < 3, busy,
+      hint: 'The vault goes live on X Layer mainnet, chain 196, with these limits from the first trade.',
+      content: (
+        <>
+          <div className="cv-limits">
+            <Choice label="How much the bot may ever spend in a day" value={size} onChange={(v) => { setSize(v); setHotCapOkb(v === 'big' ? '20' : '0.1'); }} options={[['small', 'Up to 2 OKB'], ['big', 'Up to 200 OKB']] as const} />
+            <LimitSlider label="Most kept hot" value={hotCapOkb} onChange={setHotCapOkb} min={0} max={size === 'big' ? 200 : 2} step={size === 'big' ? 5 : 0.01} unit="OKB" />
+            <LimitSlider label="Skimmed to cold" value={skimPct} onChange={setSkimPct} min={0} max={100} step={5} unit="%" />
+          </div>
+          {partner && <p className="cv-note cv-ref">Brought by <a className="mono" href={explorerAddr(partner)} target="_blank" rel="noreferrer">{partner.slice(0, 6)}…{partner.slice(-4)}</a>. They get half of our fee, and you pay the same. They hold no key to your vault. <button type="button" onClick={() => { dropRef(); setPartner(null); }}>Take them off</button></p>}
+          <button className="primary" onClick={create} disabled={busy || !verified || created}>{busy ? 'Creating the vault' : 'Create the vault'}</button>
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <section className="cv">
+      <div className="cv-head">
+        <h2>Create a vault</h2>
+        <p>Two keys, one card, four steps. The card opens your savings, so you prove you saved it before anything goes live.</p>
+      </div>
+      <div className="cv-grid">
+        <KeySteps active={open} steps={steps} onSelect={setPicked} label={created ? 'Vault live' : 'Sealing the chamber'} />
+        <RecoveryTicket className={`cv-ticket ${gen ? '' : 'is-waiting'}`} printed={!!gen} qr={wiped ? undefined : qr} rootPk={gen?.slhRootPk ?? ''}
+          seed={!gen || wiped ? undefined : gen.coldSeedHex} verified={verified}>
+          {created && <p className="cv-note">Vault created. The cold seed is gone from this browser and lives only on your card.</p>}
+        </RecoveryTicket>
+      </div>
+    </section>
+  );
+}

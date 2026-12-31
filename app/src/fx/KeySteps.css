@@ -1,0 +1,438 @@
+/* ============================================================================
+   KeySteps. One list, one open entry, under a light that mixes between steps.
+   Rebuilt from Kites "Wallet onboarding with colour-shifting steps" (@nickpyl)
+   in Sluice's own look: the light stays inside the green family, the list is
+   ink and chrome, and a done step earns a green check.
+
+   How it moves (see KeySteps.tsx):
+   - every entry carries one number, --fx-keysteps-o, that a spring drives
+     from 0 (closed line) to 1 (open). The title, the glyph and the grey all
+     read that number, so the title is ONE text that scales from its leading
+     edge. Nothing here animates font-size, height, top or left.
+   - the light is three stacked blurred ellipses. Their colours are a
+     color-mix in linear RGB of the four tones, weighted by three percentages
+     the script writes while it mixes. Every colour is a theme token.
+   ========================================================================== */
+
+.fx-keysteps {
+  /* geometry */
+  --fx-keysteps-pad: 1.875rem;
+  --fx-keysteps-row: 2.5rem;            /* a closed line, and the hit target */
+  --fx-keysteps-size: 2.125rem;           /* the open title */
+  --fx-keysteps-k: calc(15 / 34);     /* the closed line is the same text at 15px */
+  --fx-keysteps-glyph: 1.75rem;
+  --fx-keysteps-gk: calc(16 / 28);    /* the closed glyph is 16px */
+  --fx-keysteps-tx: 1.75rem;             /* closed: the title stands right of the glyph */
+  --fx-keysteps-ty: 2.25rem;             /* open: the title drops under the glyph */
+  --fx-keysteps-head: 5rem;           /* height of an open head */
+  --fx-keysteps-light-h: 12.5rem;
+  --fx-keysteps-lead: 10.75rem;          /* where the list starts: just under the light */
+  --fx-keysteps-measure: 45rem;
+  --fx-keysteps-rest: 0.64;           /* how grey a closed title is */
+  --fx-keysteps-bleed: .625rem;          /* a row reaches this far past the text, for the hover plate and the focus ring */
+
+  /* the light. Per tone: a is the ceiling, b the deep band under it, c the haze where it gives out.
+     On ink the band is the darker one, so the light falls off into the panel. */
+  --fx-keysteps-hot-a: var(--teal);
+  --fx-keysteps-hot-b: color-mix(in oklab, var(--teal) 58%, var(--chrome-lo));
+  --fx-keysteps-hot-c: color-mix(in oklab, var(--teal) 36%, var(--chrome-lo));
+  --fx-keysteps-warm-a: var(--lime);
+  --fx-keysteps-warm-b: color-mix(in oklab, var(--lime) 24%, var(--emerald));
+  --fx-keysteps-warm-c: color-mix(in oklab, var(--emerald) 46%, var(--chrome-lo));
+  --fx-keysteps-cold-a: color-mix(in oklab, var(--emerald) 80%, var(--chrome-mid));
+  --fx-keysteps-cold-b: color-mix(in oklab, color-mix(in oklab, var(--emerald) 40%, var(--chrome-mid)) 64%, var(--chrome-lo));
+  --fx-keysteps-cold-c: color-mix(in oklab, var(--chrome-mid) 42%, var(--chrome-lo));
+  --fx-keysteps-live-a: color-mix(in oklab, var(--lime) 54%, var(--chrome-hi));
+  --fx-keysteps-live-b: var(--lime);
+  --fx-keysteps-live-c: color-mix(in oklab, var(--lime) 48%, var(--chrome-lo));
+  --fx-keysteps-haze: 0.5;
+
+  position: relative;
+  isolation: isolate;
+  container: fx-keysteps / inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: max(.9375rem, 13px);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+
+/* On paper the ceiling is the bright end, the token itself is the deep band, and the haze goes to white. */
+:root[data-theme='light'] .fx-keysteps {
+  --fx-keysteps-hot-a: color-mix(in oklab, var(--teal) 58%, var(--chrome-hi));
+  --fx-keysteps-hot-b: var(--teal);
+  --fx-keysteps-hot-c: color-mix(in oklab, var(--teal) 28%, var(--chrome-hi));
+  --fx-keysteps-warm-a: var(--accent);
+  --fx-keysteps-warm-b: var(--lime);
+  --fx-keysteps-warm-c: color-mix(in oklab, var(--accent) 45%, var(--chrome-hi));
+  --fx-keysteps-cold-a: color-mix(in oklab, var(--emerald) 56%, var(--chrome-hi));
+  --fx-keysteps-cold-b: color-mix(in oklab, var(--emerald) 58%, var(--chrome-mid));
+  --fx-keysteps-cold-c: color-mix(in oklab, var(--chrome-mid) 55%, var(--chrome-hi));
+  --fx-keysteps-live-a: var(--accent);
+  --fx-keysteps-live-b: color-mix(in oklab, var(--accent) 40%, var(--chrome-hi));
+  --fx-keysteps-live-c: var(--chrome-hi);
+  --fx-keysteps-haze: 0.85;
+  --fx-keysteps-rest: 0.7;
+}
+
+/* Where the browser can lift a token without washing it out, keep the paper ceilings vivid. */
+@supports (color: oklch(from white l c h)) {
+  :root[data-theme='light'] .fx-keysteps {
+    --fx-keysteps-hot-a: oklch(from var(--teal) calc(l + 0.22) calc(c + 0.015) h);
+    --fx-keysteps-cold-a: oklch(from var(--emerald) calc(l + 0.17) calc(c - 0.02) h);
+  }
+}
+
+.fx-keysteps *,
+.fx-keysteps *::before,
+.fx-keysteps *::after { box-sizing: border-box; }
+
+/* ---------------------------------------------------------------- the panel */
+.fx-keysteps-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- the light */
+.fx-keysteps-light {
+  --fx-keysteps-q: 100%;     /* share of hot + warm against cold + live */
+  --fx-keysteps-p12: 100%;   /* share of hot inside hot + warm */
+  --fx-keysteps-p34: 100%;   /* share of cold inside cold + live */
+
+  --fx-keysteps-la: color-mix(in srgb-linear,
+    color-mix(in srgb-linear, var(--fx-keysteps-hot-a) var(--fx-keysteps-p12), var(--fx-keysteps-warm-a)) var(--fx-keysteps-q),
+    color-mix(in srgb-linear, var(--fx-keysteps-cold-a) var(--fx-keysteps-p34), var(--fx-keysteps-live-a)));
+  --fx-keysteps-lb: color-mix(in srgb-linear,
+    color-mix(in srgb-linear, var(--fx-keysteps-hot-b) var(--fx-keysteps-p12), var(--fx-keysteps-warm-b)) var(--fx-keysteps-q),
+    color-mix(in srgb-linear, var(--fx-keysteps-cold-b) var(--fx-keysteps-p34), var(--fx-keysteps-live-b)));
+  --fx-keysteps-lc: color-mix(in srgb-linear,
+    color-mix(in srgb-linear, var(--fx-keysteps-hot-c) var(--fx-keysteps-p12), var(--fx-keysteps-warm-c)) var(--fx-keysteps-q),
+    color-mix(in srgb-linear, var(--fx-keysteps-cold-c) var(--fx-keysteps-p34), var(--fx-keysteps-live-c)));
+
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  left: 1px;
+  right: 1px;
+  height: var(--fx-keysteps-light-h);
+  overflow: hidden;
+  border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--dur-3) var(--ease-move);
+}
+/* the resting colour before the script has run */
+.fx-keysteps-light[data-tone='warm'] { --fx-keysteps-p12: 0%; }
+.fx-keysteps-light[data-tone='cold'] { --fx-keysteps-q: 0%; }
+.fx-keysteps-light[data-tone='live'] { --fx-keysteps-q: 0%; --fx-keysteps-p34: 0%; }
+.fx-keysteps.is-off .fx-keysteps-light { opacity: 0; }
+
+.fx-keysteps-orb {
+  --fx-keysteps-core: 58%;   /* how far out the ellipse stays solid */
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    var(--fx-keysteps-c) 0%,
+    var(--fx-keysteps-c) var(--fx-keysteps-core),
+    color-mix(in srgb, var(--fx-keysteps-c) 62%, transparent) calc(var(--fx-keysteps-core) + (100% - var(--fx-keysteps-core)) * 0.42),
+    color-mix(in srgb, var(--fx-keysteps-c) 22%, transparent) calc(var(--fx-keysteps-core) + (100% - var(--fx-keysteps-core)) * 0.76),
+    transparent 100%);
+  filter: blur(.875rem);
+}
+/* haze: the lowest, a pale rim where the light gives out */
+.fx-keysteps-orb-c {
+  --fx-keysteps-c: var(--fx-keysteps-lc);
+  --fx-keysteps-core: 34%;
+  left: -40%;
+  width: 180%;
+  top: 6%;
+  height: 94%;
+  opacity: var(--fx-keysteps-haze);
+}
+/* deep band: much wider than the panel, so what you see of it is a band whose
+   under edge hangs a little lower in the middle */
+.fx-keysteps-orb-b {
+  --fx-keysteps-c: var(--fx-keysteps-lb);
+  --fx-keysteps-core: 56%;
+  left: -60%;
+  width: 220%;
+  top: -42%;
+  height: 130%;
+}
+/* ceiling: fills the top from edge to edge, corners included */
+.fx-keysteps-orb-a {
+  --fx-keysteps-c: var(--fx-keysteps-la);
+  --fx-keysteps-core: 60%;
+  left: -100%;
+  width: 300%;
+  top: -105%;
+  height: 170%;
+}
+
+/* ---------------------------------------------------------------- header on the light */
+.fx-keysteps-in {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--fx-keysteps-pad) 1.625rem;
+}
+.fx-keysteps-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--fx-keysteps-lead);
+  padding-top: 1.375rem;
+  color: var(--accent-ink);
+  /* not an animated colour: the ink flips once, part way through the light's fade */
+  transition: color 0s linear var(--dur-1);
+}
+.fx-keysteps.is-off .fx-keysteps-top {
+  height: 4.25rem;
+  color: var(--dim);
+}
+.fx-keysteps-label {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: max(.9375rem, 13px);
+  line-height: 1.15;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.fx-keysteps-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6ch;
+  margin-left: auto;
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: max(.8125rem, 12px);
+  line-height: 1.0625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.fx-keysteps-count-n {
+  position: relative;
+  display: inline-block;
+  min-width: 1ch;
+  text-align: center;
+}
+.fx-keysteps-count-n > span { display: inline-block; }
+
+/* ---------------------------------------------------------------- the list */
+.fx-keysteps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fx-keysteps-step {
+  --fx-keysteps-o: 0;
+  --fx-keysteps-gap: .75rem;   /* air above an open entry. It rides on --fx-keysteps-o, so nothing jumps */
+  --fx-keysteps-ink: var(--accent-text);
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fx-keysteps-step.is-open {
+  --fx-keysteps-o: 1;
+  padding-bottom: 1rem;
+}
+.fx-keysteps-step:first-child { --fx-keysteps-gap: 0px; }
+.fx-keysteps-step[data-tone='hot'] { --fx-keysteps-ink: var(--teal); }
+.fx-keysteps-step[data-tone='cold'] { --fx-keysteps-ink: var(--emerald); }
+
+/* the head: a button when the list can be driven, a plain row when it cannot.
+   Everything App.css gives a bare button is reset here. */
+.fx-keysteps .fx-keysteps-head,
+.fx-keysteps .fx-keysteps-head:hover:not(:disabled),
+.fx-keysteps .fx-keysteps-head:active:not(:disabled),
+.fx-keysteps .fx-keysteps-head:disabled {
+  position: relative;
+  display: block;
+  width: calc(100% + var(--fx-keysteps-bleed) * 2);
+  min-width: 0;
+  height: var(--fx-keysteps-row);
+  margin: 0 calc(var(--fx-keysteps-bleed) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: .625rem;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: none;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+}
+.fx-keysteps button.fx-keysteps-head { cursor: pointer; }
+.fx-keysteps button.fx-keysteps-head:disabled,
+.fx-keysteps button.fx-keysteps-head[aria-disabled='true'] { cursor: default; }
+.fx-keysteps .fx-keysteps-step.is-open > .fx-keysteps-head { height: calc(var(--fx-keysteps-head) + var(--fx-keysteps-gap)); }
+.fx-keysteps .fx-keysteps-head:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: .1875rem;
+}
+/* hover: a quiet plate behind a line you can open */
+.fx-keysteps-head::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0 auto;
+  height: calc(var(--fx-keysteps-row) - .25rem);
+  border-radius: .625rem;
+  background: rgba(var(--on-rgb), 0.06);
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+  pointer-events: none;
+}
+.fx-keysteps button.fx-keysteps-head:not(:disabled):not([aria-disabled='true']):hover::before { opacity: 1; }
+.fx-keysteps button.fx-keysteps-head:not(:disabled):not([aria-disabled='true']):active::before { opacity: 0.6; }
+
+.fx-keysteps-glyph {
+  position: absolute;
+  left: var(--fx-keysteps-bleed);
+  top: 0;
+  width: var(--fx-keysteps-glyph);
+  height: var(--fx-keysteps-glyph);
+  transform-origin: 0 50%;
+  transform:
+    translate(0, calc((var(--fx-keysteps-row) - var(--fx-keysteps-glyph)) / 2 * (1 - var(--fx-keysteps-o)) + var(--fx-keysteps-gap) * var(--fx-keysteps-o)))
+    scale(calc(var(--fx-keysteps-gk) + (1 - var(--fx-keysteps-gk)) * var(--fx-keysteps-o)));
+}
+.fx-keysteps-ico {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.fx-keysteps-ico svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fx-keysteps-ico-rest { color: var(--faint); opacity: calc(1 - var(--fx-keysteps-o)); }
+.fx-keysteps-ico-lit { color: var(--fx-keysteps-ink); opacity: var(--fx-keysteps-o); }
+.fx-keysteps-ico-check { color: var(--accent-text); }
+.fx-keysteps-ico-check svg { stroke-width: 2.2; }
+.fx-keysteps-ico-busy { color: var(--fx-keysteps-ink); }
+.fx-keysteps-ico-busy svg {
+  stroke-width: 2.3;
+  animation: fx-keysteps-turn 2s linear infinite;
+}
+@keyframes fx-keysteps-turn { to { transform: rotate(360deg); } }
+
+.fx-keysteps-title {
+  position: absolute;
+  left: var(--fx-keysteps-bleed);
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: var(--fx-keysteps-row);
+  padding-top: 2px;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--fx-keysteps-size);
+  line-height: 1;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+  transform-origin: 0 50%;
+  transform:
+    translate(calc(var(--fx-keysteps-tx) * (1 - var(--fx-keysteps-o))), calc((var(--fx-keysteps-ty) + var(--fx-keysteps-gap)) * var(--fx-keysteps-o)))
+    scale(calc(var(--fx-keysteps-k) + (1 - var(--fx-keysteps-k)) * var(--fx-keysteps-o)));
+  opacity: calc(var(--fx-keysteps-rest) + (1 - var(--fx-keysteps-rest)) * var(--fx-keysteps-o));
+}
+.fx-keysteps-num {
+  position: absolute;
+  right: var(--fx-keysteps-bleed);
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: var(--fx-keysteps-row);
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: max(.8125rem, 12px);
+  letter-spacing: 0.1em;
+  color: var(--faint);
+  /* open: rides up to sit level with the glyph */
+  transform: translate(0, calc(((var(--fx-keysteps-glyph) - var(--fx-keysteps-row)) / 2 + var(--fx-keysteps-gap)) * var(--fx-keysteps-o)));
+}
+
+/* ---------------------------------------------------------------- the open entry */
+.fx-keysteps-body { padding-top: .25rem; max-width: var(--fx-keysteps-measure); }
+.fx-keysteps-step:not(.is-open) > .fx-keysteps-body { pointer-events: none; }
+.fx-keysteps-hint {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--dim);
+  font-family: var(--f-mono);
+  font-size: max(.9375rem, 13px);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.fx-keysteps-slot { margin-top: 1.125rem; }
+.fx-keysteps-slot > :first-child { margin-top: 0; }
+.fx-keysteps-slot > :last-child { margin-bottom: 0; }
+
+.fx-keysteps-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------- narrow panels */
+@container fx-keysteps (max-width: 29.375rem) {
+  .fx-keysteps-light,
+  .fx-keysteps-in {
+    --fx-keysteps-pad: 1.25rem;
+    --fx-keysteps-size: 1.75rem;
+    --fx-keysteps-k: calc(15 / 28);
+    --fx-keysteps-glyph: 1.625rem;
+    --fx-keysteps-gk: calc(16 / 26);
+    --fx-keysteps-ty: 2.0625rem;
+    --fx-keysteps-head: 4.6875rem;
+    --fx-keysteps-light-h: 11rem;
+    --fx-keysteps-lead: 9.375rem;
+  }
+  .fx-keysteps-top { padding-top: 1.125rem; }
+  .fx-keysteps-hint { font-size: max(.9375rem, 13px); }
+}
+
+/* ---------------------------------------------------------------- reduced motion
+   The script already swaps springs for instant changes and keeps the fades. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-keysteps-ico-busy svg { animation: none; }
+  .fx-keysteps-light { transition-duration: var(--dur-1); }
+}

@@ -1,0 +1,20 @@
+/* ================================================================ HERO
+   Words on the left, the object on the right, air everywhere else. */
+.hero { position: relative; min-height: min(100svh, 62rem); overflow: hidden; display: grid; align-items: center; padding: var(--nav-clear) 0 var(--s-8); isolation: isolate; }
+.hero-art { position: absolute; z-index: 0; top: 0; bottom: 0; right: 0; width: 56%; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+/* one light, behind the object */
+.hero-art::before { content: ''; position: absolute; inset: 0; background: radial-gradient(42% 46% at 56% 54%, rgba(var(--emerald-rgb), 0.26), transparent 100%); }
+.hero-body { position: relative; z-index: 1; width: var(--wrap); margin: 0 auto; }
+.mega { margin: 0 0 var(--s-6); font-family: var(--f-display); font-weight: 700; font-size: var(--t-mega); line-height: 0.94; letter-spacing: -0.005em; text-transform: uppercase; }
+.mega .line { display: block; animation: megaUp calc(var(--dur-4) * 2) var(--ease-out) backwards; }
+.mega .line:nth-child(2) { animation-delay: 60ms; }
+.mega .accent { color: var(--accent-text); }
+.lede { max-width: 40ch; margin: 0 0 var(--s-7); color: var(--dim); font-size: max(1.25rem, 16px); line-height: 1.6; animation: megaUp calc(var(--dur-4) * 2) var(--ease-out) 100ms backwards; }
+
+@media (max-width: 920px) {
+  .hero { min-height: 100svh; align-items: end; padding-bottom: var(--s-7); }
+  .hero-art { width: 100%; bottom: 44%; }
+  .mega { font-size: clamp(2.5rem, 12.4vw, 5rem); margin-bottom: var(--s-5); }
+  .lede { font-size: 1.0625rem; margin-bottom: var(--s-6); }
+}
+@media (prefers-reduced-motion: reduce) { .mega .line, .lede { animation: none; } }

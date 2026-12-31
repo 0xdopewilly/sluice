@@ -1,0 +1,740 @@
+/* RecoveryTicket. Every rule is scoped under .fx-recoveryticket and every colour
+   is a token from theme.css (mixed, never written out). The card is one silver
+   object in both themes, like a real card would be. Only transform and opacity
+   move. */
+
+.fx-recoveryticket {
+  /* ink and metal of the card face. These tokens hold the same value in both
+     themes, so the object does not change when the page does. */
+  --fx-rt-ink: var(--accent-ink);
+  --fx-rt-rule: color-mix(in srgb, var(--accent-ink) 30%, transparent);
+  --fx-rt-hi: var(--chrome-hi);
+  --fx-rt-silver: color-mix(in srgb, var(--chrome-hi) 58%, var(--chrome-mid));
+  --fx-rt-steel: color-mix(in srgb, var(--chrome-mid) 90%, var(--chrome-lo));
+  --fx-rt-lime: color-mix(in srgb, var(--accent) 36%, var(--chrome-hi));
+  --fx-rt-teal: color-mix(in srgb, var(--teal) 28%, var(--chrome-hi));
+  --fx-rt-emerald: color-mix(in srgb, var(--emerald) 24%, var(--fx-rt-silver));
+  --fx-rt-well: color-mix(in srgb, var(--chrome-hi) 64%, transparent);
+
+  /* geometry */
+  --fx-rt-overlap: 1.1875rem;  /* how far the bay reaches up into the printer, to the slit */
+  --fx-rt-gap: .75rem;      /* air between the printer and the resting card */
+  --fx-rt-side: .875rem;     /* the printer is this much wider than the card, each side */
+  --fx-rt-corner: .625rem;
+  --fx-rt-notch: .6875rem;
+  --fx-rt-stub: 8.875rem;    /* the stub along the tear line: height here, width when wide */
+
+  container: fx-recoveryticket / inline-size;
+  display: block;
+  width: 100%;
+  font-family: var(--f-mono);
+  font-size: max(.875rem, 13px);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  color: var(--ink);
+}
+.fx-recoveryticket,
+.fx-recoveryticket *,
+.fx-recoveryticket *::before,
+.fx-recoveryticket *::after { box-sizing: border-box; }
+
+.fx-recoveryticket-rig { position: relative; width: min(100%, 26.75rem); }
+
+/* ------------------------------------------------------------ the printer slot */
+.fx-recoveryticket-printer {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  height: 3.5rem;
+  padding: 0 1rem 1.375rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  box-shadow: inset 0 1px 0 rgba(var(--on-rgb), 0.07);
+}
+.fx-recoveryticket-led {
+  position: relative;
+  flex: none;
+  width: .5625rem;
+  height: .5625rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--dim);
+}
+.fx-recoveryticket-led::before,
+.fx-recoveryticket-led::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.fx-recoveryticket-led::before { background: var(--chrome-mid); }
+.fx-recoveryticket-led::after { background: var(--accent); box-shadow: 0 0 0 1px var(--accent-edge), 0 0 .625rem var(--accent-glow); }
+.fx-recoveryticket[data-phase='out'] .fx-recoveryticket-led::before { opacity: 1; }
+.fx-recoveryticket[data-phase='feeding'] .fx-recoveryticket-led::after,
+.fx-recoveryticket[data-phase='out'][data-verified] .fx-recoveryticket-led::after { opacity: 1; }
+.fx-recoveryticket[data-phase='feeding'] .fx-recoveryticket-led::after {
+  animation: fx-recoveryticket-blink 420ms var(--ease-move) infinite alternate;
+}
+@keyframes fx-recoveryticket-blink { from { opacity: 1; } to { opacity: 0.35; } }
+
+.fx-recoveryticket-name {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: max(.9375rem, 13px);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.fx-recoveryticket-kind,
+.fx-recoveryticket-status {
+  font-size: max(.8125rem, 12px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.fx-recoveryticket-kind { display: none; padding-left: .625rem; border-left: 1px solid var(--line-2); }
+.fx-recoveryticket-status { margin-left: auto; }
+.fx-recoveryticket[data-phase='feeding'] .fx-recoveryticket-status,
+.fx-recoveryticket[data-phase='out'][data-verified] .fx-recoveryticket-status { color: var(--accent-text); }
+
+.fx-recoveryticket-slit {
+  position: absolute;
+  left: .5rem;
+  right: .5rem;
+  top: 2.125rem;
+  height: .5rem;
+  border-radius: .25rem;
+  overflow: hidden;
+  background: var(--chrome-lo);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--chrome-mid) 62%, transparent),
+    0 2px 0 0 color-mix(in srgb, var(--chrome-hi) 30%, transparent);
+}
+/* the slit lights up only while the card is moving through it */
+.fx-recoveryticket-slit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--teal) 18%, var(--accent) 50%, var(--teal) 82%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.fx-recoveryticket[data-phase='feeding'] .fx-recoveryticket-slit::after { opacity: 0.95; }
+
+/* ------------------------------------------------------------ the bay under the slot
+   The bay starts at the slit and is clipped only along that top line, so the
+   card is hidden while it is still inside and free on the other three sides. */
+.fx-recoveryticket-bay {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--fx-rt-overlap) * -1);
+  padding: calc(var(--fx-rt-overlap) + var(--fx-rt-gap)) var(--fx-rt-side) 0;
+  clip-path: inset(0 -4.5rem -6rem -4.5rem);
+}
+.fx-recoveryticket-bay[data-collapsed] {
+  height: var(--fx-rt-overlap);
+  padding-top: 0;
+  overflow: hidden;
+}
+
+/* The shared ticket outline: four bitten corners and two notches on the tear line. */
+.fx-recoveryticket-shape {
+  --fx-rt-cut: var(--fx-rt-stub);
+  --fx-rt-n1: 0 calc(100% - var(--fx-rt-cut));
+  --fx-rt-n2: 100% calc(100% - var(--fx-rt-cut));
+  -webkit-mask-composite: xor;
+  mask:
+    radial-gradient(circle var(--fx-rt-corner) at 0 0, black 94%, transparent),
+    radial-gradient(circle var(--fx-rt-corner) at 100% 0, black 94%, transparent),
+    radial-gradient(circle var(--fx-rt-corner) at 0 100%, black 94%, transparent),
+    radial-gradient(circle var(--fx-rt-corner) at 100% 100%, black 94%, transparent),
+    radial-gradient(circle var(--fx-rt-notch) at var(--fx-rt-n1), black 94%, transparent),
+    radial-gradient(circle var(--fx-rt-notch) at var(--fx-rt-n2), black 94%, transparent),
+    linear-gradient(black, black);
+  mask-composite: exclude;
+}
+
+.fx-recoveryticket-tray {
+  position: absolute;
+  left: var(--fx-rt-side);
+  right: var(--fx-rt-side);
+  top: calc(var(--fx-rt-overlap) + var(--fx-rt-gap));
+  bottom: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .5rem;
+  padding: 1.75rem;
+  text-align: center;
+  background: rgba(var(--on-rgb), 0.05);
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.fx-recoveryticket-tray::before {
+  content: '';
+  position: absolute;
+  inset: .9375rem;
+  border: 1px dashed var(--line-2);
+  border-radius: .3125rem;
+}
+.fx-recoveryticket-tray-title {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: max(1.0625rem, 14px);
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.fx-recoveryticket-tray-sub { max-width: 40ch; font-size: max(.875rem, 13px); color: var(--dim); }
+.fx-recoveryticket[data-phase='feeding'] .fx-recoveryticket-tray,
+.fx-recoveryticket[data-phase='out'] .fx-recoveryticket-tray { opacity: 0; }
+
+/* ------------------------------------------------------------ the card */
+.fx-recoveryticket-card { position: relative; will-change: transform; }
+.fx-recoveryticket-tilt { position: relative; will-change: transform; }
+
+.fx-recoveryticket-shadow {
+  position: absolute;
+  inset: .75rem 1rem -.25rem;
+  border-radius: .875rem;
+  background: color-mix(in srgb, var(--chrome-lo) 62%, transparent);
+  box-shadow: 0 0 2.75rem .375rem rgba(var(--on-rgb), 0.07);
+  filter: blur(.875rem);
+  transform: translateY(.75rem);
+  pointer-events: none;
+}
+/* a hairline around the silhouette, so silver still reads on a light page */
+.fx-recoveryticket-edge {
+  --fx-rt-cut: calc(var(--fx-rt-stub) + 1px);
+  position: absolute;
+  inset: -1px;
+  background: color-mix(in srgb, var(--chrome-lo) 46%, var(--chrome-mid));
+  pointer-events: none;
+}
+
+.fx-recoveryticket-face {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto var(--fx-rt-stub);
+  grid-template-areas: 'qr spine' 'body body' 'stub stub';
+  color: var(--fx-rt-ink);
+  background: var(--fx-rt-silver);
+}
+
+/* foil: wide chrome bands with a green-family tint. They slide when the card tilts. */
+.fx-recoveryticket-foil,
+.fx-recoveryticket-streak,
+.fx-recoveryticket-grain,
+.fx-recoveryticket-glare,
+.fx-recoveryticket-glint { position: absolute; pointer-events: none; will-change: transform; }
+
+.fx-recoveryticket-foil {
+  inset: -2% -45%;
+  z-index: 0;
+  background: linear-gradient(101deg,
+    var(--fx-rt-silver) 0%,
+    var(--fx-rt-hi) 7%,
+    var(--fx-rt-steel) 15%,
+    var(--fx-rt-silver) 21%,
+    var(--fx-rt-lime) 28%,
+    var(--fx-rt-hi) 35%,
+    var(--fx-rt-silver) 41%,
+    var(--fx-rt-teal) 48%,
+    var(--fx-rt-steel) 56%,
+    var(--fx-rt-hi) 63%,
+    var(--fx-rt-emerald) 71%,
+    var(--fx-rt-hi) 77%,
+    var(--fx-rt-lime) 84%,
+    var(--fx-rt-silver) 90%,
+    var(--fx-rt-steel) 96%,
+    var(--fx-rt-hi) 100%);
+}
+.fx-recoveryticket-streak {
+  inset: -2% -60%;
+  z-index: 0;
+  background: linear-gradient(96deg,
+    transparent 0 17%,
+    color-mix(in srgb, var(--chrome-hi) 78%, transparent) 20.5%,
+    transparent 25%,
+    transparent 43%,
+    color-mix(in srgb, var(--chrome-hi) 60%, transparent) 47%,
+    transparent 52%,
+    transparent 67%,
+    color-mix(in srgb, var(--chrome-hi) 72%, transparent) 70.5%,
+    transparent 75% 100%);
+}
+/* printed-foil grain plus a faint vertical brushing */
+.fx-recoveryticket-grain {
+  inset: 0;
+  z-index: 1;
+  opacity: 0.5;
+  will-change: auto;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.9 0 0 0 -0.28'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--chrome-lo) 8%, transparent) 0 1px, transparent 1px .1875rem);
+}
+.fx-recoveryticket-glare {
+  left: 20%;
+  top: -30%;
+  width: 60%;
+  height: 160%;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--chrome-hi) 94%, transparent), color-mix(in srgb, var(--chrome-hi) 40%, transparent) 46%, transparent);
+}
+.fx-recoveryticket-glint {
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 20%;
+  z-index: 1;
+  opacity: 0;
+  background: linear-gradient(90deg,
+    transparent,
+    color-mix(in srgb, var(--chrome-hi) 96%, transparent) 46%,
+    color-mix(in srgb, var(--accent) 62%, transparent) 64%,
+    transparent);
+}
+
+/* --- tiny label type used all over the card */
+.fx-recoveryticket-micro {
+  font-size: max(.75rem, 12px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* --- QR in a postage-stamp window */
+.fx-recoveryticket-qr {
+  grid-area: qr;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .5rem;
+  padding: 1.125rem 0 .5rem 1.125rem;
+}
+.fx-recoveryticket-stamp {
+  --fx-rt-s: .75rem;
+  display: grid;
+  place-items: center;
+  width: calc(var(--fx-rt-s) * 14);
+  height: calc(var(--fx-rt-s) * 14);
+  padding: .6875rem;
+  background: var(--chrome-hi);
+  mask:
+    linear-gradient(black, black) center / calc(100% - var(--fx-rt-s)) calc(100% - var(--fx-rt-s)) no-repeat,
+    radial-gradient(circle at center, transparent 0 .2188rem, black .2562rem) calc(var(--fx-rt-s) / -2) calc(var(--fx-rt-s) / -2) / var(--fx-rt-s) var(--fx-rt-s);
+}
+.fx-recoveryticket-stamp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  image-rendering: pixelated;
+  user-select: none;
+}
+.fx-recoveryticket-void {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px dashed var(--fx-rt-ink);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent-ink) 12%, transparent) 0 2px, transparent 2px .5rem);
+  font-size: max(.75rem, 12px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* --- vertical type and registration marks beside the stamp */
+.fx-recoveryticket-spine {
+  grid-area: spine;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'vert sub plus' 'vert sub .' 'vert sub frame';
+  column-gap: .5625rem;
+  padding: 2.375rem 1.125rem 1.75rem .75rem; /* top and bottom line up with the stamp */
+}
+.fx-recoveryticket-vert,
+.fx-recoveryticket-vert-sub {
+  align-self: end;
+  justify-self: start;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+.fx-recoveryticket-vert {
+  grid-area: vert;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 2.0625rem;
+  line-height: 0.9;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fx-recoveryticket-vert-sub { grid-area: sub; }
+.fx-recoveryticket-mark-plus,
+.fx-recoveryticket-mark-frame { justify-self: end; width: .6875rem; height: .6875rem; }
+.fx-recoveryticket-mark-plus { grid-area: plus; }
+.fx-recoveryticket-mark-frame { grid-area: frame; }
+.fx-recoveryticket-mark-plus {
+  background:
+    linear-gradient(var(--fx-rt-ink), var(--fx-rt-ink)) center / 100% 1.5px no-repeat,
+    linear-gradient(var(--fx-rt-ink), var(--fx-rt-ink)) center / 1.5px 100% no-repeat;
+}
+.fx-recoveryticket-mark-frame {
+  border: 1.5px solid var(--fx-rt-ink);
+  mask:
+    linear-gradient(black, black) 0 0 / .25rem .25rem no-repeat,
+    linear-gradient(black, black) 100% 0 / .25rem .25rem no-repeat,
+    linear-gradient(black, black) 0 100% / .25rem .25rem no-repeat,
+    linear-gradient(black, black) 100% 100% / .25rem .25rem no-repeat;
+}
+
+/* --- the words */
+.fx-recoveryticket-body {
+  grid-area: body;
+  z-index: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .5625rem;
+  padding: .5rem 1.125rem 1.125rem;
+}
+.fx-recoveryticket-kicker,
+.fx-recoveryticket-field-head { display: flex; justify-content: space-between; gap: .625rem; }
+.fx-recoveryticket-title {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 1.5625rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+/* display type is pressed into the metal: a catch-light under every stroke */
+.fx-recoveryticket-title,
+.fx-recoveryticket-vert,
+.fx-recoveryticket-num,
+.fx-recoveryticket-brand { text-shadow: 0 1px 0 color-mix(in srgb, var(--chrome-hi) 72%, transparent); }
+.fx-recoveryticket-vert { text-shadow: 0 -1px 0 color-mix(in srgb, var(--chrome-hi) 72%, transparent); } /* it is turned half round */
+.fx-recoveryticket-lede { font-size: max(.7812rem, 12px); line-height: 1.35; }
+.fx-recoveryticket-field {
+  padding: .4375rem .5625rem .5rem;
+  border: 1px solid var(--fx-rt-rule);
+  border-radius: .375rem;
+  background: var(--fx-rt-well);
+}
+.fx-recoveryticket-field-head { margin-bottom: .25rem; }
+.fx-recoveryticket-hex {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: max(.7812rem, 12px);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+  cursor: text;
+}
+.fx-recoveryticket-hex > span { padding-right: 0.5em; }
+.fx-recoveryticket-hex-seed { -webkit-line-clamp: 6; line-clamp: 6; }
+.fx-recoveryticket-hex-key { -webkit-line-clamp: 4; line-clamp: 4; }
+
+.fx-recoveryticket-field.is-wiped {
+  border-style: dashed;
+  border-color: var(--fx-rt-ink);
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent-ink) 10%, transparent) 0 2px, transparent 2px .5rem),
+    var(--fx-rt-well);
+}
+.fx-recoveryticket-wiped { display: grid; gap: .1875rem; padding: .375rem 0 .3125rem; }
+.fx-recoveryticket-wiped strong {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: max(1.1875rem, 15px);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fx-recoveryticket-wiped span { font-size: max(.7812rem, 12px); line-height: 1.35; }
+
+/* --- the stub past the tear line */
+.fx-recoveryticket-stub {
+  grid-area: stub;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'id code' 'id box';
+  align-content: center;
+  gap: .625rem 1.375rem;
+  padding: 1rem 1.125rem;
+}
+/* perforation: a row of punched dots between the two notches */
+.fx-recoveryticket-stub::before {
+  content: '';
+  position: absolute;
+  left: 1.0625rem;
+  right: 1.0625rem;
+  top: -1.5px;
+  height: .1875rem;
+  background: radial-gradient(circle at center, var(--fx-rt-ink) 0 1.1px, transparent 1.55px) 0 0 / .5rem .1875rem repeat-x;
+  opacity: 0.62;
+}
+.fx-recoveryticket-id { grid-area: id; display: grid; align-content: start; gap: .1875rem; }
+.fx-recoveryticket-brand {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: max(1.0625rem, 14px);
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.fx-recoveryticket-num {
+  margin-top: .3125rem;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 2.75rem;
+  line-height: 0.82;
+  letter-spacing: 0.02em;
+}
+.fx-recoveryticket-code { grid-area: code; display: grid; align-content: end; gap: .3125rem; min-width: 0; }
+.fx-recoveryticket-code svg { display: block; width: 100%; height: 2.125rem; fill: var(--fx-rt-ink); shape-rendering: crispEdges; }
+.fx-recoveryticket-box {
+  grid-area: box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 2.625rem;
+  border: 1px dashed var(--fx-rt-ink);
+  border-radius: .3125rem;
+}
+/* once the stamp is on, the empty box under it is gone */
+.fx-recoveryticket[data-verified] .fx-recoveryticket-box { border-color: transparent; }
+
+/* the verify stamp: the one green mark on the card, because it is confirmed */
+.fx-recoveryticket-seal {
+  position: absolute;
+  inset: -.3125rem -.5625rem -.3125rem auto;
+  width: min(100% + 1.125rem, 10.75rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4375rem;
+  border: 1.5px solid var(--accent-ink);
+  border-radius: .4375rem;
+  background: linear-gradient(100deg, var(--accent) 35%, color-mix(in srgb, var(--teal) 42%, var(--accent)) 130%);
+  color: var(--accent-ink);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: max(1.125rem, 15px);
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  box-shadow: 0 .1875rem .5rem -2px color-mix(in srgb, var(--chrome-lo) 55%, transparent);
+  will-change: transform;
+}
+.fx-recoveryticket-seal::before {
+  content: '';
+  position: absolute;
+  inset: .1875rem;
+  border: 1px solid color-mix(in srgb, var(--accent-ink) 55%, transparent);
+  border-radius: .25rem;
+  pointer-events: none;
+}
+.fx-recoveryticket-seal svg { flex: none; width: .9375rem; height: .9375rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; }
+.fx-recoveryticket-seal.is-fresh::after {
+  content: '';
+  position: absolute;
+  inset: -.1875rem;
+  border: 2px solid var(--accent);
+  border-radius: .5625rem;
+  pointer-events: none;
+  animation: fx-recoveryticket-ring 520ms var(--ease-out) 70ms both;
+}
+@keyframes fx-recoveryticket-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.32, 1.9); }
+}
+
+/* ------------------------------------------------------------ action row (children)
+   Chrome and ink, like the card: these are deliberate, sealed-side actions.
+   Direct a, button and label children get the look. Wrap a child in a div to
+   opt out. data-tone="solid" marks the next step. */
+.fx-recoveryticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem .75rem;
+  padding: 1.125rem var(--fx-rt-side) 0;
+}
+.fx-recoveryticket-actions:empty { display: none; }
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label) {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: auto;
+  min-width: 0;
+  min-height: 2.625rem;
+  margin: 0;
+  padding: 0 1.125rem;
+  border: 1px solid var(--line-2);
+  border-radius: .625rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: max(.8438rem, 13px);
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: none;
+  transform: none;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(var(--on-rgb), 0.09);
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label)[data-tone='solid'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label)[data-tone='solid']::before {
+  background: rgba(var(--bg-rgb), 0.16);
+}
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label):hover {
+  border-color: var(--ink);
+  transform: none;
+}
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label):hover::before { opacity: 1; }
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label):active { transform: scale(0.97); }
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button):focus-visible,
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > label:has(input:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: .1875rem;
+}
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > button:disabled,
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+/* a file input inside a label: invisible but still focusable and clickable */
+.fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > label > input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+.fx-recoveryticket-actions > :is(span, p, small, strong) {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: max(.875rem, 13px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--dim);
+}
+
+/* ------------------------------------------------------------ wide: the landscape ticket */
+@container fx-recoveryticket (min-width: 47.5rem) {
+  /* a container query cannot restyle its own container, so the rig carries the wide values */
+  .fx-recoveryticket-rig { --fx-rt-stub: 9.5rem; width: 46.75rem; }
+  .fx-recoveryticket-kind { display: inline; }
+
+  .fx-recoveryticket-shape {
+    --fx-rt-n1: calc(100% - var(--fx-rt-cut)) 0;
+    --fx-rt-n2: calc(100% - var(--fx-rt-cut)) 100%;
+  }
+  .fx-recoveryticket-face {
+    grid-template-columns: auto auto minmax(0, 1fr) var(--fx-rt-stub);
+    grid-template-rows: auto;
+    grid-template-areas: 'qr spine body stub';
+  }
+  .fx-recoveryticket-qr { padding: 1.125rem 0 1.125rem 1.125rem; }
+  .fx-recoveryticket-spine {
+    grid-template-columns: auto;
+    grid-template-areas: 'plus' 'vert' 'frame';
+    justify-items: center;
+    padding: 1.25rem 2px 1.25rem .625rem;
+  }
+  .fx-recoveryticket-vert { align-self: center; justify-self: center; font-size: 1.6875rem; }
+  .fx-recoveryticket-vert-sub { display: none; }
+  .fx-recoveryticket-mark-plus,
+  .fx-recoveryticket-mark-frame { justify-self: center; }
+  .fx-recoveryticket-body { padding: 1.125rem 1.125rem 1.125rem .625rem; }
+  .fx-recoveryticket-hex-seed { -webkit-line-clamp: 4; line-clamp: 4; }
+  .fx-recoveryticket-hex-key { -webkit-line-clamp: 2; line-clamp: 2; }
+
+  .fx-recoveryticket-stub {
+    display: flex;
+    flex-direction: column;
+    gap: .625rem;
+    padding: 1.125rem 1rem 1.125rem 1.125rem;
+  }
+  .fx-recoveryticket-stub::before {
+    left: -1.5px;
+    right: auto;
+    top: 1.0625rem;
+    bottom: 1.0625rem;
+    width: .1875rem;
+    height: auto;
+    background: radial-gradient(circle at center, var(--fx-rt-ink) 0 1.1px, transparent 1.55px) 0 0 / .1875rem .5rem repeat-y;
+  }
+  .fx-recoveryticket-code svg { height: 1.875rem; }
+  .fx-recoveryticket-box { margin-top: auto; }
+}
+
+/* ------------------------------------------------------------ reduced motion: nothing travels, nothing loops */
+@media (prefers-reduced-motion: reduce) {
+  .fx-recoveryticket[data-phase='feeding'] .fx-recoveryticket-led::after { animation: none; }
+  .fx-recoveryticket-seal.is-fresh::after { display: none; }
+  .fx-recoveryticket-glint { display: none; }
+  .fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label),
+  .fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label):active { transition: none; transform: none; }
+}
