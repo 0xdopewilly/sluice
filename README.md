@@ -1,0 +1,137 @@
+# Sluice
+
+A post-quantum vault for people who let bots trade Pump.fun tokens on X Layer.
+
+A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
+
+Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts, the app and the scripts here were written during the event. Sluice uses Fusebox, an earlier project by the same builder, for one check: a daily cap circuit that every new session has to pass.
+
+| Folder | What is in it |
+| --- | --- |
+| `contracts/` | The vault, the factories, the session policy, the canary, and their tests (Foundry) |
+| `app/` | The website and console (Vite, React, viem) |
+| `app/scripts/` | The script that checks every post-quantum signature of the public vault |
+
+`contracts/src/interfaces/ITapeout.sol` and `contracts/src/libraries/Sockets.sol` come from Fusebox and are unchanged.
+
+## Three keys
+
+| Key | Scheme | Where it lives | What it can do |
+| --- | --- | --- | --- |
+| Hot | ECDSA (secp256k1) | On the bot | Trade inside the signed limits |
+| Warm | ML-DSA-65 (FIPS 204) | In your browser, encrypted with your password | Start a session, stop everything, take back the trading balance |
+| Cold | SLH-DSA-SHA2-128s (FIPS 205) | On your Recovery Card, offline | Open the cold chamber, replace the warm key |
+
+The vault checks the warm and cold signatures with X Layer's own precompiles, `0x786C617965720000000000000000000000000100` for ML-DSA-65 and `0x786C617965720000000000000000000000000101` for SLH-DSA. Every signature covers the chain, the vault, the action, a counter and an end time, so it cannot be used twice or anywhere else.
+
+The app signs inside the page with [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum). The public arena vault below was created and run with X Layer's official SDK, `xlayer-pqc` from [okx/xlayer-sdk](https://github.com/okx/xlayer-sdk/tree/main/pqc/js). The check script shows that the two agree with each other and with the chain.
+
+## On X Layer mainnet (chain 196)
+
+| What | Address |
+| --- | --- |
+| Vault factory, with the partner share | [0xE263ab4aC43841A957795bdd2053646B41d22f4D](https://www.oklink.com/xlayer/address/0xE263ab4aC43841A957795bdd2053646B41d22f4D) |
+| Session policy, up to 2 OKB a day | [0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20](https://www.oklink.com/xlayer/address/0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20) |
+| Session policy, up to 200 OKB a day | [0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468](https://www.oklink.com/xlayer/address/0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468) |
+| First factory, made the arena vault | [0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3](https://www.oklink.com/xlayer/address/0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3) |
+| First session policy, used by the arena vault | [0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9](https://www.oklink.com/xlayer/address/0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9) |
+| Quantum canary | [0x44245f9815B9a6D238e09e21837f352E7A4d6C36](https://www.oklink.com/xlayer/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) |
+| Public arena vault | [0x3479DC1fA96AF60fa74B043edF17E8598ec587ED](https://www.oklink.com/xlayer/address/0x3479DC1fA96AF60fa74B043edF17E8598ec587ED) |
+
+The source of both factories, all three policies, the canary and the public arena vault is published on Sourcify as an exact match. Both factories deploy the same vault code.
+
+The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The Defend screen can show this on the live arena vault for free, as a simulation.
+
+## The public arena
+
+The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber.
+
+These are the vault's own post-quantum transactions, in order:
+
+| Action | Key | Transaction |
+| --- | --- | --- |
+| Opened the cold chamber with the Recovery Card key | Cold, SLH-DSA | [0x346006da…8efcbc](https://www.oklink.com/xlayer/tx/0x346006daf77f6132870cca5d1bd410ebe8710d9f4cbd56045fc3d52ba58efcbc) |
+| Started a session | Warm, ML-DSA | [0x9a15aa6d…212bfd](https://www.oklink.com/xlayer/tx/0x9a15aa6d326b802ba920a8c218a15e7b983641b6e8729b09e6cfe5e40f212bfd) |
+| Took back part of the trading balance | Warm, ML-DSA | [0xba7856c7…b29cd8](https://www.oklink.com/xlayer/tx/0xba7856c789c7f15c29114e002b46b4a941926a5978c3a80698e8708d5cb29cd8) |
+| Stopped every session (kill switch) | Warm, ML-DSA | [0x91dcc96c…bedd24](https://www.oklink.com/xlayer/tx/0x91dcc96c7940acf20a696de89ad2ea2dce17f9f7c258d2914864b77960bedd24) |
+| Replaced the warm key, which reopened the vault | Cold, SLH-DSA | [0x66394e27…71109c](https://www.oklink.com/xlayer/tx/0x66394e27aae15797e870a499423d8fb1abf9d430347e79407fd40b42cc71109c) |
+| Started the public session with the new warm key | Warm, ML-DSA | [0x095424f4…f56cf8](https://www.oklink.com/xlayer/tx/0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8) |
+
+We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
+
+| Action with the public bot key | Result | Transaction |
+| --- | --- | --- |
+| Tried to spend 1,000 WOKB | Refused with `OverPerTxCap` | [0xd6081274…ab4915a](https://www.oklink.com/xlayer/tx/0xd608127491e2e6495d321ae4f0658e9bc815835ad1bd31f17f10426b2ab4915a) |
+| Bought a token for 0.0005 WOKB | Allowed | [0x9ddbddf1…5781435](https://www.oklink.com/xlayer/tx/0x9ddbddf1991158435dcfe91b34f4e961b2650ff18bea66088c6ba94b75781435) |
+| Sold it again | Allowed, and part of the sale went to the cold chamber | [0xcd4c1ed4…433cef4](https://www.oklink.com/xlayer/tx/0xcd4c1ed491e282b6a39853f79ef43c5a52683d2f639abf67b2ac89ce3433cef4) |
+
+## Reproducible verification steps
+
+You need Node 22 or newer. No wallet and no key is needed, and nothing is sent to the chain. Every step starts in the main folder of this repository.
+
+**1. Check every post-quantum signature of the arena vault**
+
+`xlayer-pqc` is not on npm yet, so it is installed from a clone of X Layer's repository.
+
+```sh
+cd app
+npm install
+git clone --depth 1 https://github.com/okx/xlayer-sdk.git ../xlayer-sdk
+npm install --no-save --install-links ../xlayer-sdk/pqc/js
+node scripts/verify-xlayer-pqc.mjs
+```
+
+For each transaction the script reads the calldata from mainnet, rebuilds the exact 32 bytes that were signed, and asks the official SDK, the library the app uses, and the live precompile. All three have to say yes. Then it changes one bit, and all three have to say no.
+
+**2. Ask the vault yourself**
+
+```sh
+cast call 0x3479DC1fA96AF60fa74B043edF17E8598ec587ED "coldBalance()(uint256)" --rpc-url https://rpc.xlayer.tech
+cast call 0x3479DC1fA96AF60fa74B043edF17E8598ec587ED "pqNonce()(uint256)" --rpc-url https://rpc.xlayer.tech
+```
+
+The first is what the cold chamber holds. The second counts the post-quantum actions the vault has accepted.
+
+**3. Run the contract tests**
+
+```sh
+git submodule update --init
+cd contracts
+forge test --match-path "test/sluice/*" --no-match-path "test/sluice/Fork*.t.sol"
+forge test --match-path "test/sluice/Fork*.t.sol" --fork-url https://rpc.xlayer.tech
+```
+
+`LeakedKey.t.sol` plays the thief: a fake token, a pool pushed to a bad price, and buying and selling over and over. The last command trades against a copy of the live chain.
+
+**4. Run the app**
+
+```sh
+cd app
+npm install
+npm run dev
+```
+
+## Business model
+
+Sluice takes 0.25% of each sale a session makes, before the cold chamber gets its share. Creating a vault, deposits, withdrawals and sweeps are free of Sluice fees. The rate and the address it pays are fixed when the factory is deployed, and the contract refuses any rate above 1%.
+
+**Partners keep half.** A trading app or bot that brings a trader names its own address when the vault is made. From then on half of that vault's fee is theirs. The fee collects in a small `FeeSplit` contract, and anyone can call `pay()` to send both halves out. The shares cannot be changed, a partner gets no key, and the trader pays the same with or without one. A trader can also name their own second address, which works as a discount.
+
+| Sales in a month | Fee | Partner | Sluice |
+| --- | --- | --- | --- |
+| $100,000 | $250 | $125 | $125 |
+| $1,000,000 | $2,500 | $1,250 | $1,250 |
+
+A new session costs Sluice $0.001 for the Fusebox check. That is earned back after $0.40 of sales, or $0.80 with a partner. The Partners page reads the real totals from the contract. They are small, because this is new.
+
+## What comes next
+
+Vaults made today trade on one exchange, the V2 exchange where Pump.fun tokens trade on X Layer. That is fixed in their code. After the event we plan a new vault version that also trades on Uniswap V3 and through OKX DEX. The keys, the limits, the cold chamber and the partner share stay the same. None of this is built yet.
+
+## What it does not protect against
+
+- A stolen bot key can still make bad trades inside your price range, up to the daily limit, and sell the tokens you listed at the low end of that range. The cold chamber is not affected.
+- If a token falls below your range, the bot cannot sell it until you sign a new range.
+- X Layer itself, the trading pools and your own wallet still use today's signatures. Sluice adds post-quantum control over its vaults. It does not change the chain.
+- If you lose the Recovery Card, nobody can open the cold chamber, and that includes us.
+- The contracts have tests but no paid audit. Start small.
