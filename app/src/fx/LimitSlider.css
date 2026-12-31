@@ -37,6 +37,9 @@
 .fx-limit:hover .fx-limit-bar { opacity: 1; }
 .is-live .fx-limit-bar { height: 2rem; margin-top: -1rem; opacity: 1; background: var(--accent-ink); transition: height var(--dur-2) var(--ease-out), margin var(--dur-2) var(--ease-out); }
 
+.fx-limit-note { position: absolute; right: var(--s-4); top: 0; height: 100%; display: flex; align-items: center; color: var(--dim); font-size: max(.875rem, 13px); pointer-events: none; }
+.fx-limit-note.is-over { color: var(--danger); }
+
 .fx-limit-track input[type='range'] {
   -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
   background: transparent; opacity: 0; cursor: grab; touch-action: pan-y;

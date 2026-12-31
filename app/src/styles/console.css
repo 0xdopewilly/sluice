@@ -79,3 +79,7 @@
 
 .console-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 .console-top > a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-size: var(--t-body); text-underline-offset: .1875rem; }
+
+.console-help { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.console-help a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-size: var(--t-body); text-underline-offset: .1875rem; }
+.console-help .guide-me { min-height: var(--tap); }

@@ -105,7 +105,7 @@ button.navmenu { display: none; position: relative; width: var(--tap); height: v
   .navsheet a[aria-current] { background: rgba(var(--on-rgb), 0.08); }
 }
 @media (max-width: 520px) {
-  .connect .wide { display: none; }
+  .pill .wide { display: none; }
   .nav .brand .mark { letter-spacing: 0.12em; }
   .navright { gap: var(--s-2); }
   .btn-k.connect { padding: 0 1.125rem; }

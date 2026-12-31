@@ -4,7 +4,7 @@ import type { Bow } from './models';
 /* A 3D model on the page. The library is fetched when the first model comes
    near the screen, so it never delays the page. Pictures only: everything a
    model says is also in the words beside it. */
-export type ModelKind = 'gate' | 'ratchet' | 'chamber' | 'lattice' | 'vault' | 'logo' | { bow: Bow; can: number[] };
+export type ModelKind = 'gate' | 'ratchet' | 'chamber' | 'lattice' | 'vault' | 'logo' | 'coin' | { bow: Bow; can: number[] };
 
 export function Model({ kind, className = '', within }: { kind: ModelKind; className?: string; /** the block whose hover drives the model */ within?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);

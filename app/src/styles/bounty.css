@@ -96,3 +96,7 @@
   .bt-done li a { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .bt * { animation: none !important; transition: none !important; } }
+
+.bt-remind { margin: 0; }
+.bt-count { display: flex; align-items: center; gap: var(--s-3); color: var(--dim); font-size: var(--t-body); }
+.bt-count .fx-ring { width: 2.5rem; height: 2.5rem; }

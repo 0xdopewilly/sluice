@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import './LimitSlider.css';
 
 /* LimitSlider. The whole row is the slider.
@@ -7,6 +7,9 @@ import './LimitSlider.css';
    its leading edge, and stepped values show their stops as dots.
    The slab is green only while the value is moving. Let go and it turns to
    chrome: the limit is set.
+
+   Money sliders are not even: the first half of the track covers only the small
+   amounts, so a slip of the hand cannot turn 0.01 into 1.
 
    A real range input does the work underneath, so arrows, Page Up, Home and
    End all behave. The figure on the right is a real field, for exact amounts
@@ -24,6 +27,7 @@ export type LimitSliderProps = {
   disabled?: boolean;
 };
 
+const FINE = 1000, BEND = 2.5;   // positions on the track, and how much room the small amounts get
 const places = (step: number) => (String(step).split('.')[1] ?? '').length;
 
 export function LimitSlider({ label, value, onChange, min, max, step, unit, disabled = false }: LimitSliderProps) {
@@ -31,10 +35,18 @@ export function LimitSlider({ label, value, onChange, min, max, step, unit, disa
   const [live, setLive] = useState(false);
   const n = Number(value);
   const known = value.trim() !== '' && Number.isFinite(n) && n >= 0;
-  const p = known ? Math.min(1, Math.max(0, (n - min) / (max - min))) : 0;
-  const count = Math.round((max - min) / step);
+  const count = Math.round((max - min) / step), bend = min > 0 && max / min >= 20 ? BEND : 1;
+  const p = known ? Math.min(1, Math.max(0, (n - min) / (max - min))) ** (1 / bend) : 0;
   const stops = count <= 12 ? Array.from({ length: count - 1 }, (_, i) => (i + 1) / count) : [];
-  const set = (v: number) => onChange(String(Number(v.toFixed(places(step)))));
+  const set = (v: number) => onChange(String(Number(Math.min(max, Math.max(min, v)).toFixed(places(step)))));
+  const slide = (t: number) => set(min + Math.round(((max - min) * (t / FINE) ** bend) / step) * step);
+  // Keys move by one real step, wherever the handle is.
+  const keys = (e: KeyboardEvent) => {
+    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (by) { e.preventDefault(); set((known ? n : min) + by * step); }
+    setLive(true);
+  };
+  const note = !known ? '' : n > max ? 'Above the slider' : n === min ? 'Lowest' : '';
 
   return (
     <div className={`fx-limit ${live ? 'is-live' : ''} ${known ? '' : 'is-bad'} ${disabled ? 'is-off' : ''}`.trim()} style={{ '--p': p } as CSSProperties}>
@@ -43,11 +55,12 @@ export function LimitSlider({ label, value, onChange, min, max, step, unit, disa
         {stops.map((s) => <i key={s} className="fx-limit-stop" style={{ left: `${s * 100}%` }} aria-hidden="true" />)}
         <span className="fx-limit-slab" aria-hidden="true"><span className="fx-limit-label">{label}</span></span>
         <span className="fx-limit-bar" aria-hidden="true" />
-        <input id={id} type="range" min={min} max={max} step={step} value={known ? Math.min(max, Math.max(min, n)) : min} disabled={disabled}
-          aria-valuetext={`${value} ${unit}`}
-          onChange={(e) => set(Number(e.target.value))}
+        {note && <span className={`fx-limit-note ${n > max ? 'is-over' : ''}`} aria-hidden="true">{note}</span>}
+        <input id={id} type="range" min={0} max={FINE} step={1} value={Math.round(p * FINE)} disabled={disabled}
+          aria-valuetext={`${value} ${unit}${note ? `, ${note.toLowerCase()}` : ''}`}
+          onChange={(e) => slide(Number(e.target.value))}
           onPointerDown={() => setLive(true)} onPointerUp={() => setLive(false)} onPointerCancel={() => setLive(false)}
-          onKeyDown={() => setLive(true)} onKeyUp={() => setLive(false)} onBlur={() => setLive(false)} />
+          onKeyDown={keys} onKeyUp={() => setLive(false)} onBlur={() => setLive(false)} />
       </div>
       <span className="fx-limit-value">
         <input type="text" inputMode="decimal" value={value} disabled={disabled} aria-label={`${label}, exact amount in ${unit}`} aria-invalid={!known}

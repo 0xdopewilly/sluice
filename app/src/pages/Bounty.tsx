@@ -7,6 +7,8 @@ import { seal } from '../seal';
 import { island } from '../console/tx';
 import { BOUNTY, sayErr } from '../site';
 import { StepRing } from '../fx/StepRing';
+import { Remind } from '../console/Remind';
+import { setGuided } from '../guided';
 import { useTester, when } from '../useTester';
 import type { BountyProps } from './load';
 import '../styles/bounty.css';
@@ -33,6 +35,7 @@ const readDraft = (): Record<string, string> => { try { return JSON.parse(localS
 function Report({ x, account, vault, wallet, again, onSent }: { x: string; account: Address; vault: Address; wallet: BountyProps['wallet']; again: boolean; onSent: () => void }) {
   const [a, setA] = useState(readDraft), [quote, setQuote] = useState(false), [busy, setBusy] = useState(false), [said, setSaid] = useState('');
   const put = (id: string, v: string) => setA((was) => { const now = { ...was, [id]: v }; try { localStorage.setItem(DRAFT, JSON.stringify(now)); } catch { /* it still sends */ } return now; });
+  const enough = ASKS.filter((q) => q.min > 0 && (a[q.id] ?? '').trim().length >= q.min).length, asked = ASKS.filter((q) => q.min > 0).length;
   const short = ASKS.find((q) => (a[q.id] ?? '').trim().length < q.min);
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -50,6 +53,7 @@ function Report({ x, account, vault, wallet, again, onSent }: { x: string; accou
   }
   return (
     <form className="bt-form" onSubmit={submit} noValidate>
+      <div className="bt-count"><StepRing done={enough} of={asked} /><span>{enough === asked ? 'Ready to send' : `${enough} of ${asked} answered`}</span></div>
       {ASKS.map((q) => (
         <label key={q.id} htmlFor={`bt-${q.id}`}>
           <strong>{q.ask}</strong>
@@ -93,18 +97,18 @@ function Prize({ account, wallet, win, paid, onPaid }: { account: Address; walle
 }
 
 /* ---------------------------------------------------------------- the page */
-function Join() {
+function Join({ onJoin }: { onJoin: () => void }) {
   const [x, setX] = useState(''), [bad, setBad] = useState(false);
   function join(e: FormEvent) {
     e.preventDefault();
     const name = x.trim().replace(/^(https?:\/\/)?(www\.)?(x|twitter)\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
     if (!/^\w{1,15}$/.test(name)) { setBad(true); return; }
-    saveTester({ x: name });
+    saveTester({ x: name }); setGuided(true); onJoin();
   }
   return (
     <form className="bt-join" onSubmit={join} noValidate>
       <label htmlFor="bt-x">Your X handle<input id="bt-x" value={x} onChange={(e) => { setX(e.target.value); setBad(false); }} placeholder="@you" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={bad} aria-describedby="bt-x-say" /></label>
-      <button className="primary">Join the bounty</button>
+      <button className="primary">Join and start</button>
       <p id="bt-x-say" role={bad ? 'alert' : undefined}>{bad ? 'That does not look like an X handle.' : 'If you win, we name you on X with it. It is saved in this browser and sent with your report.'}</p>
     </form>
   );
@@ -134,6 +138,13 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
     setLooking(0); setLooked('');
     try { const f = await findSteps(progress.vault, setLooking); await reload(); setLooked(f ? '' : 'X Layer has no steps for this vault yet.'); } catch { setLooked('X Layer did not answer. Try again in a minute.'); } finally { setLooking(null); }
   }
+  // The guide's last button lands on the form itself.
+  const form = tester && account && all && !entry?.reported;
+  useEffect(() => {
+    if (!form || !location.hash.includes('/report')) return;
+    const t = setTimeout(() => { const at = document.getElementById('report'); if (at) scrollTo({ top: at.getBoundingClientRect().top + scrollY - 96, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 700);   // after the page has slid in
+    return () => clearTimeout(t);
+  }, [form]);
   const finished = STEPS.filter((s) => progress?.done[s.id]), left = STEPS.filter((s) => !progress?.done[s.id]);
   const proof = (id: StepId) => { const d = progress!.done[id]!; return d.hash ? <a className="mono" href={explorerTx(d.hash)} target="_blank" rel="noreferrer">{when(d.at)}</a> : <a className="mono" href={explorerAddr(progress!.vault!)} target="_blank" rel="noreferrer">Your vault</a>; };
 
@@ -150,22 +161,23 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
             <div><dt>Each gets</dt><dd>${BOUNTY.prize}</dd></div>
           </dl>
           <p>{entry?.funded ? <>The prize money is already locked in <a href={explorerAddr(BOUNTY.contract!)} target="_blank" rel="noreferrer">the contract</a>. </> : ''}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>
-          {!tester ? !closed && <Join /> : <p className="bt-who">You joined as <strong>@{tester.x}</strong></p>}
+          {!tester ? !closed && <Join onJoin={() => open('create')} /> : <p className="bt-who">You joined as <strong>@{tester.x}</strong></p>}
           {tester && !account && <button className="primary bt-connect" onClick={connect}>Connect your wallet</button>}
           {!tester && <p>New to this? <a href="#/guide">Rob our vault first</a>. It is free and takes two minutes.</p>}
         </div>
 
         <div className="bt-card">
           <header>
-            <div><h2>{all ? 'All nine are done' : waiting ? 'Day 1 is done' : 'Nine steps, two days'}</h2><p role="status">{failed ? 'X Layer did not answer. This page tries again when you come back to it.' : waiting ? `Day 2 opens for you on ${when(progress!.day2!)}.` : `${n} of ${STEPS.length} done`}</p></div>
+            <div><h2>{all ? 'All nine are done' : waiting ? 'Day 1 is done' : 'Nine steps over two days'}</h2><p role="status">{failed ? 'X Layer did not answer. This page tries again when you come back to it.' : waiting ? `Day 2 opens for you on ${when(progress!.day2!)}.` : `${n} of ${STEPS.length} done`}</p></div>
             <StepRing done={n} of={STEPS.length} />
           </header>
+          {waiting && <p className="bt-remind"><Remind at={progress!.day2!} /></p>}
           {left.length > 0 && <ol className="bt-left">
             {left.map((s, i) => (
               <li key={s.id} className={i === 0 && !waiting ? 'is-next' : ''}>
                 <i aria-hidden="true" />
                 <div><h3>{s.title}</h3>{i === 0 && <p>{s.how}</p>}</div>
-                {i === 0 && tester && account && !waiting && !closed ? <button className="primary" onClick={() => open(s.tab)}>Take me there</button> : <span>Day {s.day}</span>}
+                {i === 0 && tester && account && !waiting && !closed ? <button className="primary" onClick={() => { setGuided(true); open(s.tab); }}>{n === 0 ? 'Start step 1' : `Go to step ${n + 1}`}</button> : <span>Day {s.day}</span>}
               </li>
             ))}
           </ol>}

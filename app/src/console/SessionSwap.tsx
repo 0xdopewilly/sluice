@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { type Address, formatEther, formatUnits, getAddress, isAddress, parseEther } from 'viem';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
-import { keystore, loadWarmBlob } from '../keystore';
+import { keystore } from '../keystore';
 import { getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, GAS, type Order, type Pool } from '../actions';
 import { sayErr, type ConsoleProps } from '../site';
 import { NumberFlow } from '../ui';
 import { LimitSlider } from '../fx/LimitSlider';
-import { PasswordField } from '../fx/PasswordField';
 import { Choice } from '../fx/Choice';
 import { SessionStatus, okb, useSession, useSessionsCovered } from './SessionStatus';
 import { island, reasonOf } from './tx';
 import { NoVault } from './NoVault';
+import { Unlock } from './Unlock';
 import '../styles/console-session.css';
 
 const HOURS = [[1, '1 hour'], [24, '24 hours'], [168, '7 days']] as const;
@@ -21,29 +21,32 @@ const perToken = (price: bigint, decimals: number) => (Number(price) * 10 ** dec
 
 type TokenInfo = { symbol: string; decimals: number; pool: Pool };
 type Band = { min: bigint; max: bigint };
+type Hot = { free: bigint; cap: bigint; held: bigint };   // what the bot can use, the most the hot side keeps, and the coin it holds now
+const wei = (s: string) => { try { return parseEther(s || '0'); } catch { return null; } };
+/* Every amount starts at the lowest that still works, so a first try cannot cost much. Larger is a choice. */
+const LOW = { fund: '0.002', daily: '0.01', perTx: '0.01', trade: '0.001' }, LOW_BIG = { fund: '0.5', daily: '1', perTx: '1', trade: '0.5' };
 
 /* Session and swap. The vault's own reading of the session on top, the two
    things you set up on the left, the trade on the right. */
 export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const session = useMemo(() => getSessionKey(), []);
-  const [pw, setPw] = useState('');
-  const [fundOkb, setFundOkb] = useState('0.003');
-  const [dailyOkb, setDailyOkb] = useState('0.1');
-  const [perTxOkb, setPerTxOkb] = useState('0.05');
+  const [fundOkb, setFundOkb] = useState(LOW.fund);
+  const [dailyOkb, setDailyOkb] = useState(LOW.daily);
+  const [perTxOkb, setPerTxOkb] = useState(LOW.perTx);
   const [tokens, setTokens] = useState<Address[]>([KNOWN_TOKENS[0].address]);   // what the next session may trade
   const [token, setToken] = useState<Address>(KNOWN_TOKENS[0].address);
   const [paste, setPaste] = useState('');
   const [badToken, setBadToken] = useState('');
-  const [bandPct, setBandPct] = useState('30');
-  const [hours, setHours] = useState<number>(24);
+  const [bandPct, setBandPct] = useState('10');   // 5 is so tight that a small coin often leaves it before you can sell
+  const [hours, setHours] = useState<number>(1);
+  const [hot, setHot] = useState<Hot | null>(null);
   const [slip, setSlip] = useState<number>(3);
   const [meta, setMeta] = useState<Record<string, TokenInfo>>({});
   const [band, setBand] = useState<Band | 'old' | null>(null);   // what the vault holds for this key and token
-  const [tradeOkb, setTradeOkb] = useState('0.002');
+  const [tradeOkb, setTradeOkb] = useState(LOW.trade);
   const [quote, setQuote] = useState<string>('');
   const [cold, setCold] = useState<string>('');
   const [busy, setBusy] = useState('');
-  const [badPw, setBadPw] = useState(false);
   const [beat, setBeat] = useState(0);
   const info = useSession(vault, session.address, beat);
   // The vault's own session policy says how big it may trade, and pays the Fusebox fee.
@@ -54,7 +57,7 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
     pub.readContract({ address: vault, abi: vaultAbi, functionName: 'fusePolicy' })
       .then(async (at) => { const most = await pub.readContract({ address: at, abi: policyAbi, functionName: 'maxDailyCap' }); if (!on) return;
         setPolicy({ at, most });
-        if (most > parseEther('2')) { setDailyOkb('10'); setPerTxOkb('1'); setFundOkb('1'); setTradeOkb('0.5'); }   // a large vault starts from larger numbers
+        if (most > parseEther('2')) { setDailyOkb(LOW_BIG.daily); setPerTxOkb(LOW_BIG.perTx); setFundOkb(LOW_BIG.fund); setTradeOkb(LOW_BIG.trade); }
       })
       .catch(() => { /* an older vault: the vault still refuses anything over its limit */ });
     return () => { on = false; };
@@ -64,6 +67,16 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   const need = () => { island.failed(vault ? 'No wallet connected' : 'No vault yet', vault ? 'Connect a wallet to send this.' : 'Create a vault first.'); log(vault ? 'Connect a wallet first.' : 'Create a vault first.'); };
 
   useEffect(() => { refreshCold(); }, [vault]);
+  useEffect(() => {
+    let on = true;
+    if (!vault) { setHot(null); return; }
+    Promise.all([
+      pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotAvailable' }) as Promise<bigint>,
+      pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotCap' }) as Promise<bigint>,
+      balanceOf(token, vault),
+    ]).then(([free, cap, held]) => on && setHot({ free, cap, held }), () => {});
+    return () => { on = false; };
+  }, [vault, token, beat]);
   async function readToken(t: Address): Promise<TokenInfo> {
     const [m, pool] = await Promise.all([tokenMeta(t), readPool(t)]);
     const known = KNOWN_TOKENS.find((k) => k.address === t);
@@ -78,6 +91,13 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
     read();
     return () => { on = false; clearTimeout(t); };
   }, []);
+  // A small coin can leave its price range in minutes, so a running session keeps an eye on it.
+  const running = info?.state === 'live';
+  useEffect(() => {
+    if (!running) return;
+    const h = setInterval(() => { if (!document.hidden) readToken(token).catch(() => {}); }, 20_000);
+    return () => clearInterval(h);
+  }, [running, token]);
   useEffect(() => {
     let on = true; setBand(null);
     if (vault) pub.readContract({ address: vault, abi: vaultAbi, functionName: 'bandOf', args: [session.address, token] })
@@ -102,17 +122,6 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
     const c = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'coldBalance' }) as bigint;
     setCold(formatEther(c));
   }
-  async function unlock() {
-    if (!vault) return need();
-    const hash = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash' }).catch(() => null);
-    if (!hash) return island.failed('The vault could not be read', 'Try again in a moment.');
-    const blob = loadWarmBlob(hash); if (!blob) { island.failed('No warm key here', 'Use the browser you made the vault in, or go to Defend and make a new key with your Recovery Card.'); return log('No warm key in this browser.'); }
-    try {
-      const got = await keystore.unlockWarm(blob, pw);
-      if (got.mldsaPkHash.toLowerCase() !== hash.toLowerCase()) { await keystore.lock(); island.failed('Wrong warm key', 'The key in this browser belongs to a different vault.'); return log('The warm key in this browser belongs to a different vault.'); }
-      setWarmUnlocked(true); setBadPw(false); setPw(''); log('Warm key unlocked.');
-    } catch { setBadPw(true); log('Wrong password.'); }
-  }
   async function doQuote() {
     try {
       const t = await readToken(token), out = quoteOf(t.pool, 0, parseEther(tradeOkb || '0'));
@@ -124,7 +133,7 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   async function fund() {
     if (!wallet || !vault) return need();
     setBusy('fund'); island.pending('Funding the hot side', `${fundOkb} OKB into the vault`);
-    try { const h = await send(wallet, vault, vaultAbi, 'depositHotNative', [], parseEther(fundOkb || '0')); log(`Hot side funded with ${fundOkb} OKB`, explorerTx(h)); island.mined('Hot side funded', h); }
+    try { const h = await send(wallet, vault, vaultAbi, 'depositHotNative', [], parseEther(fundOkb || '0')); log(`Hot side funded with ${fundOkb} OKB`, explorerTx(h)); island.mined('Hot side funded', h); setBeat((b) => b + 1); refreshCold(); }
     catch (e: any) { log('Funding failed: ' + e.message); island.failed('Funding failed', reasonOf(e)); } finally { setBusy(''); }
   }
   async function register() {
@@ -168,11 +177,12 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   }
 
   // The same two rules the vault applies to a buy, read out before you press it.
-  const size = (() => { try { return parseEther(tradeOkb || '0'); } catch { return null; } })();
+  const size = wei(tradeOkb), adding = wei(fundOkb), dailyWei = wei(dailyOkb), perTxWei = wei(perTxOkb);
   const live = info?.state === 'live' ? info : null;
   const dec = meta[token]?.decimals ?? 18;
   const checks = live && size !== null ? [
     { ok: size <= live.perTx, yes: `Inside the ${okb(live.perTx)} OKB limit per trade`, no: `Over the ${okb(live.perTx)} OKB limit per trade` },
+    ...(hot ? [{ ok: size <= hot.free, yes: `The hot side holds ${okb(hot.free)} OKB`, no: `The hot side holds only ${okb(hot.free)} OKB. ${hot.held > 0n ? 'Sell first' : 'Fund it first'}` }] : []),
     { ok: size <= live.daily - live.spent, yes: `Fits in the ${okb(live.daily - live.spent)} OKB left today`, no: `Only ${okb(live.daily > live.spent ? live.daily - live.spent : 0n)} OKB is left today` },
     ...(band && band !== 'old' ? [band.max === 0n
       ? { ok: false, yes: '', no: 'This session was not signed for this token' }
@@ -182,9 +192,16 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   const priced = tokens.every((t) => meta[t]?.pool.exists);
   const range = (t: TokenInfo) => { const m = marketAround(token, spotPrice(t.pool), Math.min(99, Number(bandPct) || 0)); return `${t.symbol} is at ${perToken(spotPrice(t.pool), t.decimals)} WOKB. The key can sell it at ${perToken(m.minPrice, t.decimals)} or more and buy it at ${perToken(m.maxPrice, t.decimals)} or less.`; };
   const bandOk = Number(bandPct) > 0 && Number(bandPct) < 100;
+  // Has the coin left the range that was signed? Then the vault refuses the trade, and only a new range helps.
+  const spot = meta[token]?.pool.exists ? spotPrice(meta[token].pool) : null;
+  const moved = !!live && !!band && band !== 'old' && band.max > 0n && spot !== null && ((hot?.held ?? 0n) > 0n ? spot * 996n < band.min * 1000n : spot * 1004n > band.max * 1000n);
+  const limitsOk = bandOk && !!dailyWei && !!perTxWei && perTxWei <= dailyWei && dailyWei <= policy.most;
+  const overflow = hot && adding ? hot.free + adding - hot.cap : 0n;   // what would go straight into the savings
+  // What the guide lights next (see Coach). Nothing here changes what a button does.
+  const setup = !live || moved, holding = (hot?.held ?? 0n) > 0n, canBuy = !!live && checks.every((c) => c.ok);
 
   return (
-    <section className="sw">
+    <section className="sw" data-state={info?.state} data-moved={moved || undefined}>
       <div className="cv-head">
         <h2>Run a session</h2>
         <p>Give a bot a key that can trade inside your limits and nothing else. {vault
@@ -213,27 +230,26 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
             </div>
             {badToken && <p className="cv-error" role="alert">{badToken}</p>}
           </div>
-          <LimitSlider label="Most per day" value={dailyOkb} onChange={setDailyOkb} min={0} max={big ? 200 : 2} step={big ? 1 : 0.01} unit="OKB" />
-          <LimitSlider label="Most per trade" value={perTxOkb} onChange={setPerTxOkb} min={0} max={big ? 200 : 2} step={big ? 1 : 0.01} unit="OKB" />
+          <div className="sw-limits" data-guide={setup && warmUnlocked ? 'limits' : undefined}>
+          <LimitSlider label="Most per day" value={dailyOkb} onChange={setDailyOkb} min={big ? 1 : 0.01} max={big ? 200 : 2} step={big ? 1 : 0.01} unit="OKB" />
+          <LimitSlider label="Most per trade" value={perTxOkb} onChange={setPerTxOkb} min={big ? 1 : 0.01} max={big ? 200 : 2} step={big ? 1 : 0.01} unit="OKB" />
           <LimitSlider label="Price may move" value={bandPct} onChange={setBandPct} min={5} max={95} step={5} unit="%" />
           {bandOk ? tokens.map((t) => <p key={t} className="sw-range">{meta[t]?.pool.exists ? range(meta[t]) : `Reading the price of ${nameOf(t)}.`}</p>) : <p className="cv-error" role="alert">Set a price range between 1 and 99 percent.</p>}
           <Choice label="The session ends after" value={hours} onChange={setHours} options={HOURS} />
+          </div>
+          {moved && <p className="cv-error" role="alert">The price of {nameOf(token)} left the range you signed, so the vault refuses this trade. Register the session again to sign a new range.</p>}
           {band === 'old' && <p className="sw-note" role="status">This vault is from an older version. It cannot start new sessions, but the Defend screen still opens it.</p>}
+          {(!dailyWei || !perTxWei) && <p className="cv-error" role="alert">Both limits need an amount above zero.</p>}
           {Number(perTxOkb) > Number(dailyOkb) && <p className="cv-error" role="alert">The limit per trade cannot be more than the limit per day.</p>}
           {Number(dailyOkb) > Number(formatEther(policy.most)) && <p className="cv-error" role="alert">This vault was made for {formatEther(policy.most)} OKB a day at most.</p>}
           {covered === 0 && <p className="sw-note" role="status">New sessions are paused. The prepaid Fusebox fee has run out, so registering would fail until it is topped up.</p>}
           {warmUnlocked
-            ? <button className="primary" onClick={register} disabled={busy === 'register' || !bandOk || !priced}>{busy === 'register' ? 'Registering' : 'Register the session'}</button>
-            : (
-              <div className="sw-unlock">
-                <PasswordField value={pw} onChange={(v) => { setPw(v); setBadPw(false); }} label="Vault password" placeholder="Unlocks the warm key" autoComplete="current-password" onEnter={unlock} invalid={badPw} />
-                {badPw && <p className="cv-error" role="alert">That password does not open this warm key.</p>}
-                <button onClick={unlock} disabled={!vault}>Unlock the warm key</button>
-              </div>
-            )}
+            ? <button className="primary" data-guide={busy === 'register' || (setup && limitsOk && priced) ? 'register' : undefined} onClick={register} disabled={busy === 'register' || !limitsOk || !priced}>{busy === 'register' ? 'Registering' : 'Register the session'}</button>
+            : <Unlock vault={vault} log={log} setWarmUnlocked={setWarmUnlocked} guide={vault && setup ? 'unlock' : undefined} />}
           <h3><i className="sw-n">2</i> Fund the hot side</h3>
-          <LimitSlider label="Add" value={fundOkb} onChange={setFundOkb} min={0} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
-          <button onClick={fund} disabled={!vault || busy === 'fund'}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
+          <LimitSlider label="Add" value={fundOkb} onChange={setFundOkb} min={big ? 0.5 : 0.001} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
+          {hot && overflow > 0n && <p className="cv-error" role="alert">This vault keeps {okb(hot.cap)} OKB hot at most. {okb(overflow)} OKB of this would go straight into your savings, and only your Recovery Card opens them.</p>}
+          <button data-guide={vault && !holding ? 'fund' : undefined} onClick={fund} disabled={!vault || !adding || busy === 'fund'}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
         </div>
 
         <div className="sw-trade">
@@ -244,15 +260,15 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
             </select></label>
             <p className="sw-at">Contract <a className="mono" href={explorerAddr(token)} target="_blank" rel="noreferrer">{short(token)}</a></p>
           </div>
-          <LimitSlider label="Trade size" value={tradeOkb} onChange={(v) => { setTradeOkb(v); setQuote(''); }} min={0} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
+          <LimitSlider label="Trade size" value={tradeOkb} onChange={(v) => { setTradeOkb(v); setQuote(''); }} min={big ? 0.5 : 0.001} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           <Choice label="Refuse the trade if it returns less than the quote by" value={slip} onChange={(v) => { setSlip(v); setQuote(''); }} options={SLIPS} />
           {checks.length > 0 && (
             <ul className="sw-checks">{checks.map((c, i) => <li key={i} className={c.ok ? 'ok' : 'no'}>{c.ok ? c.yes : c.no}</li>)}</ul>
           )}
           <div className="sw-quote"><button onClick={doQuote}>Get a quote</button><span aria-live="polite">{quote || 'Reads the live pool. Costs nothing.'}</span></div>
           <div className="sw-sides">
-            <button className="primary" onClick={() => swap(0, BigInt(Date.now()))} disabled={!vault || busy === 'buy'}>{busy === 'buy' ? 'Buying' : 'Buy'}</button>
-            <button onClick={() => swap(1, BigInt(Date.now()) + 1n)} disabled={!vault || busy === 'sell'}>{busy === 'sell' ? 'Selling' : 'Sell all and skim'}</button>
+            <button className="primary" data-guide={busy === 'buy' || (canBuy && !holding) ? 'buy' : undefined} onClick={() => swap(0, BigInt(Date.now()))} disabled={!vault || !size || busy === 'buy' || (!!live && !canBuy)}>{busy === 'buy' ? 'Buying' : 'Buy'}</button>
+            <button data-guide={busy === 'sell' || (live && holding) ? 'sell' : undefined} onClick={() => swap(1, BigInt(Date.now()) + 1n)} disabled={!vault || busy === 'sell'}>{busy === 'sell' ? 'Selling' : 'Sell all and skim'}</button>
           </div>
           <div className="sw-cold"><span>Sealed in the cold chamber</span><strong>{cold ? <NumberFlow value={Number(cold).toFixed(5)} /> : 'No reading yet'}{cold && <em>WOKB</em>}</strong></div>
         </div>

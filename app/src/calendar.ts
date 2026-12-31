@@ -1,0 +1,5 @@
+/* A reminder for day 2, made in the browser. Nothing is sent unless the person opens Google Calendar themselves. */
+const TITLE = 'Sluice bounty, day 2', stamp = (s: number) => new Date(s * 1000).toISOString().replace(/[-:]|\.\d+/g, '');
+const text = () => `Open ${location.origin}/#/bounty with the wallet you used on day 1. Have your vault password and your Recovery Card file ready.`;
+export const googleDay = (at: number) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: TITLE, dates: `${stamp(at)}/${stamp(at + 1800)}`, details: text() })}`;
+export const icsDay = (at: number) => `data:text/calendar;charset=utf-8,${encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sluice//Bounty//EN', 'BEGIN:VEVENT', `UID:sluice-day2-${at}`, `DTSTAMP:${stamp(Date.now() / 1000)}`, `DTSTART:${stamp(at)}`, `DTEND:${stamp(at + 1800)}`, `SUMMARY:${TITLE}`, `DESCRIPTION:${text()}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${TITLE}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'))}`;

@@ -25,9 +25,11 @@ export type HoldConfirmProps = {
   /** How long to hold, in ms. */
   hold?: number;
   className?: string;
+  /** What the guide calls this button (see console/Coach). */
+  guide?: string;
 };
 
-export function HoldConfirm({ children, onConfirm, busy = false, busyLabel = 'Working', disabled = false, tone = 'danger', hold = 1300, className = '' }: HoldConfirmProps) {
+export function HoldConfirm({ children, onConfirm, busy = false, busyLabel = 'Working', disabled = false, tone = 'danger', hold = 1300, className = '', guide }: HoldConfirmProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const raf = useRef(0);
   const down = useRef(false);
@@ -90,7 +92,7 @@ export function HoldConfirm({ children, onConfirm, busy = false, busyLabel = 'Wo
   useEffect(() => { if (off) release(); }, [off, release]);
 
   return (
-    <button ref={ref} type="button" disabled={off} aria-busy={busy}
+    <button ref={ref} type="button" disabled={off} aria-busy={busy} data-guide={guide}
       className={`fx-hold fx-hold-${tone} is-${busy ? 'busy' : phase} ${className}`.trim()}
       onPointerDown={(e: PointerEvent<HTMLButtonElement>) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); press(); } }}
       onPointerUp={release} onPointerCancel={release} onBlur={release}

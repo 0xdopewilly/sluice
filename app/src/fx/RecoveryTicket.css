@@ -738,3 +738,7 @@
   .fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label),
   .fx-recoveryticket .fx-recoveryticket-rig .fx-recoveryticket-actions > :is(a, button, label):active { transition: none; transform: none; }
 }
+
+/* the cover over the secret code */
+.fx-recoveryticket-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: .75rem; border: 0; border-radius: .25rem; background: rgba(var(--on-rgb, 0 0 0), 0.08); color: inherit; font: 600 max(.875rem, 13px)/1.35 var(--f-display); letter-spacing: 0.02em; text-transform: none; text-align: center; text-decoration: underline; text-underline-offset: .1875rem; cursor: pointer; }
+.fx-recoveryticket-cover.is-small { width: auto; aspect-ratio: auto; padding: 0; background: none; justify-self: start; }

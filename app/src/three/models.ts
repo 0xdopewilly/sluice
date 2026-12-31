@@ -1,4 +1,4 @@
-import { CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MathUtils, Mesh, Path, Shape, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type Material } from 'three';
+import { CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MathUtils, Mesh, Path, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type BufferGeometry, type Material } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Frame, Kit, Model } from './stage';
@@ -176,6 +176,35 @@ export function logo({ chrome, live }: Kit): Model {
       top.rotation.x = fold(0); low.rotation.x = fold(0.08);
       const apart = f.still ? 0 : (1 - out((f.t - 0.1) / 1.1)) * 1.1;
       top.position.x = apart; low.position.x = -apart;
+    },
+  };
+}
+
+/* The prize: a five dollar coin. It turns all the time and slows down whenever a face comes round, so the number can be
+   read. After the Kites clip "Cashback balance with a spinning coin" by @marten_maxxx. The coin is ours. */
+export function coin({ chrome, steel, live }: Kit): Model {
+  const root = new Group(), c = new Group(), edge = new Shape(), N = 96;
+  for (let i = 0; i < N * 2; i++) { const a = (i / (N * 2)) * TAU, r = i % 2 ? 1.36 : 1.33; edge[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  edge.closePath(); edge.holes.push(hole(1.12));
+  add(c, slab(edge, 0.26, 0.05), chrome); add(c, turned(1.2, 0, 0.15, 0.03), steel); add(c, new TorusGeometry(1.0, 0.018, 12, 96), chrome, 0, 0, 0.08); add(c, new TorusGeometry(1.0, 0.018, 12, 96), chrome, 0, 0, -0.08);
+  const line = (pts: number[][], x: number) => {   // one stroke of a figure, round at both ends
+    const curve = new CatmullRomCurve3(pts.map(([a, b]) => new Vector3(a + x, b, 0)), false, 'centripetal'), g = new Group(), w = 0.088;
+    add(g, new TubeGeometry(curve, 72, w, 16), live); for (const p of [pts[0], pts[pts.length - 1]]) add(g, new SphereGeometry(w, 20, 14), live, p[0] + x, p[1], 0);
+    return g;
+  };
+  const face = () => {
+    const g = new Group();
+    g.add(line([[0.24, 0.3], [0.1, 0.42], [-0.08, 0.42], [-0.23, 0.31], [-0.22, 0.13], [0, 0], [0.22, -0.13], [0.23, -0.31], [0.08, -0.42], [-0.1, -0.42], [-0.24, -0.3]], -0.38), line([[0, 0.6], [0, -0.6]], -0.38));
+    g.add(line([[0.24, 0.42], [-0.17, 0.42]], 0.4), line([[-0.17, 0.42], [-0.21, 0.05]], 0.4), line([[-0.21, 0.05], [0, 0.13], [0.2, 0.05], [0.27, -0.14], [0.18, -0.34], [-0.02, -0.43], [-0.24, -0.33]], 0.4));
+    g.scale.z = 0.6; g.position.z = 0.1; return g;
+  };
+  const back = new Group(); back.add(face()); back.rotation.y = Math.PI; c.add(face(), back); root.add(c);
+  return {
+    root, radius: 1.62, shadow: { y: -1.45, w: 2.6, d: 0.8 },
+    update(f) {
+      root.rotation.set(0.12 + f.py * 0.16, f.px * 0.3, -0.06);
+      const a = f.t * 1.15 + f.scroll * 0.4; c.rotation.y = f.still ? -0.42 : a - Math.sin(a * 2) * 0.36;
+      c.position.y = f.still ? 0 : Math.sin(f.t * 1.3) * 0.05;
     },
   };
 }

@@ -1,0 +1,38 @@
+/* The guide: a dark page, one opening, one card. */
+.coach { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; z-index: 70; --dark: rgba(0, 0, 0, 0.78); }
+:root[data-theme='light'] .coach { --dark: rgba(12, 18, 14, 0.66); }
+.coach-dim { position: fixed; inset: 0; background: var(--dark); animation: coach-in 260ms var(--ease-out); }
+.coach-light { position: absolute; top: 0; left: 0; border-radius: var(--r-lg); box-shadow: 0 0 0 300vmax var(--dark); pointer-events: none; animation: coach-in 260ms var(--ease-out); }
+.coach-light i { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--accent), 0 0 2.5rem -.25rem var(--accent-glow); }
+.coach-light i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--accent); animation: coach-ring 2.2s var(--ease-out) infinite; }
+.coach-light i.is-nudged { animation: coach-nudge 420ms var(--ease-out); }
+@keyframes coach-in { from { opacity: 0; } }
+@keyframes coach-ring { from { opacity: 0.7; transform: none; } 70%, to { opacity: 0; transform: scale(1.05, 1.16); } }
+@keyframes coach-nudge { 30% { transform: scale(1.03); } 60% { transform: scale(0.99); } }
+
+.coach-card { position: fixed; top: 50%; left: 50%; translate: -50% -50%; display: grid; gap: var(--s-4); width: min(25rem, calc(100vw - 2rem)); padding: var(--s-5); border-radius: var(--r-lg); background: var(--card-2); color: var(--ink); box-shadow: 0 0 0 1px var(--line-2), 0 1.5rem 4rem -1rem rgba(0, 0, 0, 0.6); }
+.has-light:not(.is-phone) .coach-card { position: absolute; top: 0; left: 0; translate: none; width: 22rem; }
+.is-phone .coach-card { top: auto; bottom: max(.75rem, env(safe-area-inset-bottom)); translate: -50% 0; gap: var(--s-3); padding: var(--s-4); }
+.coach-card header { display: flex; align-items: center; gap: var(--s-3); }
+.coach-card header .fx-ring { width: 2.25rem; height: 2.25rem; }
+.coach-card header span { color: var(--dim); font-size: max(.875rem, 13px); }
+.coach-card .coach-off { min-height: var(--tap); margin: calc(var(--s-3) * -1) 0 calc(var(--s-3) * -1) auto; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: max(.875rem, 13px); letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: .1875rem; cursor: pointer; }
+.coach-card .coach-off:hover { color: var(--ink); }
+.coach-say { animation: coach-say 280ms var(--ease-out); }
+.coach-say h2 { margin: 0 0 var(--s-2); font-family: var(--f-display); font-size: var(--t-2xl); line-height: 1.05; text-transform: uppercase; }
+.coach-say p { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: 1.55; }
+.coach-say strong { color: var(--ink); }
+.coach-say code { display: block; margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--field); color: var(--ink); font-family: var(--f-mono); font-size: max(.8125rem, 12px); overflow-wrap: anywhere; user-select: all; }
+.coach-bad { margin: 0; color: var(--danger); font-size: var(--t-body); line-height: 1.5; }
+.coach-act { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.coach-act button { min-height: var(--tap); }
+@keyframes coach-say { from { opacity: 0; transform: translateY(.5rem); } }
+.remind { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); align-items: center; margin-top: var(--s-3); }
+.remind a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); text-underline-offset: .1875rem; }
+@media (prefers-reduced-motion: reduce) { .coach-dim, .coach-light, .coach-light i, .coach-light i::after, .coach-say { animation: none; } }
+
+/* While the guide is on, only the lit control takes a press. The wallet picker and the notices still do. */
+body.is-guided #root { pointer-events: none; }
+body.is-guided [data-lit]:not([data-sent]), body.is-guided dialog, body.is-guided .fx-txisland a { pointer-events: auto; }
+/* On a phone the guide sits where the notices do, and it says the same things. */
+body.is-guided:has(.coach.is-phone) .fx-txisland, body.is-guided:has(.coach.is-phone) .fx-txisland a { visibility: hidden; pointer-events: none; }

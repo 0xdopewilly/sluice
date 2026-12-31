@@ -178,6 +178,8 @@ export function RecoveryTicket({
   const wiped = seedHex === undefined;
   /* The QR holds the seed, so a wiped card must not keep showing it. */
   const showQr = !!qr && !wiped;
+  /* The seed stays covered until somebody asks for it, so a screenshot of this page gives nothing away. */
+  const [open, setOpen] = useState(false), covered = !wiped && !open;
 
   const status = phase === 'feeding' ? 'Printing'
     : phase === 'out' ? (verified ? 'Verified' : 'Issued')
@@ -252,13 +254,17 @@ export function RecoveryTicket({
                 <div className="fx-recoveryticket-qr">
                   <span className="fx-recoveryticket-micro">Cold seed QR</span>
                   <div className="fx-recoveryticket-stamp">
-                    {showQr ? (
+                    {showQr && covered ? (
+                      <button type="button" className="fx-recoveryticket-cover" onClick={() => setOpen(true)}>Show the secret code</button>
+                    ) : showQr ? (
                       <img src={qr} alt="QR code of the cold seed and the root public key" draggable={false} />
                     ) : (
                       <span className="fx-recoveryticket-void">{wiped ? 'QR wiped' : 'QR pending'}</span>
                     )}
                   </div>
-                  <span className="fx-recoveryticket-micro">Print or save</span>
+                  {showQr && open
+                    ? <button type="button" className="fx-recoveryticket-cover is-small" onClick={() => setOpen(false)}>Cover it again</button>
+                    : <span className="fx-recoveryticket-micro">{covered && showQr ? 'Covered for you' : 'Print or save'}</span>}
                 </div>
 
                 <div className="fx-recoveryticket-spine">
@@ -287,7 +293,7 @@ export function RecoveryTicket({
                         <span>It lives only on the card you saved.</span>
                       </div>
                     ) : (
-                      <Hex groups={seedGroups} clamp="seed" />
+                      <Hex groups={covered ? seedGroups.map(() => '••••') : seedGroups} clamp="seed" />
                     )}
                   </div>
 

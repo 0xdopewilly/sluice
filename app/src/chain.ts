@@ -194,6 +194,7 @@ export const vaultAbi = [
   { type: 'function', name: 'hashSwapOrder', stateMutability: 'view', inputs: [orderTuple], outputs: [{ type: 'bytes32' }] },
   { type: 'function', name: 'coldBalance', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'hotAvailable', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'hotCap', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'fusePolicy', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] },
   { type: 'function', name: 'killed', stateMutability: 'view', inputs: [], outputs: [{ type: 'bool' }] },
   { type: 'function', name: 'skimBps', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },

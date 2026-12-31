@@ -75,7 +75,7 @@ export function SiteNav({ account, onConnect, route }: { account: Address | null
         <ThemeSwitch />
         <button type="button" className="navmenu" aria-expanded={menu} aria-controls="nav-sheet" aria-label={menu ? 'Close the menu' : 'Open the menu'} onClick={() => setMenu(!menu)}><i /><i /></button>
         {account
-          ? <a className="pill" href={explorerAddr(account)} target="_blank" rel="noreferrer">{account.slice(0, 6)}…{account.slice(-4)}</a>
+          ? <a className="pill" href={explorerAddr(account)} target="_blank" rel="noreferrer"><span>0x<span className="wide">{account.slice(2, 6)}</span>…{account.slice(-4)}</span></a>
           : <RollBtn variant="primary" className="pill connect" onClick={onConnect}>Connect<span className="wide">&nbsp;wallet</span></RollBtn>}
       </div>
       <div className={`navsheet ${menu ? 'is-open' : ''}`} id="nav-sheet" inert={!menu}>

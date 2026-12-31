@@ -23,7 +23,7 @@
   left: 0;
   right: 0;
   height: 0;
-  z-index: 60;
+  z-index: 80;
   pointer-events: none;
   font-family: var(--f-mono);
   font-size: 13px;

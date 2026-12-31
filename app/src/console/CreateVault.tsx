@@ -22,7 +22,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
   const [qr, setQr] = useState('');
   const [downloaded, setDownloaded] = useState(false);
   const [verified, setVerified] = useState(false);
-  const [hotCapOkb, setHotCapOkb] = useState('0.1');
+  const [hotCapOkb, setHotCapOkb] = useState('0.01');
   const [size, setSize] = useState<'small' | 'big'>('small');
   const [partner, setPartner] = useState(readRef);
   const [skimPct, setSkimPct] = useState('20');
@@ -92,7 +92,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
   const advance = () => setPicked(null);
 
   const download = cardJson && (
-    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} download={cardFile}
+    <a className={`linkbtn ${downloaded ? '' : 'primary'}`} data-guide={downloaded ? undefined : 'download'} download={cardFile}
        href={`data:application/json,${encodeURIComponent(cardJson)}`}
        onClick={() => { setDownloaded(true); advance(); }}>{downloaded ? 'Download it again' : 'Download the card'}</a>
   );
@@ -104,7 +104,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
       content: gen
         ? <p className="cv-note">Both keys are made. The warm one is encrypted with your password.</p>
         : (
-          <div className="cv-form">
+          <div className="cv-form" data-guide="password">
             <PasswordField value={pw} onChange={setPw} label="Vault password" placeholder="8 characters or more"
               autoComplete="new-password" onEnter={() => { if (pw.length >= 8 && !making) generate(); }} disabled={making} />
             <button className="primary" onClick={generate} disabled={making || pw.length < 8}>{making ? 'Making the keys' : 'Generate keys'}</button>
@@ -129,7 +129,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
         : (
           <>
             <p className="cv-note cv-small">Look in your Downloads folder for <strong className="mono">{cardFile}</strong></p>
-            <label className="linkbtn primary cv-file">Choose the card you saved
+            <label className="linkbtn primary cv-file" data-guide="choose">Choose the card you saved
               <input className="vh" type="file" accept="application/json,.json"
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { advance(); verifyReupload(f); } }} />
             </label>
@@ -143,13 +143,15 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
       content: (
         <>
           <div className="cv-limits">
-            <Choice label="How much the bot may ever spend in a day" value={size} onChange={(v) => { setSize(v); setHotCapOkb(v === 'big' ? '20' : '0.1'); }} options={[['small', 'Up to 2 OKB'], ['big', 'Up to 200 OKB']] as const} />
-            <LimitSlider label="Most kept hot" value={hotCapOkb} onChange={setHotCapOkb} min={0} max={size === 'big' ? 200 : 2} step={size === 'big' ? 5 : 0.01} unit="OKB" />
+            <Choice label="How much the bot may ever spend in a day" value={size} onChange={(v) => { setSize(v); setHotCapOkb(v === 'big' ? '5' : '0.01'); }} options={[['small', 'Up to 2 OKB'], ['big', 'Up to 200 OKB']] as const} />
+            <LimitSlider label="Most kept hot" value={hotCapOkb} onChange={setHotCapOkb} min={size === 'big' ? 5 : 0.01} max={size === 'big' ? 200 : 2} step={size === 'big' ? 5 : 0.01} unit="OKB" />
             <LimitSlider label="Skimmed to cold" value={skimPct} onChange={setSkimPct} min={0} max={100} step={5} unit="%" />
           </div>
           {partner && <p className="cv-note cv-ref">Brought by <a className="mono" href={explorerAddr(partner)} target="_blank" rel="noreferrer">{partner.slice(0, 6)}…{partner.slice(-4)}</a>. They get half of our fee, and you pay the same. They hold no key to your vault. <button type="button" onClick={() => { dropRef(); setPartner(null); }}>Take them off</button></p>}
+          <p className="cv-note cv-small">Anything above "most kept hot" moves into your savings by itself, and only your Recovery Card opens those. It starts at the lowest, which is right for a first try.</p>
+          {!(Number(hotCapOkb) > 0) && <p className="cv-error" role="alert">"Most kept hot" needs an amount above zero. At zero, everything you add goes into the savings.</p>}
           <p className="cv-note cv-fixed">These three choices are fixed once the vault is made. So is our fee: 0.25% of each sale.</p>
-          <button className="primary" onClick={create} disabled={busy || !verified || created}>{busy ? 'Creating the vault' : 'Create the vault'}</button>
+          <button className="primary" data-guide={created ? undefined : 'create'} onClick={create} disabled={busy || !verified || created || !(Number(hotCapOkb) > 0)}>{busy ? 'Creating the vault' : 'Create the vault'}</button>
         </>
       ),
     },

@@ -24,12 +24,12 @@ const ROB: Step[] = [
 ];
 
 const OWN: Step[] = [
-  { title: 'Connect a wallet', body: <p>Keep a little OKB on X Layer in it. Ten cents covers the gas for everything here, and 0.003 OKB is enough for a first trade.</p> },
+  { title: 'Connect a wallet', body: <p>Keep a little OKB on X Layer in it. Ten cents covers the gas for everything here, and 0.002 OKB is enough for a first trade. Or press <B>Guide me step by step</B> on the Launch page, and it lights up each button for you.</p> },
   { title: 'Make your keys', body: <p>Open Launch, choose a password and press <B main>Generate keys</B>. The keys are made in your browser. The password is what lets you give a bot its limits, so remember it.</p> },
   { title: 'Save your Recovery Card', body: <p>Press <B main>Download the card</B>, then give the file back so the page can check it. Keep it offline and show it to nobody. It is the only thing that opens your savings, and we cannot make you another.</p> },
   { title: 'Create the vault', body: <p>Choose how much your bot may ever spend in a day: up to 2 OKB, or up to 200. Press <B main>Create the vault</B> and confirm once.</p>, see: 'Vault created' },
   { title: 'Set the limits', body: <p>Go to Trade. Choose how much the bot may spend, how far the price may move, and when its key stops working. Then press <B main>Register the session</B>. If it asks for your password first, type it.</p> },
-  { title: 'Give it a little OKB', body: <p>Press <B>Fund the hot side</B>. This is the only money the bot can reach, so start small.</p> },
+  { title: 'Give it a little OKB', body: <p>Press <B>Fund the hot side</B>. This is the only money the bot can reach. It starts at 0.002 OKB, and every limit starts at its lowest.</p> },
   { title: 'Buy, then sell', body: <p>Press <B main>Buy</B>, then <B>Sell all and skim</B>. A cut of the sale drops into your savings, where the bot cannot follow. The trade itself can still lose money.</p> },
   { title: 'Take your money out', body: <p>Go to Defend whenever you like. <B>Withdraw all of the hot side</B> brings back what the bot was using. <B>Hold to sweep</B> opens the savings with your Recovery Card.</p> },
 ];

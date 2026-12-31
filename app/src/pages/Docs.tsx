@@ -153,7 +153,7 @@ export function DocsPage() {
           <section id="security">
             <h2>Security model</h2>
             <p>One rule matters most: nothing but the cold key can take money out of the cold chamber. A Foundry invariant test tries to break it with 65,536 random moves per run, and it holds.</p>
-            <p>A leaked session key can still lose money on the hot side. A thief can buy at the top of your price range and sell at the bottom, over and over, up to the daily limit. With a range of 30% either side, that loses at most 47% of the daily limit each day. They can also sell the listed tokens the vault already holds at the bottom of the range, so sign a new range after a price climbs. Keep the hot side small, and kill the session when something looks wrong.</p>
+            <p>A leaked session key can still lose money on the hot side. A thief can buy at the top of your price range and sell at the bottom, over and over, up to the daily limit. With the starting range of 10% either side, that loses at most 19% of the daily limit each day. A wider range risks more. They can also sell the listed tokens the vault already holds at the bottom of the range, so sign a new range after a price climbs. Keep the hot side small, and kill the session when something looks wrong.</p>
             <p>An earlier version of the vault had no token list and no price range, and our own tests emptied its hot side with a leaked key. Those two attacks are now tests that must fail.</p>
             <p>A stolen warm key can take the hot side and register new sessions. It cannot touch the cold chamber. If you lose the Recovery Card, nobody can open the chamber.</p>
             <p>The contracts have tests but no outside audit yet. Start with a small amount.</p>

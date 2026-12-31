@@ -14,6 +14,7 @@ import { BOT_SAMPLE } from './botSample';
 import { SealPlate } from '../fx/SealPlate';
 import { island } from './tx';
 import { NoVault } from './NoVault';
+import { Unlock } from './Unlock';
 import '../styles/console-defense.css';
 
 const ML_DSA_PK_BYTES = 1952;
@@ -33,11 +34,12 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
   const [busy, setBusy] = useState('');
   const [signing, setSigning] = useState(false);
   const [unwrap, setUnwrap] = useState(true);
-  const [hotOkb, setHotOkb] = useState('');
+  const [hotOkb, setHotOkb] = useState('');   // empty means all of it
+  const [part, setPart] = useState(false);
   const [canaryOk, setCanaryOk] = useState<boolean | null>(() => lastCanary.get(vault) ?? null);
   const [swept, setSwept] = useState(false);
   const need = () => { island.failed(vault ? 'No wallet connected' : 'No vault yet', vault ? 'Connect a wallet to send this.' : 'Create a vault first.'); log(vault ? 'Connect a wallet first.' : 'Create a vault first.'); };
-  const locked = () => { island.failed('The warm key is locked', 'Unlock it on the session screen first.'); log('Unlock the warm key on the session screen first.'); };
+  const locked = () => { island.failed('The warm key is locked', 'Type your vault password above the button.'); log('Unlock the warm key with your vault password first.'); };
 
   useEffect(() => {
     let on = true; setCanaryOk(lastCanary.get(vault) ?? null);
@@ -147,7 +149,7 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
 
   const card = (
     <div className="df-card">
-      <label className="filebtn cv-file">{coldSeed ? 'Card loaded. Choose another' : 'Load your card file'}
+      <label className="filebtn cv-file" data-guide={coldSeed ? undefined : 'card'}>{coldSeed ? 'Card loaded. Choose another' : 'Load your card file'}
         <input className="vh" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadCardFile(f); }} />
       </label>
       <label>Or type the cold seed<input type="password" autoComplete="off" spellCheck={false} value={coldSeed} onChange={(e) => setColdSeed(e.target.value)} /></label>
@@ -168,9 +170,11 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
         <div className="df-tool">
           <h3>Stop everything</h3>
           <p>The warm key kills every session at once. It can also pull back the hot side. It can never touch the cold chamber.</p>
-          <HoldConfirm disabled={!vault} onConfirm={kill} busy={busy === 'kill'} busyLabel="Killing">Hold to kill</HoldConfirm>
-          <LimitSlider label="Pull back" value={hotOkb || '0'} onChange={(v) => setHotOkb(Number(v) === 0 ? '' : v)} min={0} max={2} step={0.01} unit="OKB" />
-          <button onClick={withdrawHot} disabled={!vault || busy === 'withdrawHot'}>{busy === 'withdrawHot' ? 'Withdrawing' : hotOkb ? `Withdraw ${hotOkb} OKB` : 'Withdraw all of the hot side'}</button>
+          {vault && !warmUnlocked && <Unlock vault={vault} log={log} setWarmUnlocked={setWarmUnlocked} guide="unlock" />}
+          <HoldConfirm guide={warmUnlocked ? 'kill' : undefined} disabled={!vault || !warmUnlocked} onConfirm={kill} busy={busy === 'kill'} busyLabel="Killing">Hold to kill</HoldConfirm>
+          {part && <LimitSlider label="Take back" value={hotOkb || '0.01'} onChange={setHotOkb} min={0.01} max={2} step={0.01} unit="OKB" />}
+          <button data-guide={warmUnlocked ? 'withdraw' : undefined} onClick={withdrawHot} disabled={!vault || !warmUnlocked || busy === 'withdrawHot'}>{busy === 'withdrawHot' ? 'Withdrawing' : hotOkb ? `Withdraw ${hotOkb} OKB` : 'Withdraw all of the hot side'}</button>
+          <label className="chk"><input type="checkbox" checked={part} onChange={(e) => { setPart(e.target.checked); setHotOkb(e.target.checked ? '0.01' : ''); }} /> Only part of it</label>
         </div>
 
         <div className="df-tool">
@@ -187,7 +191,7 @@ export function Defense({ wallet, account, vault, setVault, connect, warmUnlocke
             </select>
           </label>
           {take === 'other' && <label className="df-take">Token address<input placeholder="0x…" spellCheck={false} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
-          <HoldConfirm disabled={!vault} tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Sweeping'}>Hold to sweep</HoldConfirm>
+          <HoldConfirm guide={coldSeed || busy === 'sweep' ? 'sweep' : undefined} disabled={!vault} tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Sweeping'}>Hold to sweep</HoldConfirm>
         </div>
         <div className="df-tool df-wide">
           <div>

@@ -22,7 +22,7 @@ export type StepId = 'made' | 'session' | 'funded' | 'bought' | 'sold' | 'again'
 export const STEPS: { id: StepId; day: 1 | 2; tab: Tab; title: string; how: string }[] = [
   { id: 'made', day: 1, tab: 'create', title: 'Make your own vault', how: 'Make your keys, save the Recovery Card, then create the vault. Keep the card and the password. You need both on day 2.' },
   { id: 'session', day: 1, tab: 'session', title: 'Give the bot its limits', how: 'Choose what it may spend and how far the price may move. Then register the session.' },
-  { id: 'funded', day: 1, tab: 'session', title: 'Give the bot a little OKB', how: '0.003 OKB is enough. This is the only money the bot can reach.' },
+  { id: 'funded', day: 1, tab: 'session', title: 'Give the bot a little OKB', how: '0.002 OKB is enough for two small trades. This is the only money the bot can reach.' },
   { id: 'bought', day: 1, tab: 'session', title: 'Let the bot buy', how: 'Press Buy. The bot key signs the trade, and your wallet pays the gas.' },
   { id: 'sold', day: 1, tab: 'session', title: 'Sell, and check your savings', how: 'Press Sell all and skim. Write down how much went into the savings. The report asks for it.' },
   { id: 'again', day: 2, tab: 'session', title: 'Buy and sell once more', how: 'The bot key is gone once you close the tab, so register a new session first. Then buy and sell.' },
