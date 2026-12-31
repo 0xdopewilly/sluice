@@ -23,7 +23,7 @@ type Band = { min: bigint; max: bigint };
 
 /* Session and swap. The vault's own reading of the session on top, the two
    things you set up on the left, the trade on the right. */
-export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log }: ConsoleProps) {
+export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const session = useMemo(() => getSessionKey(), []);
   const [pw, setPw] = useState('');
   const [fundOkb, setFundOkb] = useState('0.003');
@@ -188,8 +188,9 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log 
         <h2>Run a session</h2>
         <p>Give a bot a key that can trade inside your limits and nothing else. {vault
           ? <>Working on vault <a className="mono" href={explorerAddr(vault)} target="_blank" rel="noreferrer">{vault.slice(0, 8)}…{vault.slice(-6)}</a>.</>
-          : 'You need a vault first.'}</p>
+          : ''}</p>
       </div>
+      {!vault && <div className="no-vault"><p>This screen runs a vault, and you do not have one yet. You can still look around and get a live quote.</p><button className="primary" onClick={toCreate}>Create a vault</button></div>}
 
       <SessionStatus info={info} vault={vault} />
 
@@ -226,12 +227,12 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log 
               <div className="sw-unlock">
                 <PasswordField value={pw} onChange={(v) => { setPw(v); setBadPw(false); }} label="Vault password" placeholder="Unlocks the warm key" autoComplete="current-password" onEnter={unlock} invalid={badPw} />
                 {badPw && <p className="cv-error" role="alert">That password does not open this warm key.</p>}
-                <button onClick={unlock}>Unlock the warm key</button>
+                <button onClick={unlock} disabled={!vault}>Unlock the warm key</button>
               </div>
             )}
           <h3>Fund the hot side</h3>
           <LimitSlider label="Add" value={fundOkb} onChange={setFundOkb} min={0} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
-          <button onClick={fund} disabled={busy === 'fund'}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
+          <button onClick={fund} disabled={!vault || busy === 'fund'}>{busy === 'fund' ? 'Funding' : 'Fund the hot side'}</button>
         </div>
 
         <div className="sw-trade">
@@ -240,6 +241,7 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log 
             <label>Token<select value={token} onChange={(e) => { setToken(e.target.value as Address); setQuote(''); }}>
               {tokens.map((t) => <option key={t} value={t}>{nameOf(t)}</option>)}
             </select></label>
+            <p className="sw-at">Contract <a className="mono" href={explorerAddr(token)} target="_blank" rel="noreferrer">{short(token)}</a></p>
           </div>
           <LimitSlider label="Trade size" value={tradeOkb} onChange={(v) => { setTradeOkb(v); setQuote(''); }} min={0} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           <Choice label="Refuse the trade if it returns less than the quote by" value={slip} onChange={(v) => { setSlip(v); setQuote(''); }} options={SLIPS} />
@@ -248,8 +250,8 @@ export function SessionSwap({ wallet, vault, warmUnlocked, setWarmUnlocked, log 
           )}
           <div className="sw-quote"><button onClick={doQuote}>Get a quote</button><span aria-live="polite">{quote || 'Reads the live pool. Costs nothing.'}</span></div>
           <div className="sw-sides">
-            <button className="primary" onClick={() => swap(0, BigInt(Date.now()))} disabled={busy === 'buy'}>{busy === 'buy' ? 'Buying' : 'Buy'}</button>
-            <button onClick={() => swap(1, BigInt(Date.now()) + 1n)} disabled={busy === 'sell'}>{busy === 'sell' ? 'Selling' : 'Sell all and skim'}</button>
+            <button className="primary" onClick={() => swap(0, BigInt(Date.now()))} disabled={!vault || busy === 'buy'}>{busy === 'buy' ? 'Buying' : 'Buy'}</button>
+            <button onClick={() => swap(1, BigInt(Date.now()) + 1n)} disabled={!vault || busy === 'sell'}>{busy === 'sell' ? 'Selling' : 'Sell all and skim'}</button>
           </div>
           <div className="sw-cold"><span>Sealed in the cold chamber</span><strong>{cold ? <NumberFlow value={Number(cold).toFixed(5)} /> : 'No reading yet'}{cold && <em>WOKB</em>}</strong></div>
         </div>

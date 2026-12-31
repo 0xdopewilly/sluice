@@ -23,10 +23,14 @@ const TICKS = 40;
 
 export type SessionInfo = { state: 'live' | 'none' | 'ended' | 'killed'; expiry: number; perTx: bigint; daily: bigint; spent: bigint };
 
+/* The last reading of each session. A screen you come back to shows it at once, and the new one replaces it. */
+const last = new Map<string, SessionInfo>();
+
 export function useSession(vault: Address | null, key: Address, refresh: number): SessionInfo | null {
-  const [info, setInfo] = useState<SessionInfo | null>(null);
+  const id = `${vault} ${key}`;
+  const [info, setInfo] = useState<SessionInfo | null>(() => last.get(id) ?? null);
   useEffect(() => {
-    setInfo(null);
+    setInfo(last.get(id) ?? null);
     if (!vault) return;
     let on = true;
     const read = async () => {
@@ -41,11 +45,12 @@ export function useSession(vault: Address | null, key: Address, refresh: number)
         const [owner, minted, expiry, perTx, daily, spent, dayStart] = s;
         const now = Math.floor(Date.now() / 1000);
         const none = /^0x0+$/.test(owner);
-        setInfo({
+        const next: SessionInfo = {
           state: killed ? 'killed' : none ? 'none' : minted !== epoch || now > Number(expiry) ? 'ended' : 'live',
           expiry: Number(expiry), perTx, daily,
           spent: Number(dayStart) < Math.floor(now / DAY) * DAY ? 0n : spent,   // a new UTC day starts from zero
-        });
+        };
+        last.set(id, next); setInfo(next);
       } catch { /* keep the last good reading */ }
     };
     read();

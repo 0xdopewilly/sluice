@@ -16,7 +16,8 @@ const FEE = 0.0025, SHARE = 0.5;   // the same two numbers the contract was depl
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en');
 const okb = (v: bigint) => Number(formatEther(v)).toLocaleString('en', { maximumSignificantDigits: 4, maximumFractionDigits: 18 });
 
-const CREATE = `// Your app makes the vault for the trader. The last argument is you.
+const CREATE = `// A piece of your app, not a full program. The contract's abi is on Sourcify.
+// Your app makes the vault for the trader. The last argument is you.
 await wallet.writeContract({
   address: '${ADDR.factory}', abi, functionName: 'createVault',
   args: [
@@ -133,13 +134,13 @@ export function PartnersPage({ wallet, account }: PartnerProps) {
         <dl>
           <Rise><dt>94 seconds</dt><dd>In October 2026, $953,000 left 48 wallets tied to one trading bot. Bitquery says the wallets' own keys signed it. The bot's team disputes that, and promised to repay everyone. <a href="https://cointelegraph.com/news/bloom-bot-hackers-953k-faster-popcorn" target="_blank" rel="noreferrer">Cointelegraph</a></dd></Rise>
           <Rise delay={70}><dt>$3,000,000</dt><dd>In September 2024, attackers took this from 11 users of another bot. The team said it would repay them from its own treasury. <a href="https://cointelegraph.com/news/banana-gun-crypto-bot-refunds-3m" target="_blank" rel="noreferrer">Cointelegraph</a></dd></Rise>
-          <Rise delay={140}><dt>Your version</dt><dd>Your server holds a key that can trade listed tokens inside signed limits, and nothing more. If it leaks, the savings stay shut. What a thief can lose for each trader is capped by the limits that trader signed.</dd></Rise>
+          <Rise delay={140}><dt>Your version</dt><dd>Your server holds a key that can trade listed tokens inside signed limits, and nothing more. If it leaks, the savings stay shut. What a thief can lose for each trader is capped by the limits and price ranges that trader signed.</dd></Rise>
         </dl>
       </section>
 
       <section className="pt-live">
         <SplitWords as="h2" preset="rise" text="Our own numbers, live." className="sec-title" />
-        <p>Read from the contract as this page opened. They are small because this is new.</p>
+        <p>Read from the contract as this page opened. They are small because this is new. The public vault you can rob is older than this contract, so it is not counted here.</p>
         {totals === 'none' ? <p role="status">The partner contract could not be read. Try again in a minute.</p> : <dl>
           <div><dt>Fees collected</dt><dd>{totals ? `${okb(totals.fees)} WOKB` : '…'}</dd></div>
           <div><dt>Vaults</dt><dd>{totals ? String(totals.vaults) : '…'}</dd></div>

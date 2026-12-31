@@ -17,9 +17,12 @@ import '../styles/console-defense.css';
 
 const ML_DSA_PK_BYTES = 1952;
 
+/* The canary's last reading for each vault, so coming back to this screen does not start from nothing. */
+const lastCanary = new Map<Address | null, boolean>();
+
 /* Defense. The emergency tools, each opened by its own key, then the arena,
    where you attack a vault with its session key. */
-export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked, log }: ConsoleProps) {
+export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked, log, toCreate }: ConsoleProps & { toCreate: () => void }) {
   const [coldSeed, setColdSeed] = useState('');
   const [take, setTake] = useState<string>(ADDR.wokb);   // what to sweep: WOKB, a known token, or 'other'
   const [other, setOther] = useState('');
@@ -30,17 +33,17 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
   const [signing, setSigning] = useState(false);
   const [unwrap, setUnwrap] = useState(true);
   const [hotOkb, setHotOkb] = useState('');
-  const [canaryOk, setCanaryOk] = useState<boolean | null>(null);
+  const [canaryOk, setCanaryOk] = useState<boolean | null>(() => lastCanary.get(vault) ?? null);
   const [swept, setSwept] = useState(false);
   const need = () => { island.failed(vault ? 'No wallet connected' : 'No vault yet', vault ? 'Connect a wallet to send this.' : 'Create a vault first.'); log(vault ? 'Connect a wallet first.' : 'Create a vault first.'); };
   const locked = () => { island.failed('The warm key is locked', 'Unlock it on the session screen first.'); log('Unlock the warm key on the session screen first.'); };
 
   useEffect(() => {
-    let on = true; setCanaryOk(null);
+    let on = true; setCanaryOk(lastCanary.get(vault) ?? null);
     // Each vault names its own canary, so ask the vault. With no vault yet, read the one new vaults get.
     (vault ? pub.readContract({ address: vault, abi: vaultAbi, functionName: 'canaryIntact' })
       : pub.readContract({ address: ADDR.mainnetCanary as Address, abi: canaryAbi, functionName: 'tripped' }).then((t) => !t))
-      .then((ok) => on && setCanaryOk(ok), () => {});
+      .then((ok) => { lastCanary.set(vault, ok); if (on) setCanaryOk(ok); }, () => {});
     return () => { on = false; };
   }, [vault]);
 
@@ -157,14 +160,15 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
           : canaryOk ? 'The quantum canary is intact, so everyday keys still work.'
           : 'The quantum canary has tripped. Everyday keys are frozen. The post-quantum keys below still work.'}</p>
       </div>
+      {!vault && <div className="no-vault"><p>The three tools here run your own vault, and you do not have one yet. Further down you can rob ours for free, with no wallet.</p><button className="primary" onClick={toCreate}>Create a vault</button></div>}
 
       <div className="df-grid">
         <div className="df-tool">
           <h3>Stop everything</h3>
           <p>The warm key kills every session at once. It can also pull back the hot side. It can never touch the cold chamber.</p>
-          <HoldConfirm onConfirm={kill} busy={busy === 'kill'} busyLabel="Killing">Hold to kill</HoldConfirm>
-          <LimitSlider label="Pull back" value={hotOkb || '0'} onChange={(v) => setHotOkb(Number(v) === 0 ? '' : v)} min={0} max={0.1} step={0.005} unit="OKB" />
-          <button onClick={withdrawHot} disabled={busy === 'withdrawHot'}>{busy === 'withdrawHot' ? 'Withdrawing' : hotOkb ? `Withdraw ${hotOkb} OKB` : 'Withdraw all of the hot side'}</button>
+          <HoldConfirm disabled={!vault} onConfirm={kill} busy={busy === 'kill'} busyLabel="Killing">Hold to kill</HoldConfirm>
+          <LimitSlider label="Pull back" value={hotOkb || '0'} onChange={(v) => setHotOkb(Number(v) === 0 ? '' : v)} min={0} max={2} step={0.01} unit="OKB" />
+          <button onClick={withdrawHot} disabled={!vault || busy === 'withdrawHot'}>{busy === 'withdrawHot' ? 'Withdrawing' : hotOkb ? `Withdraw ${hotOkb} OKB` : 'Withdraw all of the hot side'}</button>
         </div>
 
         <div className="df-tool">
@@ -181,7 +185,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
             </select>
           </label>
           {take === 'other' && <label className="df-take">Token address<input placeholder="0x…" spellCheck={false} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
-          <HoldConfirm tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Sweeping'}>Hold to sweep</HoldConfirm>
+          <HoldConfirm disabled={!vault} tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Sweeping'}>Hold to sweep</HoldConfirm>
         </div>
         <div className="df-tool df-wide">
           <div>
@@ -195,7 +199,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
             <label className="df-take">Or hand over to a key you hold elsewhere
               <input placeholder="An ML-DSA-65 public key: 0x…" spellCheck={false} value={outsideKey} onChange={(e) => setOutsideKey(e.target.value)} />
             </label>
-            <HoldConfirm tone="live" onConfirm={replaceWarm} busy={busy === 'rotate'} busyLabel={signing ? 'Signing' : 'Replacing'}>Hold to replace</HoldConfirm>
+            <HoldConfirm disabled={!vault} tone="live" onConfirm={replaceWarm} busy={busy === 'rotate'} busyLabel={signing ? 'Signing' : 'Replacing'}>Hold to replace</HoldConfirm>
           </div>
         </div>
       </div>

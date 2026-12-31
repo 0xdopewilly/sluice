@@ -149,7 +149,7 @@ export function CreateVault({ wallet, account, setVault, log, setWarmUnlocked }:
     <section className="cv">
       <div className="cv-head">
         <h2>Create a vault</h2>
-        <p>Two keys, one card, four steps. The card opens your savings, so you prove you saved it before anything goes live.</p>
+        <p>Two keys, one card, four steps. The card opens your savings, so you prove you saved it before anything goes live. At the last step you choose the size: up to 2 OKB of trading a day, or up to 200.</p>
       </div>
       <div className="cv-grid">
         <KeySteps active={open} steps={steps} onSelect={setPicked} label={created ? 'Vault live' : 'Sealing the chamber'} />

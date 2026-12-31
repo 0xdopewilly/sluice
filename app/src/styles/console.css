@@ -64,3 +64,8 @@
   .console button:active:not(:disabled) { transform: none; }
   .al-list::before, .al-list::after, .al-go span, .al-line { transition: none; }
 }
+
+/* no vault yet: say it once, with the way forward, instead of an error on every button */
+.no-vault { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-4); margin-bottom: var(--s-6); padding: var(--s-4) var(--s-5); border-radius: var(--r-md); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
+.no-vault p { max-width: var(--measure); margin: 0; color: var(--ink); font-size: var(--t-body); line-height: var(--lh-body); }
+.no-vault button { min-height: var(--tap); }

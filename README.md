@@ -60,6 +60,8 @@ These are the vault's own post-quantum transactions, in order:
 | Started the public session with the new warm key | Warm, ML-DSA | [0x095424f4…f56cf8](https://www.oklink.com/xlayer/tx/0x095424f4eb685a8ed47443e56aa9c07b1b4234cee591c05fe425aef5cef56cf8) |
 | Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://www.oklink.com/xlayer/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
 
+The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. A thief who used the whole range could cost this vault about 0.01 OKB a day, which is its daily limit, and nothing from the cold chamber.
+
 We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
 
 | Action with the public bot key | Result | Transaction |
@@ -82,6 +84,7 @@ npm install
 git clone --depth 1 https://github.com/okx/xlayer-sdk.git ../xlayer-sdk
 npm install --no-save --install-links ../xlayer-sdk/pqc/js
 node scripts/verify-xlayer-pqc.mjs
+cd ..
 ```
 
 For each transaction the script reads the calldata from mainnet, rebuilds the exact 32 bytes that were signed, and asks the official SDK, the library the app uses, and the live precompile. All three have to say yes. Then it changes one bit, and all three have to say no.
@@ -102,9 +105,10 @@ git submodule update --init
 cd contracts
 forge test --match-path "test/sluice/*" --no-match-path "test/sluice/Fork*.t.sol"
 forge test --match-path "test/sluice/Fork*.t.sol" --fork-url https://rpc.xlayer.tech
+cd ..
 ```
 
-`LeakedKey.t.sol` plays the thief: a fake token, a pool pushed to a bad price, and buying and selling over and over. The last command trades against a copy of the live chain.
+`LeakedKey.t.sol` plays the thief: a fake token, a pool pushed to a bad price, and buying and selling over and over. The last test command trades against a copy of the live chain. It takes about a minute and prints nothing until it is done.
 
 **4. Run the app**
 

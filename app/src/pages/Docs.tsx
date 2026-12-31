@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { BIG_POLICY, CANARY, FACTORY, POLICY, ML_DSA, SLH_DSA, go } from '../site';
+import { ARENA, BIG_POLICY, CANARY, FACTORY, POLICY, ML_DSA, SLH_DSA, go } from '../site';
 import { BOT_SAMPLE } from '../console/botSample';
 import { CopyButton } from '../fx/CopyButton';
 import { ContractRows } from '../fx/ContractRows';
@@ -14,6 +14,7 @@ const SECTIONS = [
   ['bot', 'Connect a bot'],
   ['partners', 'Partners'],
   ['pq', 'Post-quantum signatures'],
+  ['canary', 'The quantum canary'],
   ['security', 'Security model'],
   ['contracts', 'Contracts'],
 ] as const;
@@ -108,6 +109,8 @@ export function DocsPage() {
             <p>You set two more when you deploy: how much may stay on the hot side, and what share of each sale moves to the cold chamber. These cannot be changed later.</p>
             <h3>Two sizes</h3>
             <p>You pick how much a bot may ever be allowed to spend in a day: up to 2 OKB, or up to 200 OKB. Each session you sign has to fit under that. It is fixed when the vault is made.</p>
+            <h3>Who checks the daily limit</h3>
+            <p>The vault checks it on every trade. When a session starts, Fusebox checks it too. Fusebox is an earlier project by the same builder: a rule built as a small circuit, which X Layer runs. A session over the limit is refused before it exists. Each check costs $0.001, and we prepay it.</p>
             <h3>The fee</h3>
             <p>Sluice takes 0.25% of each sale, before the skim. The rate is fixed in the contract and nobody can change it. Buying, deposits, withdrawals and opening the cold chamber are free.</p>
           </section>
@@ -136,6 +139,16 @@ export function DocsPage() {
             </ul>
             <p>Every signature covers the chain id, the vault address, the action, a counter and an end time. A signature for one action on one vault cannot be used again or used elsewhere, and this app gives each one five minutes.</p>
           </section>
+          <section id="canary">
+            <h2>The quantum canary</h2>
+            <p>The canary is a contract that shows the public key of a wallet nobody owns. The key was made from a fixed line of text by a public rule, so nobody picked it and nobody knows its private key. The only way to trip the canary is to work that private key out, which would mean the signatures wallets use today are broken.</p>
+            <p>If it trips, every vault that watches it refuses bot trades and new sessions. The kill switch, the withdrawal and the Recovery Card still work, because they use post-quantum keys.</p>
+            <ul>
+              <li>It has no owner and no admin. We cannot trip it, and nobody can reset it.</li>
+              <li>It holds a small OKB reward for whoever trips it first. Anyone can add to it.</li>
+              <li>You can watch a vault react on the Defend screen. That is a simulation, and it is free.</li>
+            </ul>
+          </section>
           <section id="security">
             <h2>Security model</h2>
             <p>One rule matters most: nothing but the cold key can take money out of the cold chamber. A Foundry invariant test tries to break it with 65,536 random moves per run, and it holds.</p>
@@ -151,6 +164,9 @@ export function DocsPage() {
               { name: 'Session policy', note: 'Up to 2 OKB a day', addr: POLICY },
               { name: 'Large session policy', note: 'Up to 200 OKB a day', addr: BIG_POLICY },
               { name: 'Quantum canary', note: 'Freezes bots if it trips', addr: CANARY },
+              ...(ARENA ? [{ name: 'Public vault', note: 'The one you can rob', addr: ARENA.vault }] : []),
+              { name: 'Fusebox registry', note: 'Takes the fee for each check', addr: '0x852a278322667BB86A2665a38CbC5Bfd551B20d7' },
+              { name: 'Circuit processor', note: 'Runs the daily limit circuit', addr: '0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355' },
               { name: 'ML-DSA-65 check', note: 'X Layer precompile', addr: ML_DSA, scan: false },
               { name: 'SLH-DSA check', note: 'X Layer precompile', addr: SLH_DSA, scan: false },
             ]} />

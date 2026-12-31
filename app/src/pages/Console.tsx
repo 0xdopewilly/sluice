@@ -23,8 +23,8 @@ export function ConsolePage({ tab, setTab, logs, ...ctx }: ConsoleProps & {
           <SlideTabs tabs={TABS} value={tab} onChange={setTab} label="Console screens" panel="console-panel" />
           <main id="console-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} style={{ '--dir': last.current.dir } as CSSProperties}>
             {tab === 'create' && <CreateVault {...ctx} />}
-            {tab === 'session' && <SessionSwap {...ctx} />}
-            {tab === 'defense' && <Defense {...ctx} />}
+            {tab === 'session' && <SessionSwap {...ctx} toCreate={() => setTab('create')} />}
+            {tab === 'defense' && <Defense {...ctx} toCreate={() => setTab('create')} />}
           </main>
           <ActivityLog logs={logs} />
         </div>

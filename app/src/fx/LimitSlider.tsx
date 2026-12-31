@@ -51,7 +51,7 @@ export function LimitSlider({ label, value, onChange, min, max, step, unit, disa
       </div>
       <span className="fx-limit-value">
         <input type="text" inputMode="decimal" value={value} disabled={disabled} aria-label={`${label}, exact amount in ${unit}`} aria-invalid={!known}
-          onChange={(e) => onChange(e.target.value.replace(',', '.'))} />
+          onChange={(e) => onChange(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))} />
         <span className="fx-limit-unit">{unit}</span>
       </span>
     </div>
