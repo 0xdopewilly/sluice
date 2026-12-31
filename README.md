@@ -1,6 +1,6 @@
 # Sluice
 
-A post-quantum vault for people who let bots trade Pump.fun tokens on X Layer.
+A post-quantum vault for people who let bots trade memecoins on X Layer, including the ones they find on Pump.fun.
 
 A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
 
@@ -144,9 +144,19 @@ The fee is taken from every sale, including one that loses money.
 
 A new session costs Sluice $0.001 for the Fusebox check. That is earned back after $0.40 of sales, or $0.80 with a partner. We prepay these checks. If that balance ever runs out, new sessions wait until somebody tops it up, and anyone can. Running sessions, withdrawals and the Recovery Card carry on. The Partners page reads the real totals from the contract. They are small, because this is new.
 
+## Pump.fun
+
+Pump.fun shows X Layer coins and lets people trade them from its app. Sluice works with the same coins:
+
+- Paste a coin's Pump.fun link on the Launch page, and the bot can trade it inside your limits.
+- Every coin in the console links back to its Pump.fun page.
+- Someone who launched a coin can make a link that suggests it (`#/app?ref=<their address>&coin=<the coin>`) and earns half of the fee from the vaults it brings.
+
+These are links. Pump.fun has no public contracts or API for X Layer that we could find, so trades go straight to the coin's WOKB pool and prices are read from that pool. A comment in `ISluice.sol` says Pump.fun graduations list on that exchange. We have not been able to confirm it, and the deployed source cannot be edited, so please go by this section.
+
 ## What comes next
 
-Vaults made today trade on one exchange, the V2 exchange where Pump.fun tokens trade on X Layer. That is fixed in their code. After the event we plan a new vault version that also trades on Uniswap V3 and through OKX DEX. The keys, the limits, the cold chamber and the partner share stay the same. None of this is built yet.
+Vaults made today trade on one V2 exchange on X Layer. That is fixed in their code. After the event we plan a new vault version that also trades on Uniswap V3 and through OKX DEX. The keys, the limits, the cold chamber and the partner share stay the same. None of this is built yet.
 
 ## What it does not protect against
 

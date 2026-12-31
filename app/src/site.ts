@@ -51,7 +51,7 @@ export function keepRef() {
 }
 export const readRef = () => { const r = localStorage.getItem(REF); return r && ADDRESS.test(r) ? (r as Address) : null; };
 export const dropRef = () => localStorage.removeItem(REF);
-export const refLink = (who: string) => `${location.origin}${location.pathname}#/app?ref=${who}`;
+export const refLink = (who: string, coin?: string) => `${location.origin}${location.pathname}#/app?ref=${who}${coin ? `&coin=${coin}` : ''}`;
 /* #/rob is the link to send people: the console, on Defend, at the public vault. */
 export const atRob = () => location.hash.startsWith('#/rob');
 export const go = (path: string) => { location.hash = path; };

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { type Address, formatEther, formatUnits, getAddress, isAddress, parseEther } from 'viem';
+import { type Address, formatEther, formatUnits, parseEther } from 'viem';
+import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
 import { keystore } from '../keystore';
 import { getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, GAS, type Order, type Pool } from '../actions';
@@ -16,6 +17,7 @@ import '../styles/console-session.css';
 const HOURS = [[1, '1 hour'], [24, '24 hours'], [168, '7 days']] as const;
 const SLIPS = [[1, '1%'], [3, '3%'], [5, '5%'], [15, '15%']] as const;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const THIN = parseEther('5');   // under this a pool is mostly empty: most new coins on X Layer are
 /* WOKB for one whole token, in plain digits. */
 const perToken = (price: bigint, decimals: number) => (Number(price) * 10 ** decimals / 1e42).toLocaleString('en', { maximumSignificantDigits: 3 });
 
@@ -35,7 +37,8 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
   const [perTxOkb, setPerTxOkb] = useState(LOW.perTx);
   const [tokens, setTokens] = useState<Address[]>([KNOWN_TOKENS[0].address]);   // what the next session may trade
   const [token, setToken] = useState<Address>(KNOWN_TOKENS[0].address);
-  const [paste, setPaste] = useState('');
+  const [offered] = useState(linkedCoin);   // the link that opened this page can suggest a coin
+  const [paste, setPaste] = useState(offered ? pumpUrl(offered) : '');
   const [badToken, setBadToken] = useState('');
   const [bandPct, setBandPct] = useState('10');   // 5 is so tight that a small coin often leaves it before you can sell
   const [hours, setHours] = useState<number>(1);
@@ -105,14 +108,14 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
     return () => { on = false; };
   }, [vault, token, beat]);
   async function addToken() {
-    const raw = paste.trim();
-    if (!isAddress(raw, { strict: false })) return setBadToken('That is not a token address.');
-    const t = getAddress(raw);
+    const got = readCoin(paste);
+    if (typeof got === 'string') return setBadToken(got);
+    const t = got.coin;
     if (tokens.includes(t)) return setBadToken('That token is already on the list.');
     if (tokens.length >= MAX_MARKETS) return setBadToken(`A session can hold ${MAX_MARKETS} tokens at most.`);
     try {
       const { pool } = await readToken(t);
-      if (!pool.exists) return setBadToken('That token has no WOKB pool.');
+      if (!pool.exists) return setBadToken('That coin has no WOKB pool on the exchange our vaults use, so it cannot be traded here.');
       if (!canBand(marketAround(t, spotPrice(pool), 95))) return setBadToken('The vault cannot hold a safe price range for that token.');
       setTokens([...tokens, t]); setToken(t); setPaste(''); setBadToken('');
     } catch { setBadToken('That token could not be read. Try again.'); }
@@ -224,11 +227,13 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
               </li>
             ))}</ul>
             <div className="sw-add">
-              <input aria-label="Add a token by address" placeholder="Add a token: 0x…" spellCheck={false} value={paste} aria-invalid={!!badToken}
+              <input aria-label="Add a coin by its Pump.fun link or its address" placeholder="Paste a Pump.fun link or 0x…" spellCheck={false} value={paste} aria-invalid={!!badToken}
                 onChange={(e) => { setPaste(e.target.value); setBadToken(''); }} onKeyDown={(e) => e.key === 'Enter' && addToken()} />
               <button onClick={addToken} disabled={!paste.trim()}>Add</button>
             </div>
+            {offered && !tokens.includes(offered) && paste && <p className="sw-at" role="status">The link you opened suggests this coin. <a href={pumpUrl(offered)} target="_blank" rel="noreferrer">Look at it on Pump.fun</a> before you add it. Anyone can make a link like that.</p>}
             {badToken && <p className="cv-error" role="alert">{badToken}</p>}
+            {tokens.filter((t) => meta[t]?.pool.exists && meta[t].pool.wokb < THIN).map((t) => <p key={t} className="cv-error sw-thin" role="alert">The {nameOf(t)} pool holds only {Number(formatEther(meta[t].pool.wokb)).toFixed(3)} WOKB. Even a small buy there moves the price a lot, and you may not get your OKB back.</p>)}
           </div>
           <div className="sw-limits" data-guide={setup && warmUnlocked ? 'limits' : undefined}>
           <LimitSlider label="Most per day" value={dailyOkb} onChange={setDailyOkb} min={big ? 1 : 0.01} max={big ? 200 : 2} step={big ? 1 : 0.01} unit="OKB" />
@@ -258,7 +263,7 @@ export function SessionSwap({ wallet, vault, setVault, warmUnlocked, setWarmUnlo
             <label>Token<select value={token} onChange={(e) => { setToken(e.target.value as Address); setQuote(''); }}>
               {tokens.map((t) => <option key={t} value={t}>{nameOf(t)}</option>)}
             </select></label>
-            <p className="sw-at">Contract <a className="mono" href={explorerAddr(token)} target="_blank" rel="noreferrer">{short(token)}</a></p>
+            <p className="sw-at">Contract <a className="mono" href={explorerAddr(token)} target="_blank" rel="noreferrer">{short(token)}</a> <a className="sw-pump" href={pumpUrl(token)} target="_blank" rel="noreferrer">See it on Pump.fun</a></p>
           </div>
           <LimitSlider label="Trade size" value={tradeOkb} onChange={(v) => { setTradeOkb(v); setQuote(''); }} min={big ? 0.5 : 0.001} max={big ? 20 : 0.2} step={big ? 0.5 : 0.001} unit="OKB" />
           <Choice label="Refuse the trade if it returns less than the quote by" value={slip} onChange={(v) => { setSlip(v); setQuote(''); }} options={SLIPS} />

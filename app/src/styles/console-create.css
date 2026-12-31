@@ -30,7 +30,6 @@
 .cv-file { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; margin: 0; cursor: pointer; min-height: var(--tap); position: relative; }
 
 /* hidden to the eye, still there for the keyboard and a screen reader */
-.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 1400px) { .cv-grid { grid-template-columns: minmax(0, 1fr) 26.875rem; } }
 @media (max-width: 1000px) {

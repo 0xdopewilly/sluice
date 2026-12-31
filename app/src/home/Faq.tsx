@@ -4,6 +4,7 @@ import '../styles/home-faq.css';
 
 const FAQS = [
   { q: 'What happens if my bot key leaks?', a: 'The thief can only trade the tokens you listed, at prices inside the range you signed, until you kill the session or it ends by itself. They can still make bad trades inside that range, so keep the hot side small. The savings need the Recovery Card, so they stay where they are.' },
+  { q: 'Does it work with coins from Pump.fun?', a: 'Yes, with the X Layer coins it shows, when they have a pool on the exchange our vaults use. Paste the Pump.fun link on the Launch page and your bot can trade that coin inside your limits. Coins on Solana do not work here.' },
   { q: 'Can Sluice move my funds?', a: 'No. Your browser makes the keys, and you keep the Recovery Card. The contract only enforces the rules you set.' },
   { q: 'What if I lose the Recovery Card?', a: 'Then the cold chamber cannot be opened, by you or by anyone. That is why the vault only deploys after you prove you saved the card.' },
   { q: 'Why post-quantum?', a: 'Savings sit for a long time. The chamber opens with a hash-based signature, so it holds even against someone who can break the signatures wallets use today.' },

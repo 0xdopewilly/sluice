@@ -12,6 +12,7 @@ const SECTIONS = [
   ['keys', 'The three keys'],
   ['limits', 'Limits and the skim'],
   ['bot', 'Connect a bot'],
+  ['pump', 'Coins from Pump.fun'],
   ['partners', 'Partners'],
   ['pq', 'Post-quantum signatures'],
   ['canary', 'The quantum canary'],
@@ -119,6 +120,16 @@ export function DocsPage() {
             <h2>Connect a bot</h2>
             <p>There is no package to install. The bot signs an order with the session key, and any funded account can send it. The vault checks who signed.</p>
             <CodeBlock code={BOT_SAMPLE} what="the bot sample" />
+          </section>
+          <section id="pump">
+            <h2>Coins from Pump.fun</h2>
+            <p>Pump.fun shows coins from X Layer, and people buy them there with the dollars in their Pump.fun account. Sluice is for the same coins when a bot does the trading.</p>
+            <ul>
+              <li>Copy the link of an X Layer coin on Pump.fun and paste it on the <a href="#/app">Launch page</a>. The bot can then trade it inside your limits.</li>
+              <li>Each coin you trade here has a link back to its Pump.fun page.</li>
+              <li>If you launched a coin, the <a href="#/partners">Partners page</a> makes a link that suggests it. You earn half of our fee from everyone who makes a vault through that link.</li>
+            </ul>
+            <p>The trade itself goes to the coin's WOKB pool on X Layer, not through Pump.fun. A coin with no WOKB pool on the exchange our vaults use cannot be traded, and coins on Solana cannot either. Pump.fun does not run Sluice and has not checked it.</p>
           </section>
           <section id="partners">
             <h2>Partners</h2>

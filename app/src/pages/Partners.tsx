@@ -3,6 +3,7 @@ import { type Address, formatEther, getAddress, isAddress } from 'viem';
 import { ADDR, explorerAddr, factoryAbi, policyAbi, pub, splitAbi } from '../chain';
 import { send } from '../actions';
 import { refLink, sayErr } from '../site';
+import { readCoin } from '../pump';
 import { island } from '../console/tx';
 import { NumberFlow } from '../ui';
 import { Rise, SplitWords } from '../motion';
@@ -79,9 +80,11 @@ function useMine(who: Address | null, beat: number) {
 export function PartnersPage({ wallet, account }: PartnerProps) {
   const [sales, setSales] = useState('1000000');
   const [typed, setTyped] = useState('');
+  const [coinRaw, setCoinRaw] = useState('');
   const [beat, setBeat] = useState(0);
   const [busy, setBusy] = useState(false);
   const who = typed.trim() ? (isAddress(typed.trim(), { strict: false }) ? getAddress(typed.trim()) : null) : account;
+  const coin = coinRaw.trim() ? readCoin(coinRaw) : null, link = who ? refLink(who, coin && typeof coin === 'object' ? coin.coin : undefined) : '';
   const mine = useMine(who, beat);
   const totals = useTotals(beat);
   const fee = (Number(sales) || 0) * FEE;
@@ -117,8 +120,11 @@ export function PartnersPage({ wallet, account }: PartnerProps) {
           <label>{account ? 'Paid to the wallet you connected, or to another address' : 'The address that gets paid'}
             <input spellCheck={false} placeholder={account ?? '0x…'} value={typed} aria-invalid={!!typed.trim() && !who} onChange={(e) => setTyped(e.target.value)} /></label>
           {typed.trim() && !who && <p className="cv-error" role="alert">That is not an address.</p>}
+          <label>Launched a coin on X Layer? Paste its Pump.fun link and your link will suggest it
+            <input spellCheck={false} placeholder="pump.fun/coin/0x…" value={coinRaw} aria-invalid={typeof coin === 'string'} onChange={(e) => setCoinRaw(e.target.value)} /></label>
+          {typeof coin === 'string' && <p className="cv-error" role="alert">{coin}</p>}
           {who && <>
-            <div className="pt-url"><code>{refLink(who)}</code><CopyButton text={refLink(who)} what="your partner link" /></div>
+            <div className="pt-url"><code>{link}</code><CopyButton text={link} what="your partner link" /></div>
             {mine && <dl>
               <div><dt>Vaults you brought</dt><dd>{mine.vaults}</dd></div>
               <div><dt>Earned so far</dt><dd>{okb(mine.earned)} WOKB</dd></div>

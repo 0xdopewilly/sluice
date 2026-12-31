@@ -1,6 +1,6 @@
-import { CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MathUtils, Mesh, Path, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type BufferGeometry, type Material } from 'three';
+import { CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MathUtils, Mesh, MeshPhysicalMaterial, Path, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type BufferGeometry, type Material } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Frame, Kit, Model } from './stage';
 
 /* The models. Each one is a working part of the vault, not an ornament:
@@ -180,25 +180,54 @@ export function logo({ chrome, live }: Kit): Model {
   };
 }
 
-/* The prize: a five dollar coin. It turns all the time and slows down whenever a face comes round, so the number can be
-   read. After the Kites clip "Cashback balance with a spinning coin" by @marten_maxxx. The coin is ours. */
-export function coin({ chrome, steel, live }: Kit): Model {
+/* Letters drawn as strokes, in a box one unit high. Only the ones the coin needs. */
+const GLYPH: Record<string, number[][][]> = {
+  U: [[[-0.3, 0.5], [-0.3, -0.1], [-0.21, -0.4], [0, -0.5], [0.21, -0.4], [0.3, -0.1], [0.3, 0.5]]],
+  S: [[[0.28, 0.33], [0.12, 0.49], [-0.12, 0.49], [-0.28, 0.33], [-0.24, 0.12], [0, 0], [0.24, -0.12], [0.28, -0.33], [0.12, -0.49], [-0.12, -0.49], [-0.28, -0.33]]],
+  D: [[[-0.28, 0.5], [-0.28, -0.5]], [[-0.28, 0.5], [0.02, 0.46], [0.25, 0.25], [0.31, 0], [0.25, -0.25], [0.02, -0.46], [-0.28, -0.5]]],
+  T: [[[-0.32, 0.5], [0.32, 0.5]], [[0, 0.5], [0, -0.5]]],
+  0: [[[0, 0.5], [-0.22, 0.38], [-0.3, 0], [-0.22, -0.38], [0, -0.5], [0.22, -0.38], [0.3, 0], [0.22, 0.38], [0, 0.5]]],
+  X: [[[-0.3, 0.5], [0.3, -0.5]], [[0.3, 0.5], [-0.3, -0.5]]],
+  L: [[[-0.24, 0.5], [-0.24, -0.5]], [[-0.24, -0.5], [0.28, -0.5]]],
+  A: [[[-0.33, -0.5], [0, 0.5]], [[0, 0.5], [0.33, -0.5]], [[-0.21, -0.14], [0.21, -0.14]]],
+  Y: [[[-0.32, 0.5], [0, 0.02]], [[0.32, 0.5], [0, 0.02]], [[0, 0.02], [0, -0.5]]],
+  E: [[[-0.25, 0.5], [-0.25, -0.5]], [[-0.25, 0.5], [0.27, 0.5]], [[-0.25, 0], [0.2, 0]], [[-0.25, -0.5], [0.27, -0.5]]],
+  R: [[[-0.27, 0.5], [-0.27, -0.5]], [[-0.27, 0.5], [0.08, 0.48], [0.27, 0.25], [0.08, 0.02], [-0.27, 0]], [[0.02, 0], [0.29, -0.5]]],
+  5: [[[0.26, 0.5], [-0.2, 0.5]], [[-0.2, 0.5], [-0.25, 0.07]], [[-0.25, 0.07], [0, 0.16], [0.22, 0.07], [0.3, -0.15], [0.2, -0.39], [-0.03, -0.5], [-0.28, -0.38]]],
+};
+/** One letter: `h` high, `w` thick, moved and turned into place. */
+const letter = (ch: string, h: number, w: number, x: number, y: number, turn: number) => (GLYPH[ch] ?? []).flatMap((pts) => {
+  const at = pts.map(([a, b]) => new Vector3(a * h, b * h, 0)), straight = at.length === 2;
+  const parts: BufferGeometry[] = [new TubeGeometry(new CatmullRomCurve3(at, false, 'centripetal'), straight ? 1 : Math.ceil(30 + h * 40), w, 12)];
+  for (const p of [at[0], at[at.length - 1]]) parts.push(new SphereGeometry(w, 14, 10).translate(p.x, p.y, 0));
+  return parts.map((g) => g.rotateZ(turn).translate(x, y, 0));
+});
+/** Words set round the edge of a coin, reading left to right along the top or along the bottom. */
+const around = (text: string, r: number, h: number, w: number, step: number, bottom = false) => [...text].flatMap((ch, i) => {
+  const gap = (n: number) => n - [...text.slice(0, n)].filter((c) => c === ' ').length * 0.62;   // a space is narrower than a letter
+  const off = (gap(i) - gap(text.length - 1) / 2) * step, a = bottom ? -Math.PI / 2 + off : Math.PI / 2 - off;
+  return letter(ch, h, w, Math.cos(a) * r, Math.sin(a) * r, bottom ? a + Math.PI / 2 : a - Math.PI / 2);
+});
+
+/* The prize: a USDT0 coin, minted on X Layer. The dollar sign of USDT on one face, how many you get on the other. It turns
+   all the time and slows down whenever a face comes round, so it can be read. After the Kites clip "Cashback balance with a
+   spinning coin" by @marten_maxxx. The drawing is ours; the sign belongs to Tether and says which coin you are paid in. */
+export function coin({ chrome }: Kit): Model {
   const root = new Group(), c = new Group(), edge = new Shape(), N = 96;
   for (let i = 0; i < N * 2; i++) { const a = (i / (N * 2)) * TAU, r = i % 2 ? 1.36 : 1.33; edge[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
-  edge.closePath(); edge.holes.push(hole(1.12));
-  add(c, slab(edge, 0.26, 0.05), chrome); add(c, turned(1.2, 0, 0.15, 0.03), steel); add(c, new TorusGeometry(1.0, 0.018, 12, 96), chrome, 0, 0, 0.08); add(c, new TorusGeometry(1.0, 0.018, 12, 96), chrome, 0, 0, -0.08);
-  const line = (pts: number[][], x: number) => {   // one stroke of a figure, round at both ends
-    const curve = new CatmullRomCurve3(pts.map(([a, b]) => new Vector3(a + x, b, 0)), false, 'centripetal'), g = new Group(), w = 0.088;
-    add(g, new TubeGeometry(curve, 72, w, 16), live); for (const p of [pts[0], pts[pts.length - 1]]) add(g, new SphereGeometry(w, 20, 14), live, p[0] + x, p[1], 0);
+  edge.closePath(); edge.holes.push(hole(1.17));
+  const green = new MeshPhysicalMaterial({ color: 0x00a67a, metalness: 0.25, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1, emissive: 0x00664b, emissiveIntensity: 0.35 });
+  const bright = new MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.1, emissive: 0xdfeee9, emissiveIntensity: 0.16 });   // the raised parts stay readable on both themes
+  add(c, slab(edge, 0.26, 0.05), chrome); add(c, turned(1.24, 0, 0.15, 0.03), green);
+  const words = [...around('USDT0', 0.96, 0.21, 0.03, 0.235), ...around('X LAYER', 0.96, 0.21, 0.03, 0.212, true)];
+  const flat = (parts: BufferGeometry[]) => { const g = mergeGeometries(parts); parts.forEach((p) => p.dispose()); g.scale(1, 1, 0.7); return g; };
+  const bar = slab(roundRect(0.98, 0.2, 0.05), 0.09, 0.025), stem = slab(roundRect(0.22, 1.0, 0.05), 0.09, 0.025), loop = new TorusGeometry(0.56, 0.042, 14, 96).scale(1, 0.3, 0.8), rim = flat(words), five = flat(letter('5', 0.98, 0.085, 0, 0, 0));
+  const face = (sign: boolean) => {
+    const g = new Group(); add(g, rim, bright, 0, 0, 0.075);
+    if (sign) { add(g, bar, bright, 0, 0.46, 0.1); add(g, stem, bright, 0, 0, 0.1); add(g, loop, bright, 0, 0.13, 0.13); } else add(g, five, bright, 0, 0, 0.09);
     return g;
   };
-  const face = () => {
-    const g = new Group();
-    g.add(line([[0.24, 0.3], [0.1, 0.42], [-0.08, 0.42], [-0.23, 0.31], [-0.22, 0.13], [0, 0], [0.22, -0.13], [0.23, -0.31], [0.08, -0.42], [-0.1, -0.42], [-0.24, -0.3]], -0.38), line([[0, 0.6], [0, -0.6]], -0.38));
-    g.add(line([[0.24, 0.42], [-0.17, 0.42]], 0.4), line([[-0.17, 0.42], [-0.21, 0.05]], 0.4), line([[-0.21, 0.05], [0, 0.13], [0.2, 0.05], [0.27, -0.14], [0.18, -0.34], [-0.02, -0.43], [-0.24, -0.33]], 0.4));
-    g.scale.z = 0.6; g.position.z = 0.1; return g;
-  };
-  const back = new Group(); back.add(face()); back.rotation.y = Math.PI; c.add(face(), back); root.add(c);
+  const back = face(false); back.rotation.y = Math.PI; c.add(face(true), back); root.add(c);
   return {
     root, radius: 1.62, shadow: { y: -1.45, w: 2.6, d: 0.8 },
     update(f) {
