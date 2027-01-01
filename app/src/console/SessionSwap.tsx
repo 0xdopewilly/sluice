@@ -3,6 +3,7 @@ import { Scan } from '../fx/Scan';
 import { type Address, formatEther, formatUnits, parseEther, isAddress, getAddress } from 'viem';
 import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
+import { roundTrip } from '../roundTrip';
 import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, madeByAnother, GAS, type Order, type Pool } from '../actions';
 import { sayErr, type ConsoleProps } from '../site';
 import { NumberFlow } from '../ui';
@@ -43,6 +44,7 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
   const [fundOkb, setFundOkb] = useState(LOW.fund);
   const [dailyOkb, setDailyOkb] = useState(LOW.daily);
   const [perTxOkb, setPerTxOkb] = useState(LOW.perTx);
+  const [costs, setCosts] = useState<Record<string, number>>({});   // what buying and selling a coin once costs, in percent
   const [tokens, setTokens] = useState<Address[]>(() => coinsOf(vault));   // what the next session may trade
   const [token, setToken] = useState<Address>(() => coinsOf(vault).at(-1)!);
   useEffect(() => { if (vault) localStorage.setItem(COINS, JSON.stringify({ ...allCoins(), [vault.toLowerCase()]: tokens })); }, [vault, tokens]);
@@ -68,7 +70,7 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
     if (account && vault) madeByAnother(account, vault).then((x) => on && setForeign(x), () => {});
     return () => { on = false; };
   }, [account, vault]);
-  // The vault's own session policy says how big it may trade, and pays the Fusebox fee.
+  // The vault's own session policy says how big it may trade. Vaults made before Jan 2 2027 also prepay a Fusebox fee through it.
   const [policy, setPolicy] = useState<{ at: Address; most: bigint }>({ at: ADDR.policy, most: parseEther('2') });
   useEffect(() => {
     if (!vault) return;
@@ -134,6 +136,9 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
       const { pool } = await readToken(t);
       if (!pool.exists) return setBadToken('That coin has no WOKB pool on the exchange our vaults use, so it cannot be traded here.');
       if (!canBand(marketAround(t, spotPrice(pool), 95))) return setBadToken('The vault cannot hold a safe price range for that token.');
+      const cost = await roundTrip(t);   // buys and sells it once in a simulation
+      if (cost === 'stuck') return setBadToken('A vault could buy this coin and then not be able to sell it. The coin trades its own tax in the middle of every sale, and the pool refuses. Pick another coin.');
+      setCosts((all) => ({ ...all, [t]: cost }));
       setTokens([...tokens, t]); setToken(t); setPaste(''); setBadToken('');
     } catch { setBadToken('That token could not be read. Try again.'); }
   }
@@ -181,7 +186,7 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
       const { pk, sig } = await signWarm(vault, digest);
       island.pending('Registering the session');
       const h = await send(wallet, vault, vaultAbi, 'registerSession', [pk, sig, grant, until], undefined, GAS.registerSession(markets.length));
-      log('Session registered. ML-DSA-65 verified on chain, limits checked by Fusebox.', explorerTx(h)); island.mined('Session registered', h); setBeat((b) => b + 1);
+      log('Session registered. ML-DSA-65 verified on chain, limits checked by the session policy.', explorerTx(h)); island.mined('Session registered', h); setBeat((b) => b + 1);
     } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Registering failed: ' + sayErr(e)); island.failed('Session not registered', sayErr(e)); } finally { setBusy(''); }
   }
   async function swap(side: 0 | 1, nonce: bigint) {
@@ -253,6 +258,7 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
             </div>
             {offered && !tokens.includes(offered) && paste && <p className="sw-at" role="status">The link you opened suggests this coin. <a href={pumpUrl(offered)} target="_blank" rel="noreferrer">Look at it on Pump.fun</a> before you add it. Anyone can make a link like that.</p>}
             {badToken && <p className="cv-error" role="alert">{badToken}</p>}
+            {tokens.filter((t) => costs[t] >= 2).map((t) => <p key={t} className="sw-note" role="status">{nameOf(t)} takes a tax. Buying it and selling it again costs about {costs[t].toFixed(1)}% right now.</p>)}
             {tokens.filter((t) => meta[t]?.pool.exists && meta[t].pool.wokb < THIN).map((t) => <p key={t} className="cv-error sw-thin" role="alert">The {nameOf(t)} pool holds only {Number(formatEther(meta[t].pool.wokb)).toFixed(3)} WOKB. Even a small buy there moves the price a lot, and you may not get your OKB back.</p>)}
           </div>
           <div className="sw-limits" data-guide={setup && warmUnlocked ? 'limits' : undefined}>

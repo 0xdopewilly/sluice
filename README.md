@@ -239,6 +239,8 @@ A new session costs Sluice $0.001 for the Fusebox check. That is earned back aft
 Pump.fun shows X Layer coins and lets people trade them from its app. Sluice works with the same coins:
 
 - Paste a coin's Pump.fun link on the Launch page. If the coin has a WOKB pool on the exchange our vaults use, the bot can trade it inside your limits.
+- Before a coin goes on the list, the app buys and sells it once in a free simulation ([`RoundTripProbe.sol`](contracts/src/sluice/RoundTripProbe.sol)). Some taxed coins trade their own tax in the middle of a sale, and then the pool refuses the sale. A vault could buy such a coin and be stuck with it until the Recovery Card takes it out, so the app does not let you add it.
+- On Jan 1 2027 at 17:17 UTC we ran that check on the 54 busiest coins with a WOKB pool on that exchange. 42 could be bought and sold, and they made about 95% of the day's trading in those 54. The other 12 were refused.
 - Every coin in the console links back to its Pump.fun page.
 - Someone who launched a coin can make a link that suggests it (`#/app?ref=<their address>&coin=<the coin>`) and earns half of the fee from the vaults it brings.
 

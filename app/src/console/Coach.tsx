@@ -125,11 +125,14 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
   }, [el, desk, calm, x, y, w, h, cx, cy]);
   useEffect(() => {
     if (!el) return;
-    const t = setTimeout(() => {   // after the screen has settled
-      const r = el.getBoundingClientRect(), room = desk ? innerHeight : innerHeight - (card.current?.offsetHeight ?? 0) - 24, top = r.height > room - 120 ? r.top - 96 : r.top + r.height / 2 - (room + 64) / 2;
-      scrollTo({ top: Math.max(0, scrollY + top), behavior: calm ? 'auto' : 'smooth' });
-    }, 120);
-    return () => clearTimeout(t);
+    let own = false; const mine = () => { own = true; };
+    const where = () => { const r = el.getBoundingClientRect(), room = desk ? innerHeight : innerHeight - (card.current?.offsetHeight ?? 0) - 24; return { r, room, tall: r.height > room - 120 }; };
+    const aim = () => { const { r, room, tall } = where(); scrollTo({ top: Math.max(0, scrollY + (tall ? r.top - 96 : r.top + r.height / 2 - (room + 64) / 2)), behavior: calm ? 'auto' : 'smooth' }); };
+    const t = setTimeout(aim, 120);   // after the screen has settled
+    // The page can still grow or shrink above it, and take the button off the screen. Look again until the person scrolls for themselves.
+    const again = setInterval(() => { if (own) return; const { r, room, tall } = where(); if (tall ? r.top > room - 120 || r.bottom < 120 : r.top < 64 || r.bottom > room) aim(); }, 700);
+    addEventListener('wheel', mine, { passive: true }); addEventListener('touchmove', mine, { passive: true });
+    return () => { clearTimeout(t); clearInterval(again); removeEventListener('wheel', mine); removeEventListener('touchmove', mine); };
   }, [el, desk, calm]);
 
   // From the press until X Layer confirms the step, the button is out of reach. Pressing twice would pay twice.
