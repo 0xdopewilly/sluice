@@ -48,7 +48,10 @@ export function readRoute(): Route {
   if (h.startsWith('/app')) return '/app';
   if (h.startsWith('/guide') || h.startsWith('/how')) return '/guide';
   if (h.startsWith('/partners')) return '/partners';
-  if (h.startsWith('/bounty') || h.startsWith('/test')) return BOUNTY_SHOWN ? '/bounty' : '/';
+  if (h.startsWith('/bounty') || h.startsWith('/test')) {
+    if (!BOUNTY_SHOWN && Date.now() >= BOUNTY.opens) location.reload();   // this tab was open before the bounty was
+    return BOUNTY_SHOWN ? '/bounty' : '/';
+  }
   if (h.startsWith('/docs')) return '/docs';
   if (h.startsWith('/proof') || h.startsWith('/verify')) return '/proof';
   return h === '' || h === '/' ? '/' : '/lost';

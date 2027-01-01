@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { CopyLink, useNoWallet } from '../fx/CopyLink';
 import { Scan } from '../fx/Scan';
 import { type Address, formatEther } from 'viem';
 import { explorerAddr, explorerTx } from '../chain';
@@ -40,7 +41,7 @@ function Report({ x, account, vault, wallet, again, onSent }: { x: string; accou
   const short = ASKS.find((q) => (a[q.id] ?? '').trim().length < q.min);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (short) { setSaid(`"${short.ask}" needs a little more.`); document.getElementById(`bt-${short.id}`)?.focus(); return; }
+    if (short) { setSaid(`"${short.ask}" needs ${short.min - (a[short.id] ?? '').trim().length} more characters.`); document.getElementById(`bt-${short.id}`)?.focus(); return; }
     setBusy(true); setSaid('');
     try {
       const text = JSON.stringify({ v: 1, x, vault, quote, answers: Object.fromEntries(ASKS.map((q) => [q.id, (a[q.id] ?? '').trim()])) });
@@ -62,6 +63,7 @@ function Report({ x, account, vault, wallet, again, onSent }: { x: string; accou
           {q.short
             ? <input id={`bt-${q.id}`} value={a[q.id] ?? ''} maxLength={160} autoComplete="off" onChange={(e) => put(q.id, e.target.value)} />
             : <textarea id={`bt-${q.id}`} value={a[q.id] ?? ''} rows={4} maxLength={1400} onChange={(e) => put(q.id, e.target.value)} />}
+          {q.min > 5 && <em>{(a[q.id] ?? '').trim().length >= q.min ? 'Long enough.' : `At least ${q.min} characters. ${q.min - (a[q.id] ?? '').trim().length} to go.`}</em>}
         </label>
       ))}
       <label className="bt-check"><input type="checkbox" checked={quote} onChange={(e) => setQuote(e.target.checked)} /><span>You may quote my report with my X handle. This does not change my chances.</span></label>
@@ -99,7 +101,7 @@ function Prize({ account, wallet, win, paid, onPaid }: { account: Address; walle
 
 /* ---------------------------------------------------------------- the page */
 function Join({ onJoin }: { onJoin: () => void }) {
-  const [x, setX] = useState(''), [bad, setBad] = useState(false);
+  const [x, setX] = useState(''), [bad, setBad] = useState(false), noWallet = useNoWallet();
   function join(e: FormEvent) {
     e.preventDefault();
     const name = x.trim().replace(/^(https?:\/\/)?(www\.)?(x|twitter)\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
@@ -107,11 +109,14 @@ function Join({ onJoin }: { onJoin: () => void }) {
     saveTester({ x: name }); setGuided(true); onJoin();
   }
   return (
+    <>
+    {noWallet && <div className="bt-phone"><p><b>On a phone, open this page inside your wallet app first.</b> This browser has no wallet in it, and what you do here does not move with you. Copy the link, open your wallet app, find its browser and paste it there. A computer works best, because you save a file and load it again.</p><CopyLink to="bounty" /></div>}
     <form className="bt-join" onSubmit={join} noValidate>
       <label htmlFor="bt-x">Your X handle<input id="bt-x" value={x} onChange={(e) => { setX(e.target.value); setBad(false); }} placeholder="@you" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={bad} aria-describedby="bt-x-say" /></label>
       <button className="primary">Join and start</button>
       <p id="bt-x-say" role={bad ? 'alert' : undefined}>{bad ? 'That does not look like an X handle.' : 'If you win, we name you on X with it. It is saved in this browser and sent with your report.'}</p>
     </form>
+    </>
   );
 }
 

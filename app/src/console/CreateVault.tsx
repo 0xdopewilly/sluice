@@ -31,6 +31,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
   const [created, setCreated] = useState(false);
   const [wrongCard, setWrongCard] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
+  const [asText, setAsText] = useState<'' | 'copied' | 'shown'>('');   // phones only: some wallet browsers cannot save a file
 
   async function generate() {
     if (pw.length < 8) return log('The password needs 8 characters or more.');
@@ -49,10 +50,11 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
   const miss = (why: string) => { setWrongCard(why); log(why); };
   function verifyReupload(file: File) {
     if (file.type.startsWith('image/')) return miss(`That is a picture, and it has no secret in it. Choose the file called ${cardFile}.`);
-    const r = new FileReader();
-    r.onload = async () => {
+    file.text().then(verifyCard, () => miss('That file could not be read as a Recovery Card.'));
+  }
+  async function verifyCard(text: string) {
       try {
-        const j = JSON.parse(String(r.result));
+        const j = JSON.parse(text);
         const seed = String(j.sluiceColdSeed || '').trim().replace(/^0x/, '');
         if (!seed) return miss('That file has no cold seed in it. Choose the card you downloaded.');
         const { slhRootPk } = await keystore.verifyCold(seed);
@@ -60,10 +62,9 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
         setVerified(ok);
         if (ok) { setWrongCard(''); log('Recovery Card verified. It derives the same SLH-DSA key as this vault.'); }
         else miss('That card belongs to a different vault. Choose the one you just saved.');
-      } catch { miss('That file could not be read as a Recovery Card.'); }
-    };
-    r.readAsText(file);
+      } catch { miss('That could not be read as a Recovery Card.'); }
   }
+  const copyCard = () => { navigator.clipboard?.writeText(cardJson).then(() => setAsText('copied'), () => setAsText('shown')) ?? setAsText('shown'); };
 
   async function create() {
     if (!wallet || !account) { island.failed('No wallet connected', 'Connect a wallet to deploy the vault.'); return log('Connect a wallet first.'); }
@@ -114,9 +115,9 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
   const steps: KeyStep[] = [
     {
       id: 'generate', title: 'Generate keys', tone: 'hot', glyph: 'key', done: done[0], busy: making,
-      hint: 'Two post-quantum keys are made in this browser. The warm ML-DSA-65 seed is encrypted with your password and stays here. The cold SLH-DSA seed goes on the Recovery Card and nowhere else.',
+      hint: 'This browser makes two keys for your vault. The everyday key stays here, locked with your password. It sets the bot\'s limits and it can stop the bot. The savings key goes on a card you download, and only that card opens your savings. Both are post-quantum: ML-DSA-65 and SLH-DSA.',
       content: gen
-        ? <p className="cv-note">Both keys are made. The warm one is encrypted with your password.</p>
+        ? <p className="cv-note">Both keys are made. The everyday one is locked with your password.</p>
         : (
           <div className="cv-form" data-guide="password">
             <PasswordField value={pw} onChange={setPw} label="Vault password" placeholder="8 characters or more"
@@ -127,7 +128,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
     },
     {
       id: 'download', title: 'Download the card', tone: 'warm', glyph: 'card', done: done[1], disabled: next < 1,
-      hint: 'Save the Recovery Card and keep it offline. It is the only thing that can open the cold chamber, so there is no way back without it.',
+      hint: 'Save the Recovery Card and keep it offline. It is the only thing that opens your savings, so there is no way back without it.',
       content: (
         <>
           <div className="cv-actions cv-lit" data-guide={downloaded ? undefined : 'download'}>{download}<CardPicture className="linkbtn" /></div>
@@ -149,6 +150,13 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { advance(); verifyReupload(f); } }} />
               </label>
               <CardPicture className="linkbtn" />
+              {matchMedia('(pointer: coarse)').matches && (!asText
+                ? <p className="cv-note cv-small">No file on this phone? Some wallet browsers cannot save one. <button type="button" className="linkbtn" onClick={copyCard}>Copy the card as text</button></p>
+                : <div className="cv-text">
+                    <p className="cv-note cv-small">{asText === 'copied' ? 'Copied. Save it now in a locked note or a password manager.' : 'Copy this and save it in a locked note or a password manager.'} Anyone who has this text can take your savings.</p>
+                    {asText === 'shown' && <code>{cardJson}</code>}
+                    <label>Now paste it back from where you saved it<input type="password" autoComplete="off" spellCheck={false} onChange={(e) => { const v = e.target.value.trim(); if (v.startsWith('{') && v.endsWith('}')) { advance(); verifyCard(v); } }} /></label>
+                  </div>)}
             </div>
             {wrongCard && <p className="cv-error" role="alert">{wrongCard}</p>}
           </>

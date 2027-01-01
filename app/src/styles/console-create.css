@@ -46,3 +46,4 @@
 .cv-ref { margin: var(--s-4) 0; }
 .cv-ref button { min-height: 0; margin-left: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: .1875rem; color: var(--ink); }
 .cv-ref button:hover:not(:disabled) { background: none; transform: none; }
+.cv-text { display: grid; gap: var(--s-3); } .cv-text code { overflow-wrap: anywhere; user-select: all; } .cv-text label { display: grid; gap: var(--s-2); }

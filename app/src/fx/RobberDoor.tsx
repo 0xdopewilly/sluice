@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { formatEther } from 'viem';
 import { pub, vaultAbi } from '../chain';
-import { ARENA, prizeWorth } from '../site';
+import { ARENA, ROUND_RESULT, prizeWorth } from '../site';
 import { RoundClock, useRound } from '../console/RoundClock';
 import { saveRobber, type Robber } from '../robber';
 import { seen } from '../count';
@@ -52,7 +52,7 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
       <div className="rd-side" ref={box}>
         <h2>Who is robbing us?</h2>
         <p>{empty ? <><b>The money is out of this vault now.</b> You can still open the three locks and earn a card.</> : <><b>{held ? `${full ? `${full} of real` : 'Real'} OKB is in this vault.` : 'This is a real vault on X Layer.'}</b> You can open the three locks. The vault behind them is built not to open. Break it and keep the money.</>}</p>
-        <RoundClock />
+        {ROUND_RESULT ? <p>The $50 round is over, and nobody got in. {held && 'A little OKB is in here now, and the same key still works.'}</p> : <RoundClock />}
         {!sent ? <>
           <XName me={me} setMe={setMe} />
           <div className="rd-do"><button className="primary" onClick={post} disabled={busy}>{busy ? 'Opening X' : 'Post on X'}</button><button type="button" className="rd-skip" onClick={() => come.current()}>Play without posting</button></div>

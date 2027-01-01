@@ -7,6 +7,7 @@ import { STEPS, type StepId } from '../bounty';
 import { StepRing } from '../fx/StepRing';
 import { txIsland } from '../fx/txStore';
 import { setGuided } from '../guided';
+import { CopyLink, useNoWallet } from '../fx/CopyLink';
 import { go, type ConsoleTab } from '../site';
 import { when, type useTester } from '../useTester';
 import { Remind } from './Remind';
@@ -31,13 +32,13 @@ const SAY: Record<Mark, [title: string, say: string]> = {
   create: ['Create the vault', 'Every limit is already at its lowest, so there is nothing to change. Press the button and confirm in your wallet.'],
   unlock: ['Type your vault password', 'The one you chose when you made the vault. Then press Unlock the warm key.'],
   limits: ['These are the bot\'s limits', 'They start at the lowest. Even a thief with the bot key could not spend more than this in a day.'],
-  register: ['Switch the bot on', 'Press Register the session and confirm in your wallet. X Layer checks your post-quantum signature.'],
+  register: ['Switch the bot on', 'Press Register the session and confirm in your wallet. This puts your limits on X Layer, signed with your everyday key.'],
   fund: ['Give the bot a little OKB', 'The amount is already set to the least you need. It is the only money the bot can reach.'],
   buy: ['Let the bot buy', 'Press Buy. The bot buys a small coin with a tiny amount. You only confirm the gas.'],
   sell: ['Now sell it', 'Press Sell all and skim. Watch a cut of the sale drop into your savings.'],
   kill: ['Imagine the bot key was stolen', 'Press the red button and keep holding until it is full. Every bot key dies at once.'],
   withdraw: ['Take back the bot\'s money', 'Press the button and confirm. It goes straight to your wallet.'],
-  card: ['Load your Recovery Card', 'Press the button and pick the card file you saved on day 1.'],
+  card: ['Load your Recovery Card', 'Press the button and pick the card file you saved on day 1. If you kept it as text, paste it below.'],
   sweep: ['Open your savings', 'Press and hold until it is full. Your browser signs for a few seconds, then you confirm in your wallet.'],
 };
 const DONE: Record<StepId, string> = {
@@ -57,7 +58,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
   at: ReturnType<typeof useTester>; account: Address | null; connect: () => void; tab: ConsoleTab; setTab: (t: ConsoleTab) => void; vault: Address | null; setVault: (v: Address) => void;
 }) {
   const { tester, progress, next, waiting, failed } = at;
-  const calm = useReducedMotion() ?? false, tx = useSyncExternalStore(txIsland.subscribe, txIsland.get), desk = useSyncExternalStore((f) => { wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, () => wide.matches);
+  const noWallet = useNoWallet(), calm = useReducedMotion() ?? false, tx = useSyncExternalStore(txIsland.subscribe, txIsland.get), desk = useSyncExternalStore((f) => { wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, () => wide.matches);
   const [read, setRead] = useState<Record<string, true>>({}), [mark, setMark] = useState<{ el: HTMLElement; id: Mark } | null>(null), [slow, setSlow] = useState(false), [dead, setDead] = useState(false), [moved, setMoved] = useState(false), [stuck, setStuck] = useState(false), [remake, setRemake] = useState<Address | null>(null);
   const [cheer, setCheer] = useState<StepId | null>(null), [purse, setPurse] = useState<bigint | null>(null), [look, setLook] = useState(0), [nudge, setNudge] = useState(0), [copied, setCopied] = useState(false);
   const card = useRef<HTMLDivElement>(null), had = useRef<{ who: Address | null; done: string[] } | null>(null), n = progress?.count ?? 0;
@@ -161,6 +162,9 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
   } else if (!account && busy) {
     key = 'connect-wait'; title = 'Look at your wallet'; say = 'Approve the connection there. If you do not see a window, click the wallet icon at the top of your browser.';
     act = <button onClick={connect}>Ask it again</button>;
+  } else if (!account && noWallet) {
+    key = 'move'; title = 'Open this in your wallet app'; say = 'This browser has no wallet in it. Copy the link, open your wallet app, find its browser and paste it there. Then the guide goes on.';
+    act = <><CopyLink to={tester ? 'bounty' : '#/app?guide=1'} main /><button onClick={connect}>I have a wallet here</button></>;
   } else if (!account) {
     key = 'connect'; title = 'Connect your wallet'; say = 'Use one with a little OKB on X Layer. If it asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.';
     act = <button className="primary" onClick={connect}>Connect wallet</button>;
