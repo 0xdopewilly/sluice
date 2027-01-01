@@ -12,7 +12,7 @@ export function Hero({ onLaunch, onHack }: { onLaunch: () => void; onHack: () =>
       <div className="hero-body">
         <h1 className="mega">
           <span className="line">Leak the key.</span>
-          <span className="line accent">Keep the profits.</span>
+          <span className="line accent">Keep your savings.</span>
         </h1>
         <p className="lede">Give a trading bot a key with hard limits. A cut of every sale drops into a post-quantum vault the bot can never open.</p>
         <div className="cta">
