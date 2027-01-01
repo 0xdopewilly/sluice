@@ -25,7 +25,7 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- | --- |
 | Post-quantum integration | Starting a session, stopping the bot and taking back the trading balance each need an ML-DSA-65 signature. The savings open only with an SLH-DSA one. X Layer's own precompiles check both, on mainnet. | [Proof page](https://sluicevault.com/#/proof), or `npm run verify` below |
 | Business model | 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
-| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. In its first 15 hours, 10 wallets that are not ours made 37 transactions on it, and about 195 visitors sent the free attacks (our own visits are in that second number). The savings did not move. A tester bounty with 25 USDT0 locked in a contract has been open since Jan 1 2027, 11:00 UTC. [How we count](#real-use-so-far). | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
+| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. For 24 hours its savings held real prize money. 11 wallets that are not ours made 40 transactions on it, and about 240 visitors sent the free attacks (our own visits are in that second number). Nobody got the savings out. A tester bounty with 25 USDT0 locked in a contract has been open since Jan 1 2027, 11:00 UTC. [How we count](#real-use-so-far). | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
 | Completeness and design | We have run every step on mainnet. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
 
 Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of its ten ready attacks use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
@@ -89,14 +89,14 @@ X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/
 | Native verification on mainnet | Starting a session, stopping the bot, every withdrawal and replacing the warm key need a signature that the vault checks with one of the two precompiles. Trades inside a session are signed with the bot's ordinary key |
 | SDK | The app makes its keys and signs with `xlayer-pqc` |
 | Explorer labels | All eight transactions below carry one |
-| Wallet upgrade | X Layer already keeps a record of wallets that switched off their old key, at `0x97cfa1f04861fec1d3093caae908261fbe4e61ae`. On Jan 1 2027 we counted 157 wallets that did it in five hours (blocks read straight from that contract). We ran the whole app as one of those wallets on a private copy of X Layer: making a vault, trading, stopping the bot, and taking OKB back out. All 27 steps passed. A vault never records the wallet that made it and that wallet's key cannot move its money, so upgrading later changes nothing here. The Proof page checks any wallet against that record, and the app shows the answer for yours. Signing inside OKX Wallet with an upgraded account is not tested |
+| Wallet upgrade | X Layer already keeps a record of wallets that switched off their old key, at `0x97cfa1f04861fec1d3093caae908261fbe4e61ae`. On Jan 1 2027 we counted 157 wallets that did it in five hours (read straight from that contract). We looked closer at 53 of them: for 50 it was their first transaction, so they were new wallets and not old ones being upgraded. We ran the whole app as one of those wallets on a private copy of X Layer: making a vault, trading, stopping the bot, and taking OKB back out. All 27 steps passed. A vault never records the wallet that made it and that wallet's key cannot move its money, so upgrading later changes nothing here. The Proof page checks any wallet against that record, and the app shows the answer for yours. Signing inside OKX Wallet with an upgraded account is not tested |
 | Quantum Protection badge (SBT) | The same check on the Proof page says if a wallet holds the badge X Layer gives to upgraded wallets. Two contracts give it out, `0xb6cFCEf7BFA347e9976d2a22Eec6b8E48002Db04` and `0xCA8dc945Efa666a52159DAA9E2c3145F8979806F`, and we read both. Sluice only reads it: nothing in a vault depends on it |
 
 Every transaction sent from the app also carries Sluice's X Layer [Builder Code](https://web3.okx.com/onchainos/dev-docs/xlayer/developer/builder-codes/overview), `877mbm5u5st8lpla`, so X Layer can count what people do here. The contracts ignore it.
 
 ## The public arena
 
-The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how. From Dec 31 2026, 20:00 UTC to Jan 1 2027, 20:00 UTC the savings hold real prize money: about $25 at the start, raised to about $50 after 73 minutes ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x2e776c2a1fbcfb31b172740c3eee9ad44f9a9a122495a86057e8701941898dc1)). After those 24 hours we may take that money back with the cold key, and the arena keeps running with a smaller amount.
+The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how. From Dec 31 2026, 20:00 UTC to Jan 1 2027, 20:00 UTC the savings hold real prize money: about $25 at the start, raised to about $50 after 73 minutes ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x2e776c2a1fbcfb31b172740c3eee9ad44f9a9a122495a86057e8701941898dc1)). Nobody got the savings out. After those 24 hours we took the money back with the cold key ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x374f6208348605756ffcdd13cb8a0b0cf9611a1c2037179a92bf539db3acf490)), and the arena keeps running with a smaller amount.
 
 The page is a game with three locks, and X Layer gives every answer:
 
@@ -132,21 +132,21 @@ We also pressed the two real arena buttons once ourselves, to show what the bot 
 
 ## Real use so far
 
-Counted on Jan 1 2027 at 11:03 UTC, 15 hours after the public robbery opened and before the first tester below had a vault.
+Counted on Jan 1 2027 at 20:10 UTC, just after the 24 hours with prize money ended.
 
 | On X Layer, by wallets that are not ours | |
 | --- | --- |
-| Wallets that used the public bot key | 10 |
-| Transactions that went through | 38: 37 on the public vault and 1 new vault. One wallet made 16 of them |
-| Vaults made by others | 1, still empty |
+| Wallets that used the public vault | 11 |
+| Transactions that went through | 53: 40 on the public vault, 3 new vaults, and 10 by testers on their own vaults. One wallet made 16 of them |
+| Vaults made by others | 3. Two belong to testers, who traded with them. One is still empty |
 | Savings taken | 0 |
 
 | On the website | |
 | --- | --- |
-| Visitors | about 550 |
-| Opened the robbery page | about 510 |
-| Opened all three locks | about 140 |
-| Sent the free attacks | about 195 |
+| Visitors | about 750 |
+| Opened the robbery page | about 640 |
+| Opened all three locks | about 175 |
+| Sent the free attacks | about 240 |
 
 **The first tester.** On Jan 1, 20 minutes after we announced the bounty, a wallet that had never been used on X Layer received its first OKB. It then did the whole first day on its own:
 
@@ -158,7 +158,7 @@ Counted on Jan 1 2027 at 11:03 UTC, 15 hours after the public robbery opened and
 | The bot bought | Bot key | [0x42f4c8ef…c6b8ef88](https://web3.okx.com/explorer/x-layer/evm/tx/0x42f4c8eff8210a0aef5516d735fc6552adbfed455bf391ccb3e17bb0c6b8ef88) |
 | The bot sold, and part of the sale went into savings | Bot key | [0xabc09872…14d1ec0f](https://web3.okx.com/explorer/x-layer/evm/tx/0xabc0987215d0f288056a8951d060a232496ff6fe6f276933e128769314d1ec0f) |
 
-They can win $5 for a useful report, so this is a tester, not a customer.
+A second tester made a vault, traded with it and filled its savings later the same day. Testers can win $5 for a useful report, so they are testers, not customers.
 
 The first table can be checked on X Layer. The second comes from Vercel's visitor counter. It starts again every day, so somebody who came back after midnight UTC is counted twice, and our own visits are in it. The free attacks are simulated on X Layer and leave no transaction. People who join the tester bounty are offered a prize, so we will count them apart.
 

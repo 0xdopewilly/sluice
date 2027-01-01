@@ -151,7 +151,7 @@ export function DocsPage() {
             </ul>
             <p>Every signature covers the chain id, the vault address, the action, a counter and an end time. A signature for one action on one vault cannot be used again or used elsewhere, and this app gives each one five minutes.</p>
             <h3>When your wallet becomes post-quantum</h3>
-            <p>A wallet on X Layer can switch off its old key and keep its address. On Jan 1 2027 we counted 157 wallets that did it in five hours. Your vault does not depend on your wallet's key. It never records which wallet made it, and any wallet can pay the gas for a signed action. So nothing in the vault has to move when you upgrade.</p>
+            <p>A wallet on X Layer can switch off its old key and keep its address. On Jan 1 2027 we counted 157 wallets with the old key switched off in five hours. Most of the ones we looked at were brand new wallets. Your vault does not depend on your wallet's key. It never records which wallet made it, and any wallet can pay the gas for a signed action. So nothing in the vault has to move when you upgrade.</p>
           </section>
           <section id="canary">
             <h2>The quantum canary</h2>
