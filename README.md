@@ -30,6 +30,21 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 
 Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of its ten ready attacks use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
 
+## Where to read the code
+
+Start with the vault, [`contracts/src/sluice/QuantumSessionVault.sol`](contracts/src/sluice/QuantumSessionVault.sol). It is about 650 lines, and everything that can move money is in it.
+
+| Function | Who can call it with success |
+| --- | --- |
+| [`executeSession`](contracts/src/sluice/QuantumSessionVault.sol#L335) | The bot, inside the signed limits. This is also where the fee and the savings share are taken |
+| [`registerSession`](contracts/src/sluice/QuantumSessionVault.sol#L289) | ML-DSA-65 signature: starts a session |
+| [`mlDsaKillSwitch`](contracts/src/sluice/QuantumSessionVault.sol#L394) | ML-DSA-65 signature: stops every session |
+| [`mlDsaWithdrawHot`](contracts/src/sluice/QuantumSessionVault.sol#L438) | ML-DSA-65 signature: takes back the trading balance |
+| [`coldSweep`](contracts/src/sluice/QuantumSessionVault.sol#L408) | SLH-DSA signature: opens the savings |
+| [`rotateMlDsaKey`](contracts/src/sluice/QuantumSessionVault.sol#L462) | SLH-DSA signature: replaces the warm key |
+
+Then: [`PQVerifier.sol`](contracts/src/sluice/PQVerifier.sol) asks X Layer's two checks, [`FuseboxSessionPolicy.sol`](contracts/src/sluice/FuseboxSessionPolicy.sol) decides which sessions are allowed, [`FeeSplit.sol`](contracts/src/sluice/FeeSplit.sol) pays partners, and [`TesterBounty.sol`](contracts/src/sluice/TesterBounty.sol) holds the prizes. The tests are in [`contracts/test/sluice/`](contracts/test/sluice), and [`LeakedKey.t.sol`](contracts/test/sluice/LeakedKey.t.sol) plays a thief who has the bot's key.
+
 ## Three keys
 
 | Key | Scheme | Where it lives | What it can do |
@@ -130,6 +145,8 @@ Counted on Jan 1 2027 at 11:03 UTC, 15 hours after the public robbery opened.
 | Sent the free attacks | about 195 |
 
 The first table can be checked on X Layer. The second comes from Vercel's visitor counter. It starts again every day, so somebody who came back after midnight UTC is counted twice, and our own visits are in it. The free attacks are simulated on X Layer and leave no transaction. People who join the tester bounty are offered a prize, so we will count them apart.
+
+Nobody has come back on another day yet. The bounty asks for two days of use, at least 20 hours apart, so testers will be the first who can. We will count them by wallet, from X Layer, and say how many were offered a prize.
 
 ## Reproducible verification steps
 
