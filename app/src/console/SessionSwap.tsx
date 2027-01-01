@@ -70,7 +70,7 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
     if (account && vault) madeByAnother(account, vault).then((x) => on && setForeign(x), () => {});
     return () => { on = false; };
   }, [account, vault]);
-  // The vault's own session policy says how big it may trade. Vaults made before Jan 2 2027 also prepay a Fusebox fee through it.
+  // The vault's own session policy says how big it may trade. Vaults made before the evening of Jan 1 2027 (UTC) also prepay a Fusebox fee through it.
   const [policy, setPolicy] = useState<{ at: Address; most: bigint }>({ at: ADDR.policy, most: parseEther('2') });
   useEffect(() => {
     if (!vault) return;

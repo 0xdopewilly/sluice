@@ -112,7 +112,7 @@ export function DocsPage() {
             <h3>Two sizes</h3>
             <p>You pick how much a bot may ever be allowed to spend in a day: up to 2 OKB, or up to 200 OKB. Each session you sign has to fit under that. It is fixed when the vault is made.</p>
             <h3>Who checks the daily limit</h3>
-            <p>The vault checks it on every trade. When a session starts, the session policy checks it too, and a session over the limit is refused before it exists. Vaults made before Jan 2 2027 use an older policy that also asks Fusebox, an earlier project by the same builder. Each of those checks costs $0.001, which we prepay. We changed it because somebody could have used up that balance on purpose and blocked new sessions.</p>
+            <p>The vault checks it on every trade. When a session starts, the session policy checks it too, and a session over the limit is refused before it exists. Vaults made before the evening of Jan 1 2027 (UTC) use an older policy that also asks Fusebox, an earlier project by the same builder. Each of those checks costs $0.001, which we prepay. We changed it because somebody could have used up that balance on purpose and blocked new sessions.</p>
             <h3>The fee</h3>
             <p>Sluice takes 0.25% of each sale, before the skim. That includes a sale that loses money. The rate is fixed in the contract and nobody can change it. Buying, deposits, withdrawals and opening the cold chamber are free.</p>
           </section>

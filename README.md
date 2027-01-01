@@ -234,7 +234,7 @@ Sluice takes 0.25% of each sale a session makes, before the cold chamber gets it
 
 The fee is taken from every sale, including one that loses money.
 
-Starting a session on a new vault costs Sluice nothing. Vaults made before Jan 2 2027 use an older policy that pays Fusebox $0.001 from a prepaid balance. Anyone could have used that balance up on purpose, for about the same in gas, and blocked new sessions. New vaults use [`NativeFusePolicy.sol`](contracts/src/sluice/policy/NativeFusePolicy.sol), which has no balance to use up. A vault can never change its policy, so the older vaults still need theirs topped up. Running sessions, withdrawals and the Recovery Card never depend on it. The Partners page reads the real totals from the contract. They are small, because this is new.
+Starting a session on a new vault costs Sluice nothing. Vaults made before the evening of Jan 1 2027 (UTC) use an older policy that pays Fusebox $0.001 from a prepaid balance. Anyone could have used that balance up on purpose, for about the same in gas, and blocked new sessions. New vaults use [`NativeFusePolicy.sol`](contracts/src/sluice/policy/NativeFusePolicy.sol), which has no balance to use up. A vault can never change its policy, so the older vaults still need theirs topped up. Running sessions, withdrawals and the Recovery Card never depend on it. The Partners page reads the real totals from the contract. They are small, because this is new.
 
 ## Pump.fun
 
