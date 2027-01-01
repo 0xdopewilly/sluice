@@ -73,7 +73,7 @@ export function DocsPage() {
             <h2>Overview</h2>
             <p>Sluice is a vault for people who let a bot trade for them. The bot gets a key with hard limits. Each time it sells, a cut of the money moves into a cold chamber, and that cut only moves one way.</p>
             <p>If the bot key leaks, the thief can trade the tokens you listed, at prices inside the range you signed, until you kill the session or it ends. They cannot reach the cold chamber, because it opens only with a post-quantum signature made from your Recovery Card.</p>
-            <p>Sluice runs on X Layer mainnet, chain 196. It uses Fusebox to check the limits each time a session starts. Fusebox runs them through a logic circuit in the open, on chain.</p>
+            <p>Sluice runs on X Layer mainnet, chain 196. A small contract, the session policy, checks the limits each time a session starts. It has no owner and costs nothing to ask.</p>
           </section>
           <section id="quickstart">
             <h2>Quickstart</h2>
@@ -112,7 +112,7 @@ export function DocsPage() {
             <h3>Two sizes</h3>
             <p>You pick how much a bot may ever be allowed to spend in a day: up to 2 OKB, or up to 200 OKB. Each session you sign has to fit under that. It is fixed when the vault is made.</p>
             <h3>Who checks the daily limit</h3>
-            <p>The vault checks it on every trade. When a session starts, Fusebox checks it too. Fusebox is an earlier project by the same builder: a rule built as a small circuit, which X Layer runs. A session over the limit is refused before it exists. Each check costs $0.001, and we prepay it. If that balance ever runs out, new sessions wait until somebody tops it up, and anyone can. Running sessions, withdrawals and the Recovery Card carry on.</p>
+            <p>The vault checks it on every trade. When a session starts, the session policy checks it too, and a session over the limit is refused before it exists. Vaults made before Jan 2 2027 use an older policy that also asks Fusebox, an earlier project by the same builder. Each of those checks costs $0.001, which we prepay. We changed it because somebody could have used up that balance on purpose and blocked new sessions.</p>
             <h3>The fee</h3>
             <p>Sluice takes 0.25% of each sale, before the skim. That includes a sale that loses money. The rate is fixed in the contract and nobody can change it. Buying, deposits, withdrawals and opening the cold chamber are free.</p>
           </section>
@@ -179,8 +179,8 @@ export function DocsPage() {
               { name: 'Large session policy', note: 'Up to 200 OKB a day', addr: BIG_POLICY },
               { name: 'Quantum canary', note: 'Freezes bots if it trips', addr: CANARY },
               ...(ARENA ? [{ name: 'Public vault', note: 'The one you can rob', addr: ARENA.vault }] : []),
-              { name: 'Fusebox registry', note: 'Takes the fee for each check', addr: '0x852a278322667BB86A2665a38CbC5Bfd551B20d7' },
-              { name: 'Circuit processor', note: 'Runs the daily limit circuit', addr: '0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355' },
+              { name: 'Fusebox registry', note: 'Older vaults only. Takes the fee for each check', addr: '0x852a278322667BB86A2665a38CbC5Bfd551B20d7' },
+              { name: 'Circuit processor', note: 'Older vaults only. Runs the daily limit circuit', addr: '0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355' },
               { name: 'ML-DSA-65 check', note: 'X Layer precompile', addr: ML_DSA, scan: false },
               { name: 'SLH-DSA check', note: 'X Layer precompile', addr: SLH_DSA, scan: false },
             ]} />

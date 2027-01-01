@@ -61,7 +61,7 @@ export function useSession(vault: Address | null, key: Address, refresh: number)
   return info;
 }
 
-/* How many more sessions the prepaid Fusebox fee covers. At zero the policy
+/* Older vaults only: how many more sessions the prepaid Fusebox fee covers. Newer policies have no fee, so this stays null. At zero the policy
    reverts, so the screen says so before anyone signs. */
 export function useSessionsCovered(policy: Address, refresh: number): number | null {
   const [n, setN] = useState<number | null>(null);

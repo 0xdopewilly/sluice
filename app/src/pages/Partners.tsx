@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Scan } from '../fx/Scan';
 import { type Address, formatEther, getAddress, isAddress } from 'viem';
-import { ADDR, explorerAddr, factoryAbi, policyAbi, pub, splitAbi } from '../chain';
+import { ADDR, explorerAddr, factoryAbi, pub, splitAbi } from '../chain';
 import { send } from '../actions';
 import { refLink, sayErr } from '../site';
 import { readCoin } from '../pump';
@@ -32,7 +32,7 @@ await wallet.writeContract({
   ],
 })`;
 
-type Totals = { fees: bigint; vaults: bigint; partners: bigint; sessions: bigint; perSession: bigint };
+type Totals = { fees: bigint; vaults: bigint; partners: bigint };
 type Mine = { split: Address | null; vaults: number; earned: bigint; waiting: bigint };
 
 function useTotals(beat: number) {
@@ -41,18 +41,15 @@ function useTotals(beat: number) {
     let on = true;
     (async () => {
       const at = { address: ADDR.factory, abi: factoryAbi } as const;
-      const policies = [ADDR.policy, ADDR.bigPolicy] as const;
       // A hundred partners at a time, so the call never outgrows what a node allows. The first hundred need no count.
       const fees100 = (from: bigint) => pub.readContract({ ...at, functionName: 'feesReceived', args: [from, from + 100n] });
-      const [splits, first, vaults, perSession, ...left] = await Promise.all([
+      const [splits, first, vaults] = await Promise.all([
         pub.readContract({ ...at, functionName: 'splitCount' }),
         fees100(0n),
         pub.readContract({ ...at, functionName: 'vaultCount' }),
-        pub.readContract({ address: ADDR.policy, abi: policyAbi, functionName: 'feePerRegistration' }),
-        ...policies.map((address) => pub.readContract({ address, abi: policyAbi, functionName: 'sponsoredBalance' })),
       ]);
       const more = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(Number(splits) / 100) - 1) }, (_, i) => fees100(BigInt(i + 1) * 100n)));
-      if (on) setT({ fees: more.reduce((a, b) => a + b, first), vaults, partners: splits - 1n, perSession, sessions: perSession ? left.reduce((a, b) => a + b, 0n) / perSession : 0n });
+      if (on) setT({ fees: more.reduce((a, b) => a + b, first), vaults, partners: splits - 1n });
     })().catch(() => on && setT('none'));
     return () => { on = false; };
   }, [beat]);
@@ -152,9 +149,6 @@ export function PartnersPage({ wallet, account }: PartnerProps) {
           <div><dt>Fees collected</dt><dd>{totals ? `${okb(totals.fees)} WOKB` : '…'}</dd></div>
           <div><dt>Vaults</dt><dd>{totals ? String(totals.vaults) : '…'}</dd></div>
           <div><dt>Partners</dt><dd>{totals ? String(totals.partners) : '…'}</dd></div>
-          <div><dt>What a new session costs us</dt><dd>{totals ? `$${Number(totals.perSession) / 1e6}` : '…'}</dd></div>
-          <div><dt>Sales that pay for a session</dt><dd>{totals ? `$${(Number(totals.perSession) / 1e6 / FEE).toFixed(2)}, or $${(Number(totals.perSession) / 1e6 / FEE / (1 - SHARE)).toFixed(2)} with a partner` : '…'}</dd></div>
-          <div><dt>Sessions already paid for</dt><dd>{totals ? String(totals.sessions) : '…'}</dd></div>
         </dl>}
         <p><Scan href={explorerAddr(ADDR.factory)}>See the contract</Scan></p>
       </section>

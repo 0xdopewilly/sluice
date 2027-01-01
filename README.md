@@ -8,7 +8,7 @@ A trading bot needs a key on a server, and that key can leak. With Sluice the bo
 
 **Live at [sluicevault.com](https://sluicevault.com)**, on X Layer mainnet. Want to see it work first? [Try to rob it](https://sluicevault.com/rob). It is free, and you need no wallet.
 
-Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts, the app and the scripts here were written during the event. Sluice uses Fusebox, an earlier project by the same builder, for one check: a daily cap circuit that every new session has to pass.
+Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts, the app and the scripts here were written during the event. Our first vaults also use Fusebox, an earlier project by the same builder, for one check: a daily cap circuit that every new session has to pass. New vaults do not need it.
 
 | Folder | What is in it |
 | --- | --- |
@@ -62,15 +62,17 @@ The app makes its keys and signs inside the page with X Layer's official SDK, `x
 | What | Address |
 | --- | --- |
 | Vault factory, with the partner share | [0xE263ab4aC43841A957795bdd2053646B41d22f4D](https://web3.okx.com/explorer/x-layer/evm/address/0xE263ab4aC43841A957795bdd2053646B41d22f4D) |
-| Session policy, up to 2 OKB a day | [0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20](https://web3.okx.com/explorer/x-layer/evm/address/0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20) |
-| Session policy, up to 200 OKB a day | [0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468](https://web3.okx.com/explorer/x-layer/evm/address/0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468) |
+| Session policy for new vaults, up to 2 OKB a day | [0xd79178855b9e2600662FE52C8C379a40230e4533](https://web3.okx.com/explorer/x-layer/evm/address/0xd79178855b9e2600662FE52C8C379a40230e4533) |
+| Session policy for new vaults, up to 200 OKB a day | [0x06e5Bc834dC0D743a8Ae310cB3ae4Eefce208AE4](https://web3.okx.com/explorer/x-layer/evm/address/0x06e5Bc834dC0D743a8Ae310cB3ae4Eefce208AE4) |
+| Older session policy with Fusebox, up to 2 OKB a day | [0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20](https://web3.okx.com/explorer/x-layer/evm/address/0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20) |
+| Older session policy with Fusebox, up to 200 OKB a day | [0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468](https://web3.okx.com/explorer/x-layer/evm/address/0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468) |
 | First factory, made the arena vault | [0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3](https://web3.okx.com/explorer/x-layer/evm/address/0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3) |
 | First session policy, used by the arena vault | [0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9](https://web3.okx.com/explorer/x-layer/evm/address/0x3f9F0B47e6c8524c8B8f1c2f28e1e674cB1B1eC9) |
 | Quantum canary | [0x44245f9815B9a6D238e09e21837f352E7A4d6C36](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) |
 | Public arena vault | [0x3479DC1fA96AF60fa74B043edF17E8598ec587ED](https://web3.okx.com/explorer/x-layer/evm/address/0x3479DC1fA96AF60fa74B043edF17E8598ec587ED) |
 | Tester bounty, holds 25 USDT0 in prizes | [0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A](https://web3.okx.com/explorer/x-layer/evm/address/0x273D70b71332b4Ea41DF305F97a95eE5482fdb8A) |
 
-The source of both factories, all three policies, the canary and the public arena vault is published on Sourcify as an exact match. Both factories deploy the same vault code.
+The source of both factories, all five policies, the canary and the public arena vault is published on Sourcify as an exact match. Both factories deploy the same vault code.
 
 The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The Defend screen can show this on the live arena vault for free, as a simulation.
 
@@ -232,7 +234,7 @@ Sluice takes 0.25% of each sale a session makes, before the cold chamber gets it
 
 The fee is taken from every sale, including one that loses money.
 
-A new session costs Sluice $0.001 for the Fusebox check. That is earned back after $0.40 of sales, or $0.80 with a partner. We prepay these checks. If that balance ever runs out, new sessions wait until somebody tops it up, and anyone can. Running sessions, withdrawals and the Recovery Card carry on. The Partners page reads the real totals from the contract. They are small, because this is new.
+Starting a session on a new vault costs Sluice nothing. Vaults made before Jan 2 2027 use an older policy that pays Fusebox $0.001 from a prepaid balance. Anyone could have used that balance up on purpose, for about the same in gas, and blocked new sessions. New vaults use [`NativeFusePolicy.sol`](contracts/src/sluice/policy/NativeFusePolicy.sol), which has no balance to use up. A vault can never change its policy, so the older vaults still need theirs topped up. Running sessions, withdrawals and the Recovery Card never depend on it. The Partners page reads the real totals from the contract. They are small, because this is new.
 
 ## Pump.fun
 

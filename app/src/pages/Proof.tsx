@@ -127,7 +127,7 @@ export function ProofPage() {
       <Part title="What is new">
         <dl className="pf-list">
           <div><dt>Built for this hackathon, since Dec 30 2026</dt><dd>The vault, the three keys, the one-way savings, the price ranges, the canary, the partner share and this site. Keys and signatures are made with X Layer's own post-quantum SDK.</dd></div>
-          <div><dt>Here before</dt><dd>Fusebox, an earlier project by the same builder. Sluice pays it $0.001 to check the daily limit when a session starts. The vault checks that limit again on every trade.</dd></div>
+          <div><dt>Here before</dt><dd>Fusebox, an earlier project by the same builder. Vaults made before Jan 2 2027 pay it $0.001 to check the daily limit when a session starts. New vaults do not use it. Every vault checks the limit itself on every trade.</dd></div>
         </dl>
       </Part>
       <Part title="What we do not claim">

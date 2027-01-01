@@ -8,8 +8,8 @@ import type { Address, WalletClient } from 'viem';
 /* Shared constants, the hash router and the console's shared types. */
 
 export const FACTORY = '0xE263ab4aC43841A957795bdd2053646B41d22f4D';
-export const POLICY = '0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20';
-export const BIG_POLICY = '0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468';
+export const POLICY = '0xd79178855b9e2600662FE52C8C379a40230e4533';
+export const BIG_POLICY = '0x06e5Bc834dC0D743a8Ae310cB3ae4Eefce208AE4';
 export const CANARY = '0x44245f9815B9a6D238e09e21837f352E7A4d6C36';
 export const scan = explorerAddr;
 export const FACTORY_SCAN = scan(FACTORY);
@@ -131,6 +131,7 @@ const WHY: Record<string, string> = {
   PqVerifyFailed: 'The post-quantum signature did not verify.',
   CeilingExceeded: 'Those limits are over the most Fusebox allows for one session.',
   GrantRejectedByFuse: 'Fusebox refused those limits.',
+  GrantExceedsCeiling: 'Those limits are over the most this vault was made for.',
 };
 const text = (e: any) => String(e?.shortMessage || '') + ' ' + String(e?.message || e);
 /* The vault's own error name when there is one, else the start of the message. */

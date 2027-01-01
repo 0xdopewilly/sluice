@@ -18,8 +18,8 @@ export const xlayer = {
 // Live verified mainnet (chain 196) addresses.
 export const ADDR = {
   factory: '0xE263ab4aC43841A957795bdd2053646B41d22f4D',
-  policy: '0xE4D38e2f6A7867b6C04e30acB886d16e9b638c20',      // up to 2 OKB a day
-  bigPolicy: '0x49Ce8DE9D366A3Eef9C2AFDA1CBfA41543202468',   // up to 200 OKB a day
+  policy: '0xd79178855b9e2600662FE52C8C379a40230e4533',      // up to 2 OKB a day
+  bigPolicy: '0x06e5Bc834dC0D743a8Ae310cB3ae4Eefce208AE4',   // up to 200 OKB a day
   firstFactory: '0xB0080F5AfdA5DF843e557C42B6a7D1b8ACc4A4F3',   // made the public arena vault
   mainnetCanary: '0x44245f9815B9a6D238e09e21837f352E7A4d6C36',
   wokb: '0xe538905cf8410324e03A5A23C1c177a474D59b2b',
@@ -222,6 +222,7 @@ export const vaultAbi = [
     'SlippageExceeded', 'Expired', 'OverHotBalance', 'NativeTransferFailed', 'SessionTooLong', 'BadMarkets', 'TokenNotAllowed', 'PriceOutOfBand',
     'CeilingExceeded', 'GrantRejectedByFuse',
   ] as const).map((name) => ({ type: 'error', name, inputs: [] }) as const),
+  { type: 'error', name: 'GrantExceedsCeiling', inputs: [{ name: 'dailyCap', type: 'uint128' }, { name: 'perTxCap', type: 'uint128' }] },
 ] as const;
 
 export const erc20Abi = [
