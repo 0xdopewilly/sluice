@@ -24,6 +24,19 @@ contract RoundTripProbe {
         } catch {}
     }
 
+    /// @notice The same question for a worse moment. Some coins save up their tax and trade it only once enough is there,
+    ///         so a vault can sell them in one hour and not in the next. This fills that tax box first, then sells.
+    /// @return back the WOKB that selling a small part returns, or 0 when the sale is refused
+    function runFull(IWETH9 wokb, IV2Pair pair, address coin) external returns (uint256 back) {
+        uint256 amount = address(this).balance;
+        wokb.deposit{value: amount}();
+        uint256 bought = this.swap(pair, address(wokb), coin, amount);
+        IERC20(coin).safeTransfer(coin, bought / 2);
+        try this.swap(pair, coin, address(wokb), bought / 100) returns (uint256 got) {
+            back = got;
+        } catch {}
+    }
+
     function swap(IV2Pair pair, address tokenIn, address tokenOut, uint256 amountIn) external returns (uint256) {
         (uint112 r0, uint112 r1,) = pair.getReserves();
         bool inIsToken0 = tokenIn == pair.token0();

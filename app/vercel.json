@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    { "source": "/docs", "destination": "/#/docs", "permanent": false },
+    { "source": "/guide", "destination": "/#/guide", "permanent": false },
+    { "source": "/partners", "destination": "/#/partners", "permanent": false },
+    { "source": "/proof", "destination": "/#/proof", "permanent": false },
+    { "source": "/app", "destination": "/#/app", "permanent": false }
+  ],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
     {

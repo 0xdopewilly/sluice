@@ -136,8 +136,9 @@ export function SessionSwap({ wallet, account, vault, setVault, warmUnlocked, se
       const { pool } = await readToken(t);
       if (!pool.exists) return setBadToken('That coin has no WOKB pool on the exchange our vaults use, so it cannot be traded here.');
       if (!canBand(marketAround(t, spotPrice(pool), 95))) return setBadToken('The vault cannot hold a safe price range for that token.');
-      const cost = await roundTrip(t);   // buys and sells it once in a simulation
+      const cost = await roundTrip(t);   // buys and sells it twice in a simulation, now and at a worse moment
       if (cost === 'stuck') return setBadToken('A vault could buy this coin and then not be able to sell it. The coin trades its own tax in the middle of every sale, and the pool refuses. Pick another coin.');
+      if (cost === 'sometimes') return setBadToken('A vault can sell this coin at some moments and not at others. The coin saves up its own tax and trades it in the middle of a sale, and then the pool refuses. Pick another coin.');
       setCosts((all) => ({ ...all, [t]: cost }));
       setTokens([...tokens, t]); setToken(t); setPaste(''); setBadToken('');
     } catch { setBadToken('That token could not be read. Try again.'); }

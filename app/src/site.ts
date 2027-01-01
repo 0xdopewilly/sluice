@@ -145,5 +145,6 @@ export const vaultSaidNo = (e: any) => decodeErr(e) in WHY;
 export const sayErr = (e: any) => {
   if (/user rejected|denied/i.test(text(e))) return 'You declined it in the wallet.';
   if (/does not match the target chain/i.test(text(e))) return 'Your wallet is on another network. Switch it to X Layer, then try again.';
+  if (/UniswapV2: K\b/.test(text(e))) return 'This coin traded its own tax in the middle of the sale, so the pool refused it. Nothing was sold. Try again in a while, or take the coin out with your Recovery Card.';
   const name = decodeErr(e); return WHY[name] ?? name;
 };
