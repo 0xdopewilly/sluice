@@ -1,0 +1,48 @@
+<h1>Sluice</h1>
+<p>A post-quantum vault for people who let a bot trade for them on X Layer, including coins they find on Pump.fun. It is live on X Layer mainnet (chain 196).</p>
+<p>A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into savings that only a post-quantum key can open.</p>
+
+<h2>Who it is for</h2>
+<p>People who run or rent a trading bot and do not want to lose everything if its key leaks. Also trading apps and bots that want to offer their users a safer place to trade from.</p>
+
+<h2>Three keys</h2>
+<ul>
+<li>Hot key, on the bot: it can trade inside the signed limits, and nothing else.</li>
+<li>Warm key, ML-DSA-65 (FIPS 204), in your browser and locked with your password: it starts a session, stops the bot and takes back the trading balance.</li>
+<li>Cold key, SLH-DSA-SHA2-128s (FIPS 205), on your Recovery Card and offline: it opens the savings and replaces the warm key.</li>
+</ul>
+
+<h2>How it uses X Layer's post-quantum work</h2>
+<ul>
+<li>The vault contract asks X Layer's own checks before it moves anything: <code>0x786C617965720000000000000000000000000100</code> for ML-DSA-65 and <code>0x786C617965720000000000000000000000000101</code> for SLH-DSA.</li>
+<li>Keys and signatures are made in the page with X Layer's SDK, xlayer-pqc.</li>
+<li>The Proof page tells you if any wallet has switched off its old key, and if it holds X Layer's Quantum Protection badge.</li>
+<li>Bounty prizes are approved with an ML-DSA-65 signature that X Layer checks before the money moves.</li>
+</ul>
+
+<h2>How it makes money</h2>
+<p>Sluice takes 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. Making a vault, deposits, withdrawals and opening the savings have no Sluice fee.</p>
+
+<h2>Try it</h2>
+<ul>
+<li><a href="/rob">Rob our vault</a>: a real vault whose bot key is printed on the page. Trying is free and needs no wallet.</li>
+<li><a href="/#/guide">How to use</a>: the vault, step by step.</li>
+<li><a href="/#/app">Launch</a>: make your own vault.</li>
+<li><a href="/bounty">Tester bounty</a>: 25 USDT0 locked in a contract, for the five most useful reports.</li>
+<li><a href="/#/proof">Proof</a>: check every post-quantum signature of the public vault yourself.</li>
+<li><a href="/#/partners">Partners</a> and <a href="/#/docs">Docs</a>.</li>
+</ul>
+
+<h2>Check it</h2>
+<ul>
+<li>Code, tests, steps to verify, and our user numbers with how we count them: <a href="https://github.com/0xdopewilly/sluice">github.com/0xdopewilly/sluice</a></li>
+<li>Public vault: <a href="https://web3.okx.com/explorer/x-layer/evm/address/0x3479DC1fA96AF60fa74B043edF17E8598ec587ED">0x3479DC1fA96AF60fa74B043edF17E8598ec587ED</a></li>
+<li>Vault factory: <a href="https://web3.okx.com/explorer/x-layer/evm/address/0xE263ab4aC43841A957795bdd2053646B41d22f4D">0xE263ab4aC43841A957795bdd2053646B41d22f4D</a></li>
+<li>Savings opened with the cold key: <a href="https://web3.okx.com/explorer/x-layer/evm/tx/0x346006daf77f6132870cca5d1bd410ebe8710d9f4cbd56045fc3d52ba58efcbc">0x346006da…8efcbc</a></li>
+<li>Bot stopped with the warm key: <a href="https://web3.okx.com/explorer/x-layer/evm/tx/0x91dcc96c7940acf20a696de89ad2ea2dce17f9f7c258d2914864b77960bedd24">0x91dcc96c…bedd24</a></li>
+</ul>
+
+<h2>What it does not protect against</h2>
+<p>A trade inside your limits can still lose money, and a stolen bot key can make bad trades inside them, up to the daily limit. If you lose the Recovery Card, nobody can open the savings, and that includes us. X Layer itself, the trading pools and your own wallet still use today's signatures. The contracts have tests but no paid audit. Start small.</p>
+
+<p>Built for the X Layer and Pump.fun Post-Quantum Season hackathon. Questions: <a href="mailto:hello@sluicevault.com">hello@sluicevault.com</a>, or @sluicevault on X.</p>

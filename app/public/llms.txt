@@ -1,0 +1,8 @@
+# Sluice
+
+> A post-quantum vault for people who let a bot trade for them, live on X Layer mainnet (chain 196).
+
+The site is an app that needs JavaScript. These two pages say the same things in plain text:
+
+- [Sluice in plain text](https://sluicevault.com/about/): what it does, the three keys, the fee, the contracts and the limits
+- [README](https://raw.githubusercontent.com/0xdopewilly/sluice/main/README.md): steps to verify it, every contract, user numbers and how they are counted

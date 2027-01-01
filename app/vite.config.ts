@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 
 /* Someone who opens Launch or Docs directly should not wait for the main file
@@ -32,7 +33,21 @@ function pageFiles(): Plugin {
   }
 }
 
+/* The site needs JavaScript, so search engines, readers and people who switch it off saw an empty page.
+   plain.html holds the same facts as plain text. It goes into the home page for them, and is also a page of its own at /about. */
+function plainPage(): Plugin {
+  const text = () => readFileSync(new URL('./plain.html', import.meta.url), 'utf8')
+  return {
+    name: 'plain-page',
+    transformIndexHtml: (html) => html.replace('<!--plain-->', () => `<noscript><main class="plain">${text()}</main></noscript>`),
+    generateBundle() {
+      const shell = readFileSync(new URL('./about.html', import.meta.url), 'utf8')
+      this.emitFile({ type: 'asset', fileName: 'about/index.html', source: shell.replace('<!--plain-->', () => text()) })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), pageFiles()],
+  plugins: [react(), pageFiles(), plainPage()],
 })
