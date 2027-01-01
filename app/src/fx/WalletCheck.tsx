@@ -28,7 +28,9 @@ export function WalletCheck() {
         {said && ('wrong' in said ? <p className="cv-error">{said.wrong}</p>
           : said.is === 'contract' ? <p>{short(said.of)} is a contract, not a wallet. Paste a wallet address.</p>
           : said.is === 'off' ? <div className="wc-card is-ready"><b>Quantum ready</b><p>{short(said.of)} has switched off its old key. X Layer no longer accepts that key for this wallet.</p>
-              {said.badge !== null && <p>{said.badge ? 'It holds X Layer\'s Quantum Protection badge.' : 'It does not hold X Layer\'s Quantum Protection badge yet.'}</p>}</div>
+              {said.badge !== null && <p>{said.badge ? 'It holds X Layer\'s Quantum Protection badge.' : 'It does not hold X Layer\'s Quantum Protection badge yet.'}</p>}
+              <p>Next, give your trading bot its own key with limits, and keep the savings behind a post-quantum key.</p>
+              <button type="button" onClick={() => go('/app')}>Make a vault</button></div>
           : <div className="wc-card"><b>Still on the old key</b>
               <p>If a quantum computer ever breaks that key, someone could empty {short(said.of)}. Savings in a Sluice vault stay shut, because a wallet's key cannot open them.</p>
               {said.badge && <p>It does hold X Layer's Quantum Protection badge, but the old key still works.</p>}

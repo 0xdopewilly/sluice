@@ -9,6 +9,7 @@ import { loadPage, pages } from './pages/load';
 import { ARENA, go, useRoute, type ConsoleTab, type Log } from './site';
 import { VT } from './fx/route';
 import { txIsland } from './fx/txStore';
+import { onPhone } from './fx/CopyLink';
 
 const now = () => new Date().toLocaleTimeString();
 
@@ -55,6 +56,7 @@ export default function App() {
   }
   async function onConnectClick() {
     const list = wallets.length ? wallets : await find().catch(() => []);
+    if (!list.length && onPhone()) return setPickWallet(true);   // nothing to connect here: offer to open the page in a wallet app
     if (list.length <= 1) doConnect(list[0]?.provider);
     else setPickWallet(true);
   }
@@ -96,7 +98,7 @@ export default function App() {
 
   return (
     <>
-      {pickWallet && <WalletModal wallets={wallets} onPick={doConnect} onClose={() => setPickWallet(false)} />}
+      {pickWallet && <WalletModal wallets={wallets} here={route === '/lost' ? '' : route.slice(1)} onPick={doConnect} onClose={() => setPickWallet(false)} />}
 
       <SiteNav account={account} onConnect={onConnectClick} route={route} />
       <Island />

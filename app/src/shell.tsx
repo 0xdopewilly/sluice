@@ -6,6 +6,7 @@ import { ChromeObject } from './hero';
 import { RollBtn } from './motion';
 import { ARENA, BOUNTY_SHOWN, FACTORY_SCAN, ML_DSA, POLICY, SLH_DSA, type Route } from './site';
 import { LensList } from './fx/LensList';
+import { OpenInWallet } from './fx/CopyLink';
 import { Mark } from './logo';
 import { Model } from './three/Model';
 import { toggleTheme, useTheme } from './theme';
@@ -144,7 +145,7 @@ export function PageHead({ title, sub }: { title: string; sub: string }) {
 /* The picker grows out of the button that opened it and goes back into it,
    faster than it came. After the Kites clip "Inline dialog that opens in
    place" by @guerriero_se. */
-export function WalletModal({ wallets, onPick, onClose }: { wallets: WalletOption[]; onPick: (provider: unknown) => void; onClose: () => void }) {
+export function WalletModal({ wallets, here, onPick, onClose }: { wallets: WalletOption[]; here: string; onPick: (provider: unknown) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
@@ -161,8 +162,9 @@ export function WalletModal({ wallets, onPick, onClose }: { wallets: WalletOptio
     <dialog ref={ref} className={`wallets ${leaving ? 'is-leaving' : ''}`} aria-labelledby="wallets-title"
       onCancel={(e) => { e.preventDefault(); leave(); }} onClick={(e) => { if (e.target === e.currentTarget) leave(); }}>
       <div className="wallets-in">
-        <h2 id="wallets-title">Choose a wallet</h2>
-        <ul>
+        <h2 id="wallets-title">{wallets.length ? 'Choose a wallet' : 'Open your wallet app'}</h2>
+        {!wallets.length && <><p>This browser has no wallet in it. Pick yours and this page opens inside it. Make your vault there, because what you do here does not move with you.</p><OpenInWallet to={here} /></>}
+        {wallets.length > 0 && <><ul>
           {wallets.map((w) => (
             <li key={w.kind}><button type="button" onClick={() => onPick(w.provider)}>
               {w.icon ? <img src={w.icon} alt="" width={32} height={32} /> : <i aria-hidden="true">{w.label.slice(0, 1)}</i>}
@@ -170,7 +172,7 @@ export function WalletModal({ wallets, onPick, onClose }: { wallets: WalletOptio
             </button></li>
           ))}
         </ul>
-        <p>If a transaction hangs in OKX Wallet, try MetaMask or Rabby. They send straight to X Layer, and OKX goes through okx.com, which some countries block.</p>
+        <p>If a transaction hangs in OKX Wallet, try MetaMask or Rabby. They send straight to X Layer, and OKX goes through okx.com, which some countries block.</p></>}
         <button type="button" className="wallets-x" onClick={leave}>Close</button>
       </div>
     </dialog>

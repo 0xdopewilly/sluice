@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { CopyLink, useNoWallet } from '../fx/CopyLink';
+import { OpenInWallet, useNoWallet } from '../fx/CopyLink';
 import { Scan } from '../fx/Scan';
 import { type Address, formatEther } from 'viem';
 import { explorerAddr, explorerTx } from '../chain';
@@ -110,7 +110,7 @@ function Join({ onJoin }: { onJoin: () => void }) {
   }
   return (
     <>
-    {noWallet && <div className="bt-phone"><p><b>On a phone, open this page inside your wallet app first.</b> This browser has no wallet in it, and what you do here does not move with you. Copy the link, open your wallet app, find its browser and paste it there. A computer works best, because you save a file and load it again.</p><CopyLink to="bounty" /></div>}
+    {noWallet && <div className="bt-phone"><p><b>On a phone, open this page inside your wallet app first.</b> This browser has no wallet in it, and what you do here does not move with you. A computer works best, because you save a file and load it again.</p><OpenInWallet to="bounty" /></div>}
     <form className="bt-join" onSubmit={join} noValidate>
       <label htmlFor="bt-x">Your X handle<input id="bt-x" value={x} onChange={(e) => { setX(e.target.value); setBad(false); }} placeholder="@you" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={bad} aria-describedby="bt-x-say" /></label>
       <button className="primary">Join and start</button>

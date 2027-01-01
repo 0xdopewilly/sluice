@@ -7,7 +7,7 @@ import { STEPS, type StepId } from '../bounty';
 import { StepRing } from '../fx/StepRing';
 import { txIsland } from '../fx/txStore';
 import { setGuided } from '../guided';
-import { CopyLink, useNoWallet } from '../fx/CopyLink';
+import { OpenInWallet, useNoWallet } from '../fx/CopyLink';
 import { go, type ConsoleTab } from '../site';
 import { when, type useTester } from '../useTester';
 import { Remind } from './Remind';
@@ -166,8 +166,8 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
     key = 'connect-wait'; title = 'Look at your wallet'; say = 'Approve the connection there. If you do not see a window, click the wallet icon at the top of your browser.';
     act = <button onClick={connect}>Ask it again</button>;
   } else if (!account && noWallet) {
-    key = 'move'; title = 'Open this in your wallet app'; say = 'This browser has no wallet in it. Copy the link, open your wallet app, find its browser and paste it there. Then the guide goes on.';
-    act = <><CopyLink to={tester ? 'bounty' : '#/app?guide=1'} main /><button onClick={connect}>I have a wallet here</button></>;
+    key = 'move'; title = 'Open this in your wallet app'; say = 'This browser has no wallet in it. Pick your wallet and this page opens inside it. Then the guide goes on.';
+    act = <OpenInWallet to={tester ? 'bounty' : 'app?guide=1'} />;
   } else if (!account) {
     key = 'connect'; title = 'Connect your wallet'; say = 'Use one with a little OKB on X Layer. If it asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.';
     act = <button className="primary" onClick={connect}>Connect wallet</button>;

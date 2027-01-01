@@ -14,6 +14,8 @@
 .wallets img { border-radius: var(--r-sm); }
 .wallets li i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--r-sm); background: var(--plate); color: var(--plate-ink); font-style: normal; }
 .wallets p { margin: 0; color: var(--dim); font-size: max(.9375rem, 13px); line-height: 1.6; }
+.open-in { display: flex; flex-wrap: wrap; gap: var(--s-3); } .open-in button { min-height: var(--tap); } .open-in small { flex-basis: 100%; color: var(--dim); font-size: max(.875rem, 13px); line-height: 1.5; }
+.copy-url { overflow-wrap: anywhere; user-select: all; }
 .wallets-x { justify-self: start; min-height: var(--tap); }
 
 /* floating glass nav */
