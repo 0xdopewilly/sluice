@@ -5,6 +5,7 @@ import { Arena } from '../console/Arena';
 import { RobberDoor } from '../fx/RobberDoor';
 import { readRobber, saveRobber } from '../robber';
 import { seen } from '../count';
+import { setGuided } from '../guided';
 import '../styles/console.css';
 import '../styles/console-defense.css';
 import '../styles/robber.css';
@@ -23,7 +24,7 @@ export function RobPage({ logs, ...ctx }: Pick<ConsoleProps, 'wallet' | 'account
   return (
     <section className="console rob">
       <div className="console-inner">
-        <main>{inside ? <section className="df" key="game"><Arena {...ctx} /></section> : <RobberDoor me={me} setMe={setMe} onIn={enter} />}</main>
+        <main>{inside ? <section className="df" key="game"><Arena {...ctx} toCreate={() => { setGuided(true); ctx.toCreate(); }} /></section> : <RobberDoor me={me} setMe={setMe} onIn={enter} />}</main>
         {inside && logs.length > 0 && <ActivityLog logs={logs} />}
       </div>
     </section>

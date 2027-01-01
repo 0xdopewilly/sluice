@@ -110,6 +110,15 @@ button.navmenu { display: none; position: relative; width: var(--tap); height: v
   .navright { gap: var(--s-2); }
   .btn-k.connect { padding: 0 1.125rem; }
 }
+/* the whole pill fits on a small phone, glass or not */
+@media (max-width: 430px) {
+  .nav { gap: .25rem; }
+  .nav.is-glass { padding-left: 1rem; padding-right: .5rem; }
+  .nav .brand .mark { letter-spacing: 0.04em; }
+  .navright { gap: .125rem; }
+  .btn-k.connect { padding: 0 .875rem; }
+}
+@media (max-width: 345px) { .nav .brand .mark { display: none; } }
 
 /* ================================================================ SECONDARY PAGE HEADER */
 .pagehead { position: relative; overflow: hidden; isolation: isolate; padding-top: var(--nav-clear); }

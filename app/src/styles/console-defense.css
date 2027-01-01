@@ -70,3 +70,6 @@
 .df-arena .df-next:has(.df-pitch) { padding: var(--s-6); border: 0; border-radius: var(--r-lg); background: #0b0c0c; color: #f4f4f6; }
 .df-pitch { display: grid; gap: var(--s-2); max-width: 46ch; } .df-pitch h4, .df-pitch p { margin: 0; color: inherit; } .df-arena .df-pitch h4 { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0; font-size: clamp(1.625rem, 2.8vw, 2.5rem); line-height: 1; } .df-pitch p { color: #c9cfd2; }
 .df-arena .df-next:has(.df-pitch) button:not(.primary) { background: transparent; border-color: rgba(244, 244, 246, .4); }
+/* On a phone the locks are far down, so somebody who comes back gets a way straight to them. */
+.df-arena .df-tolocks { display: none; margin-top: var(--s-4); background: #0b0c0c; color: #f4f4f6; border-color: #0b0c0c; }
+@media (max-width: 860px) { .df-arena .df-tolocks { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); } }

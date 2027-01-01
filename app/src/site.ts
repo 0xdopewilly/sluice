@@ -23,6 +23,8 @@ export const ARENA: { vault: Address; key: `0x${string}` } | null = {
 export const prizeWorth = (okb: number) => (okb > 0.54 ? '$50' : okb > 0.27 ? '$25' : '');
 /* The robbery with real money in the savings runs for 24 hours, from Dec 31 2026, 20:00 UTC. After that the owner may take the money back. */
 export const ROUND_ENDS = Date.UTC(2027, 0, 1, 20, 0);
+/* How that round ended. Filled in by hand once it is settled, with the transaction that took the money back. */
+export const ROUND_RESULT: { tx: string } | null = null;
 export const ML_DSA = '0x786C617965720000000000000000000000000100';
 export const SLH_DSA = '0x786C617965720000000000000000000000000101';
 

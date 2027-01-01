@@ -15,9 +15,9 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
   const still = useReducedMotion() ?? false, round = useRound().on, [cold, setCold] = useState<bigint | null>(null);
   const [sent, setSent] = useState<{ copied: boolean; url: string } | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState('');
   useEffect(() => { let on = true; if (ARENA) pub.readContract({ address: ARENA.vault, abi: vaultAbi, functionName: 'coldBalance' }).then((v) => on && setCold(v as bigint), () => {}); return () => { on = false; }; }, []);
-  const okb = cold === null ? null : Number(formatEther(cold)), full = round && okb !== null ? prizeWorth(okb) : '', empty = okb !== null && okb < 0.01, sum = full ? `${full} of real OKB` : 'Real OKB';
-  const data: CardData = { name: me.name, face: me.face, rank: -1, tries: 0, locks: 0, took: 0, block: '', tx: '', stake: full ? `${full} IS IN IT.` : 'REAL OKB IS IN IT.' };
-  const say = `I'm about to try to rob a trading bot.\n\nIts private key is right there on the site, with ${full ? sum : 'real OKB'} behind it. Whoever gets it out keeps it.\n\nBeat me to it: ${LINK}\n\n${TAGS}`;
+  const okb = cold === null ? null : Number(formatEther(cold)), full = round && okb !== null ? prizeWorth(okb) : '', empty = okb !== null && okb < 0.01, held = okb !== null && !empty;   // nothing is said about the money until the vault has answered
+  const data: CardData = { name: me.name, face: me.face, rank: -1, tries: 0, locks: 0, took: 0, block: '', tx: '', stake: full ? `${full} IS IN IT.` : held ? 'REAL OKB IS IN IT.' : '3 LOCKS TO OPEN.' };
+  const say = `I'm about to try to rob a trading bot.\n\nIts private key is right there on the site, ${held ? `with ${full ? `${full} of ` : ''}real OKB behind it. Whoever gets it out keeps it.` : 'and there are three locks to open.'}\n\nBeat me to it: ${LINK}\n\n${TAGS}`;
   useEffect(() => { if (me.name) saveRobber(me); setNote(''); }, [me]);
 
   // Browsers only open X right after a click, so the picture is drawn before anyone presses.
@@ -34,7 +34,7 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
       const went = await postOnX(draw(), say, () => saveRobber({ ...me, in: true }));   // some phones open X in this same tab: on the way back they are in
       if (went.how === 'shared') return come.current();
       if (went.how === 'opened') setSent({ copied: went.copied, url: went.url });
-    } catch { setNote('That did not open. Try again, or start without posting.'); } finally { setBusy(false); }
+    } catch { setNote('That did not open. Try again, or play without posting.'); } finally { setBusy(false); }
   }
   // They left for X. The next time this page is in front of them, the game starts.
   useEffect(() => {
@@ -51,7 +51,7 @@ export function RobberDoor({ me, setMe, onIn }: { me: Robber; setMe: (f: (r: Rob
       <div className="rd-card"><Card data={data} still={still} /></div>
       <div className="rd-side" ref={box}>
         <h2>Who is robbing us?</h2>
-        <p>{empty ? <><b>The money is out of this vault now.</b> You can still open the three locks and earn a card.</> : <><b>{sum} is in this vault.</b> You can open the three locks. The vault behind them is built not to open. Break it and keep the money.</>}</p>
+        <p>{empty ? <><b>The money is out of this vault now.</b> You can still open the three locks and earn a card.</> : <><b>{held ? `${full ? `${full} of real` : 'Real'} OKB is in this vault.` : 'This is a real vault on X Layer.'}</b> You can open the three locks. The vault behind them is built not to open. Break it and keep the money.</>}</p>
         <RoundClock />
         {!sent ? <>
           <XName me={me} setMe={setMe} />

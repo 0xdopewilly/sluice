@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Address, parseEther, parseEventLogs, zeroAddress } from 'viem';
 import QRCode from 'qrcode';
 import { ADDR, pub, factoryAbi, explorerTx, explorerAddr } from '../chain';
@@ -16,7 +16,7 @@ import '../styles/console-create.css';
 
 /* Create a vault. Four steps, one open at a time, with the Recovery Card
    printing beside them. A step only opens once the one before it is done. */
-export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlocked, toTrade }: ConsoleProps & { toTrade: () => void }) {
+export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlocked, connect, toTrade }: ConsoleProps & { toTrade: () => void }) {
   const [pw, setPw] = useState('');
   const [gen, setGen] = useState<{ mldsaPkHash: string; slhRootPk: string; coldSeedHex: string } | null>(null);
   const [qr, setQr] = useState('');
@@ -83,6 +83,10 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
       setGen({ ...gen, coldSeedHex: 'wiped' }); setQr(''); setCreated(true);
     } catch (e: any) { log('Create vault failed: ' + e.message); island.failed('Vault not created', reasonOf(e)); } finally { setBusy(false); }
   }
+
+  // All four steps fold up when the vault is live, so the way on comes into view by itself.
+  const live = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (created) live.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [created]);
 
   const wiped = gen?.coldSeedHex === 'wiped';
   const cardFile = `sluice-card-${gen?.slhRootPk.slice(2, 10)}.json`;
@@ -176,6 +180,8 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
         <h2>Create a vault</h2>
         <p>Two keys, one card, four steps. The card opens your savings, so you prove you saved it before anything goes live. At the last step you choose the size: up to 2 OKB of trading a day, or up to 200.</p>
       </div>
+      {created ? <div className="cv-have cv-live" ref={live} role="status"><p><b>Your vault is live.</b> Next, switch its bot on and give it a little OKB. 0.002 OKB is enough for a first trade.</p><button type="button" className="primary" onClick={toTrade}>Next: switch the bot on</button></div>
+        : !account && <div className="cv-have"><p><b>You need a wallet for the last step,</b> with about 0.005 OKB on X Layer. On a phone, open this site in the browser inside your wallet app before you start. The keys stay in the browser that makes them.</p><button type="button" onClick={connect}>Connect wallet</button></div>}
       {vault && !gen && <div className="cv-have"><p>You already have a vault, <span className="mono">{vault.slice(0, 6)}…{vault.slice(-4)}</span>. To use it, go to Trade. This page makes another one, with its own password and card.</p><button type="button" className="primary" onClick={toTrade}>Go to Trade</button></div>}
       <div className="cv-grid">
         <KeySteps active={open} steps={steps} onSelect={setPicked} label={created ? 'Vault live' : 'Sealing the chamber'} />
