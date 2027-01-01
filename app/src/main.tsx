@@ -13,8 +13,10 @@ import { startMetal } from './fx/metal';
 import { warmPages } from './pages/load';
 import { watchExplorer } from './links';
 import { startCount } from './count';
+import { tidyLink } from './site';
 
 initTheme()
+tidyLink()   // first, so every screen and the visit counter see the same address
 startCount()
 
 startMetal();

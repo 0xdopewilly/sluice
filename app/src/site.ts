@@ -63,6 +63,14 @@ export function keepRef() {
   const ref = new URLSearchParams(location.hash.split('?')[1] ?? '').get('ref');
   if (ref && ADDRESS.test(ref)) localStorage.setItem(REF, ref);
 }
+/* A short link (/app?ref=…) arrives with its query in front of the #. Put it behind, where every screen reads it. */
+export function tidyLink() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('ref') && !q.has('coin')) return;
+  const [path, had] = location.hash.split('?');
+  new URLSearchParams(had ?? '').forEach((v, k) => q.set(k, v));
+  history.replaceState(history.state, '', `${location.pathname}${path || '#/app'}?${q}`);
+}
 export const readRef = () => { const r = localStorage.getItem(REF); return r && ADDRESS.test(r) ? (r as Address) : null; };
 export const dropRef = () => localStorage.removeItem(REF);
 export const refLink = (who: string, coin?: string) => `${location.origin}${location.pathname}#/app?ref=${who}${coin ? `&coin=${coin}` : ''}`;
