@@ -74,6 +74,8 @@ The source of both factories, all three policies, the canary and the public aren
 
 The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The Defend screen can show this on the live arena vault for free, as a simulation.
 
+Nobody can switch it on by hand, and that includes us. The [live canary](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) has nine functions and no owner. A comment in `ISluice.sol` mentions an owner-triggered demo. That is `DemoQuantumCanary.sol`, which is only for rehearsals, and the public vault does not watch it.
+
 ## What Sluice uses of X Layer's post-quantum work
 
 X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/evm/post-quantum).
@@ -143,6 +145,18 @@ Counted on Jan 1 2027 at 11:03 UTC, 15 hours after the public robbery opened.
 | Opened the robbery page | about 510 |
 | Opened all three locks | about 140 |
 | Sent the free attacks | about 195 |
+
+**The first tester.** On Jan 1, 20 minutes after we announced the bounty, a wallet that had never been used on X Layer received its first OKB. It then did the whole first day on its own:
+
+| Step | Key | Transaction |
+| --- | --- | --- |
+| Made a vault | Their own wallet | [0x5b83ed84…e40224b8](https://web3.okx.com/explorer/x-layer/evm/tx/0x5b83ed8422e11c2ff66354552956f1c8ec45761497ec2cd40143cd57e40224b8) |
+| Started a session | Their own ML-DSA-65 key. OKX's explorer marks it with the green bar | [0xcf7fd6e9…4055ea3c](https://web3.okx.com/explorer/x-layer/evm/tx/0xcf7fd6e9814e21b5acf997a106eafcf8604f6149f1919bb5b70cfaa44055ea3c) |
+| Put in 0.005 OKB | Their own wallet | [0x9427d6f5…50b6b367](https://web3.okx.com/explorer/x-layer/evm/tx/0x9427d6f5d064bf1200cdc684a38eb90d2283341e3e9b9b335af6986350b6b367) |
+| The bot bought | Bot key | [0x42f4c8ef…c6b8ef88](https://web3.okx.com/explorer/x-layer/evm/tx/0x42f4c8eff8210a0aef5516d735fc6552adbfed455bf391ccb3e17bb0c6b8ef88) |
+| The bot sold, and part of the sale went into savings | Bot key | [0xabc09872…14d1ec0f](https://web3.okx.com/explorer/x-layer/evm/tx/0xabc0987215d0f288056a8951d060a232496ff6fe6f276933e128769314d1ec0f) |
+
+They can win $5 for a useful report, so this is a tester, not a customer.
 
 The first table can be checked on X Layer. The second comes from Vercel's visitor counter. It starts again every day, so somebody who came back after midnight UTC is counted twice, and our own visits are in it. The free attacks are simulated on X Layer and leave no transaction. People who join the tester bounty are offered a prize, so we will count them apart.
 
