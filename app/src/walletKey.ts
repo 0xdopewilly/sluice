@@ -5,6 +5,16 @@ import { pub } from './chain';
 export const EOA_POLICY = '0x97cfA1F04861fEC1d3093Caae908261Fbe4e61Ae' as Address;
 export type WalletKey = 'off' | 'on' | 'contract';
 
+/* X Layer's own badge, "X Layer Quantum Protection SBT". Two contracts give it out, and both
+   keep their pictures on OKX's file server. A wallet has the badge if either one says so. */
+export const BADGES = ['0xb6cFCEf7BFA347e9976d2a22Eec6b8E48002Db04', '0xCA8dc945Efa666a52159DAA9E2c3145F8979806F'].map((a) => getAddress(a.toLowerCase()));
+
+/** True, false, or null when X Layer did not answer, so we never say "no badge" by mistake. */
+export async function readBadge(who: Address): Promise<boolean | null> {
+  const held = await Promise.all(BADGES.map((address) => pub.readContract({ address, abi: parseAbi(['function balanceOf(address) view returns (uint256)']), functionName: 'balanceOf', args: [who] }).then((n) => n > 0n, () => null)));
+  return held.includes(true) ? true : held.includes(null) ? null : false;
+}
+
 /** An X Layer address as people paste it: 0x…, or OKX's XKO… form of the same address. */
 export function toWallet(text: string): Address | null {
   const t = text.trim().replace(/^xko/i, '0x');

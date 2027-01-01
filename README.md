@@ -71,6 +71,7 @@ X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/
 | SDK | The app makes its keys and signs with `xlayer-pqc` |
 | Explorer labels | All eight transactions below carry one |
 | Wallet upgrade | X Layer already keeps a record of wallets that switched off their old key, at `0x97cfa1f04861fec1d3093caae908261fbe4e61ae`. We ran the whole app as one of those wallets on a private copy of X Layer: making a vault, trading, stopping the bot, and taking OKB back out. All 27 steps passed. A vault never records the wallet that made it and that wallet's key cannot move its money, so upgrading later changes nothing here. The Proof page checks any wallet against that record, and the app shows the answer for yours. Signing inside OKX Wallet with an upgraded account is not tested |
+| Quantum Protection badge (SBT) | The same check on the Proof page says if a wallet holds the badge X Layer gives to upgraded wallets. Two contracts give it out, `0xb6cFCEf7BFA347e9976d2a22Eec6b8E48002Db04` and `0xCA8dc945Efa666a52159DAA9E2c3145F8979806F`, and we read both. Sluice only reads it: nothing in a vault depends on it |
 
 Every transaction sent from the app also carries Sluice's X Layer [Builder Code](https://web3.okx.com/onchainos/dev-docs/xlayer/developer/builder-codes/overview), `877mbm5u5st8lpla`, so X Layer can count what people do here. The contracts ignore it.
 
