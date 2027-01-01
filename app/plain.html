@@ -1,6 +1,6 @@
 <h1>Sluice</h1>
 <p>A post-quantum vault for people who let a bot trade for them on X Layer, including coins they find on Pump.fun. It is live on X Layer mainnet (chain 196).</p>
-<p>A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into savings that only a post-quantum key can open.</p>
+<p>A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a key that can only trade the tokens you list, at prices you signed. Its buys have a daily limit, and the key stops working after at most 7 days. Part of every sale moves into savings that only a post-quantum key can open.</p>
 
 <h2>Who it is for</h2>
 <p>People who run or rent a trading bot and do not want to lose everything if its key leaks. Also trading apps and bots that want to offer their users a safer place to trade from.</p>
@@ -14,7 +14,7 @@
 
 <h2>How it uses X Layer's post-quantum work</h2>
 <ul>
-<li>The vault contract asks X Layer's own checks before it moves anything: <code>0x786C617965720000000000000000000000000100</code> for ML-DSA-65 and <code>0x786C617965720000000000000000000000000101</code> for SLH-DSA.</li>
+<li>Starting a session, stopping the bot, every withdrawal and replacing the warm key need a post-quantum signature. The vault contract has X Layer check it: <code>0x786C617965720000000000000000000000000100</code> for ML-DSA-65 and <code>0x786C617965720000000000000000000000000101</code> for SLH-DSA. Trades inside a session are signed with the bot's ordinary key, and that is why they have limits.</li>
 <li>Keys and signatures are made in the page with X Layer's SDK, xlayer-pqc.</li>
 <li>The Proof page tells you if any wallet has switched off its old key, and if it holds X Layer's Quantum Protection badge.</li>
 <li>Bounty prizes are approved with an ML-DSA-65 signature that X Layer checks before the money moves.</li>

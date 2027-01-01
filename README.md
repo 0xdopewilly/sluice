@@ -4,7 +4,7 @@
 
 A post-quantum vault for people who let bots trade memecoins on X Layer, including the ones they find on Pump.fun.
 
-A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed, up to a daily limit, for at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
+A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a session key that can only trade the tokens you list, at prices you signed. Its buys have a daily limit, and the key stops working after at most 7 days. Part of every sale moves into a cold chamber that only a post-quantum key can open.
 
 **Live at [sluicevault.com](https://sluicevault.com)**, on X Layer mainnet. Want to see it work first? [Try to rob it](https://sluicevault.com/rob). It is free, and you need no wallet.
 
@@ -25,8 +25,8 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- | --- |
 | Post-quantum integration | Starting a session, stopping the bot and taking back the trading balance each need an ML-DSA-65 signature. The savings open only with an SLH-DSA one. X Layer's own precompiles check both, on mainnet. | [Proof page](https://sluicevault.com/#/proof), or `npm run verify` below |
 | Business model | 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
-| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. In its first 15 hours, 10 wallets that are not ours made 37 transactions on it, and about 195 visitors sent the free attacks. The savings did not move. A tester bounty with 25 USDT0 locked in a contract has been open since Jan 1 2027, 11:00 UTC. [How we count](#real-use-so-far). | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
-| Completeness and design | Works on mainnet from start to finish. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
+| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. In its first 15 hours, 10 wallets that are not ours made 37 transactions on it, and about 195 visitors sent the free attacks (our own visits are in that second number). The savings did not move. A tester bounty with 25 USDT0 locked in a contract has been open since Jan 1 2027, 11:00 UTC. [How we count](#real-use-so-far). | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
+| Completeness and design | We have run every step on mainnet. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
 
 Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of its ten ready attacks use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
 
@@ -74,7 +74,7 @@ The source of both factories, all three policies, the canary and the public aren
 
 The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The Defend screen can show this on the live arena vault for free, as a simulation.
 
-Nobody can switch it on by hand, and that includes us. The [live canary](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) has nine functions and no owner. A comment in `ISluice.sol` mentions an owner-triggered demo. That is `DemoQuantumCanary.sol`, which is only for rehearsals, and the public vault does not watch it.
+Treat it as a public warning, not a shield: a thief with such a computer may never touch it. Nobody can switch it on by hand, and that includes us. The [live canary](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) has nine functions and no owner. A comment in `ISluice.sol` mentions an owner-triggered demo. That is `DemoQuantumCanary.sol`, which is only for rehearsals, and the public vault does not watch it.
 
 ## What Sluice uses of X Layer's post-quantum work
 
@@ -84,7 +84,7 @@ X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/
 | --- | --- |
 | ML-DSA-65 | The warm key: start a session, stop every session, take the trading balance back |
 | SLH-DSA-SHA2-128s | The Recovery Card: open the savings, replace the warm key |
-| Native verification on mainnet | The vault calls both precompiles before it moves anything |
+| Native verification on mainnet | Starting a session, stopping the bot, every withdrawal and replacing the warm key need a signature that the vault checks with one of the two precompiles. Trades inside a session are signed with the bot's ordinary key |
 | SDK | The app makes its keys and signs with `xlayer-pqc` |
 | Explorer labels | All eight transactions below carry one |
 | Wallet upgrade | X Layer already keeps a record of wallets that switched off their old key, at `0x97cfa1f04861fec1d3093caae908261fbe4e61ae`. We ran the whole app as one of those wallets on a private copy of X Layer: making a vault, trading, stopping the bot, and taking OKB back out. All 27 steps passed. A vault never records the wallet that made it and that wallet's key cannot move its money, so upgrading later changes nothing here. The Proof page checks any wallet against that record, and the app shows the answer for yours. Signing inside OKX Wallet with an upgraded account is not tested |
@@ -117,7 +117,7 @@ These are the vault's own post-quantum transactions, in order. OKX's explorer ma
 | Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://web3.okx.com/explorer/x-layer/evm/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
 | Renewed it again on Dec 31, so 100 visitors a day can trade instead of 20 | Warm, ML-DSA | [0x54c81355…dc19e8](https://web3.okx.com/explorer/x-layer/evm/tx/0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8) |
 
-The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That is the most a thief could take, unless we refill it. Nothing can leave the cold chamber.
+The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That is the most a thief could take, unless we refill it. The bot key cannot open the cold chamber.
 
 We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
 
@@ -238,7 +238,7 @@ A new session costs Sluice $0.001 for the Fusebox check. That is earned back aft
 
 Pump.fun shows X Layer coins and lets people trade them from its app. Sluice works with the same coins:
 
-- Paste a coin's Pump.fun link on the Launch page, and the bot can trade it inside your limits.
+- Paste a coin's Pump.fun link on the Launch page. If the coin has a WOKB pool on the exchange our vaults use, the bot can trade it inside your limits.
 - Every coin in the console links back to its Pump.fun page.
 - Someone who launched a coin can make a link that suggests it (`#/app?ref=<their address>&coin=<the coin>`) and earns half of the fee from the vaults it brings.
 

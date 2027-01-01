@@ -100,7 +100,7 @@ export function ProofPage() {
         <dl className="pf-list">
           <div><dt>ML-DSA-65</dt><dd>In use. The warm key signs with it to start a session, stop every session and take money back.</dd></div>
           <div><dt>SLH-DSA-SHA2-128s</dt><dd>In use. The Recovery Card signs with it to open the savings and to replace the warm key.</dd></div>
-          <div><dt>The check built into X Layer</dt><dd>In use. The vault asks X Layer's own code about every one of these signatures before it moves anything.</dd></div>
+          <div><dt>The check built into X Layer</dt><dd>In use. The vault asks X Layer's own code to check every one of these signatures. Trades inside a session use the bot's ordinary key, and that is why they have limits.</dd></div>
           <div><dt>The developer SDK</dt><dd>In use. This app makes its keys and signatures with it.</dd></div>
           <div><dt>Labels on the explorer</dt><dd>All {SIGNED.length} transactions above have one.</dd></div>
           <div><dt>The wallet upgrade</dt><dd>Ready for it. X Layer already keeps <a href="https://web3.okx.com/explorer/x-layer/evm/address/0x97cfa1f04861fec1d3093caae908261fbe4e61ae" target="_blank" rel="noreferrer">a record of wallets</a> that switched off their old key. We ran this whole app as one of them on a private copy of X Layer, and all 27 steps passed. If you upgrade your wallet later and keep your address, your vault needs no change. We have not tested signing inside OKX Wallet with an upgraded account.</dd></div>
