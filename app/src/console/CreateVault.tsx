@@ -170,7 +170,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
           <div className="cv-limits">
             <Choice label="How much the bot may ever spend in a day" value={size} onChange={(v) => { setSize(v); setHotCapOkb(v === 'big' ? '5' : '0.01'); }} options={[['small', 'Up to 2 OKB'], ['big', 'Up to 200 OKB']] as const} />
             <LimitSlider label="Most kept hot" value={hotCapOkb} onChange={setHotCapOkb} min={size === 'big' ? 5 : 0.01} max={size === 'big' ? 200 : 2} step={size === 'big' ? 5 : 0.01} unit="OKB" />
-            <LimitSlider label="Skimmed to cold" value={skimPct} onChange={setSkimPct} min={0} max={100} step={5} unit="%" />
+            <LimitSlider label="Skimmed to cold" value={skimPct} onChange={setSkimPct} min={5} max={100} step={5} unit="%" />
           </div>
           {partner && <p className="cv-note cv-ref">Brought by <a className="mono" href={explorerAddr(partner)} target="_blank" rel="noreferrer">{partner.slice(0, 6)}…{partner.slice(-4)}</a>. They get half of our fee, and you pay the same. They hold no key to your vault. <button type="button" onClick={() => { dropRef(); setPartner(null); }}>Take them off</button></p>}
           <p className="cv-note cv-small">Anything above "most kept hot" moves into your savings by itself, and only your Recovery Card opens those. It starts at the lowest, which is right for a first try.</p>

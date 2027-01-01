@@ -31,6 +31,7 @@ export function WalletCheck() {
               {said.badge !== null && <p>{said.badge ? 'It holds X Layer\'s Quantum Protection badge.' : 'It does not hold X Layer\'s Quantum Protection badge yet.'}</p>}</div>
           : <div className="wc-card"><b>Still on the old key</b>
               <p>If a quantum computer ever breaks that key, someone could empty {short(said.of)}. Savings in a Sluice vault stay shut, because a wallet's key cannot open them.</p>
+              {said.badge && <p>It does hold X Layer's Quantum Protection badge, but the old key still works.</p>}
               <p>Upgrade only inside OKX Wallet itself. A website that asks for your recovery phrase is a scam.</p>
               <button type="button" onClick={() => go('/app')}>Make a vault</button></div>)}
       </div>

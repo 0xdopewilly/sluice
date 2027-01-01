@@ -1,6 +1,7 @@
 <h1>Sluice</h1>
 <p>A post-quantum vault for people who let a bot trade for them on X Layer, including coins they find on Pump.fun. It is live on X Layer mainnet (chain 196).</p>
-<p>A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a key that can only trade the tokens you list, at prices you signed. Its buys have a daily limit, and the key stops working after at most 7 days. Part of every sale moves into savings that only a post-quantum key can open.</p>
+<p>A trading bot needs a key on a server, and that key can leak. With Sluice the bot gets a key that can only trade the tokens you list, at prices you signed. Its buys have a daily limit, and the key stops working after at most 7 days. Part of every sale moves into savings that only a post-quantum key can open. You choose how much, from 5% up.</p>
+<p>A coin needs a WOKB pool on Uniswap V2 on X Layer. That is the one exchange our vaults use today.</p>
 
 <h2>Who it is for</h2>
 <p>People who run or rent a trading bot and do not want to lose everything if its key leaks. Also trading apps and bots that want to offer their users a safer place to trade from.</p>
@@ -43,6 +44,6 @@
 </ul>
 
 <h2>What it does not protect against</h2>
-<p>A trade inside your limits can still lose money, and a stolen bot key can make bad trades inside them, up to the daily limit. If you lose the Recovery Card, nobody can open the savings, and that includes us. X Layer itself, the trading pools and your own wallet still use today's signatures. The contracts have tests but no paid audit. Start small.</p>
+<p>A trade inside your limits can still lose money, and a stolen bot key can make bad trades inside them. It can buy up to the daily limit, and it can sell any listed token the vault holds at the lowest price you signed. The limit counts per bot key and starts again at midnight UTC. If you lose the Recovery Card, nobody can open the savings, and that includes us. X Layer itself, the trading pools and your own wallet still use today's signatures. The contracts have tests but no paid audit. Start small.</p>
 
 <p>Built for the X Layer and Pump.fun Post-Quantum Season hackathon. Questions: <a href="mailto:hello@sluicevault.com">hello@sluicevault.com</a>, or @sluicevault on X.</p>

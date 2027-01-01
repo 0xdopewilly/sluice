@@ -94,20 +94,21 @@ const Source = ({ of }: { of: string }) => <a href={`https://repo.sourcify.dev/1
 export function ProofPage() {
   return (
     <div className="pf">
-      <Part title="The post-quantum signatures" kind="Real transactions" say={<p>These are all the post-quantum actions the public vault has accepted. The button reads each one from X Layer, rebuilds the exact 32 bytes that were signed, and asks X Layer's own signature check. Then it changes one bit and asks again.</p>}><p>OKX's explorer marks them too. Open any of these and it says on a green bar that the transaction uses a post-quantum signature. A normal trade by the bot does not get that bar: <Tx hash={SALE} />.</p><Signatures /></Part>
+      <Part title="The post-quantum signatures" kind="Real transactions" say={<p>These are the first {SIGNED.length} post-quantum actions the public vault accepted. The button reads each one from X Layer, rebuilds the exact 32 bytes that were signed, and asks X Layer's own signature check. Then it changes one bit and asks again.</p>}><p>OKX's explorer marks them too. Open any of these and it says on a green bar that the transaction uses a post-quantum signature. A normal trade by the bot does not get that bar: <Tx hash={SALE} />.</p><Signatures /></Part>
       <Part title="Is your wallet quantum ready?" kind="Live on X Layer" say={<p>Paste any wallet. X Layer keeps its own record of wallets that switched off the old kind of key, and this asks it. It is free, and you do not connect or sign anything.</p>}><WalletCheck /></Part>
       <Part title="X Layer's post-quantum list" kind="Live on X Layer" say={<p>X Layer keeps a <a href="https://web3.okx.com/explorer/x-layer/evm/post-quantum" target="_blank" rel="noreferrer">page of what it has built</a> for this. Here is what Sluice does with each part.</p>}>
         <dl className="pf-list">
-          <div><dt>ML-DSA-65</dt><dd>In use. The warm key signs with it to start a session, stop every session and take money back.</dd></div>
+          <div><dt>ML-DSA-65</dt><dd>In use. The warm key signs with it to start a session, stop every session and take back the trading balance.</dd></div>
           <div><dt>SLH-DSA-SHA2-128s</dt><dd>In use. The Recovery Card signs with it to open the savings and to replace the warm key.</dd></div>
           <div><dt>The check built into X Layer</dt><dd>In use. The vault asks X Layer's own code to check every one of these signatures. Trades inside a session use the bot's ordinary key, and that is why they have limits.</dd></div>
           <div><dt>The developer SDK</dt><dd>In use. This app makes its keys and signatures with it.</dd></div>
+          <div><dt>Quantum Protection badge</dt><dd>Read only. The wallet check above says if a wallet holds it. Nothing in a vault depends on it.</dd></div>
           <div><dt>Labels on the explorer</dt><dd>All {SIGNED.length} transactions above have one.</dd></div>
           <div><dt>The wallet upgrade</dt><dd>Ready for it. X Layer already keeps <a href="https://web3.okx.com/explorer/x-layer/evm/address/0x97cfa1f04861fec1d3093caae908261fbe4e61ae" target="_blank" rel="noreferrer">a record of wallets</a> that switched off their old key. We ran this whole app as one of them on a private copy of X Layer, and all 27 steps passed. If you upgrade your wallet later and keep your address, your vault needs no change. We have not tested signing inside OKX Wallet with an upgraded account.</dd></div>
         </dl>
       </Part>
       <Part title="Where one sale went" kind="Real transactions" say={<p>The bot sold a little of what it held. In the same transaction the vault split the money. We made this sale ourselves: <Tx hash={SALE} />. A sale that loses money is split the same way.</p>}><Split /></Part>
-      <Part title="A stolen bot key" kind="Simulation" say={<p>Take the public bot key and try to rob the vault. The first two tries run the real contract and send nothing.</p>}>
+      <Part title="A stolen bot key" kind="Simulation" say={<p>Take the public bot key and try to rob the vault. The free attacks run against the real contract and send nothing.</p>}>
         <button className="primary" onClick={() => go('/rob')}>Rob it for free</button>
         <p>We also sent one raid for real. It asked for 1,000 WOKB, and X Layer kept the refusal: <Tx hash={REFUSED} />.</p>
       </Part>

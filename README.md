@@ -102,7 +102,7 @@ The page is a game with three locks, and X Layer gives every answer:
 2. **The paper trail.** Eight real orders, signed by the owner. Find the one that opened the savings.
 3. **The signature.** Rebuild the payment it was made for. X Layer's own SLH-DSA check says yes or no.
 
-After that comes the money, with ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. The three locks can be opened. As far as we know, the savings cannot, and nobody has done it. Judges in a hurry can press "Skip the locks". At the door the page asks for an X name, prints it on a robber's card and offers to post it. Anyone can press "Start without posting". Whoever opens the first lock earns a card with a rank. The name and the card stay in the browser. We count visits and opened locks with Vercel's cookie-free counter, and never the name. The card is only a picture. It is not a token.
+After that comes the money, with ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. The three locks can be opened. As far as we know, the savings cannot, and nobody has done it. Judges in a hurry can press "Skip the locks". At the door the page asks for an X name, prints it on a robber's card and offers to post it. Anyone can press "Play without posting". Whoever opens the first lock earns a card with a rank. The name and the card stay in the browser. We count visits and opened locks with Vercel's cookie-free counter, and never the name. The card is only a picture. It is not a token.
 
 These are the vault's own post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
 
@@ -117,7 +117,7 @@ These are the vault's own post-quantum transactions, in order. OKX's explorer ma
 | Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://web3.okx.com/explorer/x-layer/evm/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
 | Renewed it again on Dec 31, so 100 visitors a day can trade instead of 20 | Warm, ML-DSA | [0x54c81355…dc19e8](https://web3.okx.com/explorer/x-layer/evm/tx/0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8) |
 
-The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That is the most a thief could take, unless we refill it. The bot key cannot open the cold chamber.
+The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That, plus any tokens the vault holds at that moment, is the most a thief could take, unless we refill it. The bot key cannot open the cold chamber.
 
 We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
 
@@ -130,7 +130,7 @@ We also pressed the two real arena buttons once ourselves, to show what the bot 
 
 ## Real use so far
 
-Counted on Jan 1 2027 at 11:03 UTC, 15 hours after the public robbery opened.
+Counted on Jan 1 2027 at 11:03 UTC, 15 hours after the public robbery opened and before the first tester below had a vault.
 
 | On X Layer, by wallets that are not ours | |
 | --- | --- |
@@ -254,7 +254,7 @@ The repository went public on Dec 31 2026, with its whole history. [Open an issu
 
 ## What it does not protect against
 
-- A stolen bot key can still make bad trades inside your price range, up to the daily limit, and sell the tokens you listed at the low end of that range. The cold chamber is not affected.
+- A stolen bot key can still make bad trades inside your price range. It can buy up to the daily limit, and sell the tokens you listed at the low end of that range. The limit counts per bot key and starts again at midnight UTC, so a thief could use two days' worth around midnight. The cold chamber is not affected.
 - If a token falls below your range, the bot cannot sell it until you sign a new range.
 - X Layer itself, the trading pools and your own wallet still use today's signatures. Sluice adds post-quantum control over its vaults. It does not change the chain.
 - If you lose the Recovery Card, nobody can open the cold chamber, and that includes us.

@@ -31,7 +31,7 @@ const SAY: Record<Mark, [title: string, say: string]> = {
   choose: ['Show that you saved it', 'Press the green button and pick the file you just downloaded. It never leaves your device.'],
   create: ['Create the vault', 'Every limit is already at its lowest, so there is nothing to change. Press the button and confirm in your wallet.'],
   unlock: ['Type your vault password', 'The one you chose when you made the vault. Then press Unlock the warm key.'],
-  limits: ['These are the bot\'s limits', 'They start at the lowest. Even a thief with the bot key could not spend more than this in a day.'],
+  limits: ['These are the bot\'s limits', 'They start at the lowest. Even a thief with the bot key could not buy for more than this in a day. The day starts again at midnight UTC.'],
   register: ['Switch the bot on', 'Press Register the session and confirm in your wallet. This puts your limits on X Layer, signed with your everyday key.'],
   fund: ['Give the bot a little OKB', 'The amount is already set to the least you need. It is the only money the bot can reach.'],
   buy: ['Let the bot buy', 'Press Buy. The bot buys a small coin with a tiny amount. You only confirm the gas.'],
