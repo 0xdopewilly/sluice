@@ -1,7 +1,7 @@
 /// PQ keystore Web Worker. The warm ML-DSA-65 key is made, unlocked and used only in here: the page gets its public
 /// key, an encrypted copy and signatures, never the seed. The cold SLH-DSA seed does pass through the page, because it
 /// has to be printed on the Recovery Card and typed or loaded back. The page holds it from the moment the keys are made
-/// until the vault is live, and again while a loaded card is on the Defend screen. It is never saved in the browser.
+/// until the vault is live, and again while a loaded card is on the Withdraw screen. It is never saved in the browser.
 /// Every key and signature is made with xlayer-pqc, X Layer's official SDK (vendor/xlayer-pqc, unchanged).
 import * as ml from 'xlayer-pqc/ml-dsa';
 import * as slh from 'xlayer-pqc/slh-dsa';

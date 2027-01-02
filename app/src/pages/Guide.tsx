@@ -26,24 +26,23 @@ const ROB: Step[] = [
 
 const OWN: Step[] = [
   { title: 'Connect a wallet', body: <p>Keep a little OKB on X Layer in it. Ten cents covers the gas for everything here, and 0.002 OKB is enough for a first trade. Or press <B>Guide me step by step</B> on the Launch page, and it lights up each button for you.</p> },
-  { title: 'Make your keys', body: <p>Open Launch, choose a password and press <B main>Generate keys</B>. The keys are made in your browser. The password is what lets you give a bot its limits, so remember it.</p> },
-  { title: 'Save your Recovery Card', body: <p>Press <B main>Download the card</B>, then give the file back so the page can check it. Keep it offline and show it to nobody. It is the only thing that opens your savings, and we cannot make you another.</p> },
-  { title: 'Create the vault', body: <p>Choose how much your bot may ever spend in a day: up to 2 OKB, or up to 200. Press <B main>Create the vault</B> and confirm once.</p>, see: 'Vault created' },
-  { title: 'Set the limits', body: <p>Go to Trade. Choose how much the bot may spend, how far the price may move, and when its key stops working. Then press <B main>Register the session</B>. If it asks for your password first, type it.</p> },
-  { title: 'Give it a little OKB', body: <p>Press <B>Fund the hot side</B>. This is the only money the bot can reach. It starts at 0.002 OKB, and every limit starts at its lowest.</p> },
-  { title: 'Buy, then sell', body: <p>Press <B main>Buy</B>, then <B>Sell all and skim</B>. A cut of the sale drops into your savings, where the bot cannot follow. The trade itself can still lose money.</p> },
-  { title: 'Take your money out', body: <p>Go to Defend whenever you like. <B>Withdraw all of the hot side</B> brings back what the bot was using. <B>Hold to sweep</B> opens the savings with your Recovery Card.</p> },
+  { title: 'Make your keys', body: <p>Open Launch, choose a password and press <B main>Make my keys</B>. The keys are made in your browser. You need the password each time you start or stop a bot, so remember it.</p> },
+  { title: 'Check your Recovery Card', body: <p>It saves itself as a file. Press <B main>Choose the card</B> and pick that file, so the page can check it. Keep it offline and show it to nobody. It is the only thing that opens your savings, and we cannot make you another.</p> },
+  { title: 'Create the vault', body: <p>Your bot may spend up to 2 OKB a day. If you need more, press <B>Change these</B> and pick up to 200. Then press <B main>Create the vault</B> and confirm once.</p>, see: 'Vault created' },
+  { title: 'Start the bot', body: <p>Go to Trade. One sentence says what the bot may do, and every amount starts at its lowest. Press <B main>Start the bot</B>. Your wallet asks twice: once for the limits, once for 0.002 OKB. That OKB is the only money the bot can reach.</p>, see: 'The bot is on' },
+  { title: 'Buy, then sell', body: <p>Press <B main>Buy</B>, then <B>Sell all</B>. A cut of the sale drops into your savings, where the bot cannot follow. The trade itself can still lose money.</p> },
+  { title: 'Take your money out', body: <p>Go to Withdraw whenever you like. <B>Take back the bot's money</B> needs your password. <B>Open my savings</B> needs your Recovery Card.</p> },
 ];
 
 const STUCK: [string, ReactNode][] = [
   ['My wallet says I have no OKB', 'Your OKB has to be on X Layer. OKB on another network does not count. If yours is on an exchange, withdraw it and choose X Layer as the network.'],
   ['The real buttons are grey', 'Connect a wallet first. On a phone, open this site in the browser inside your wallet app.'],
   ['The public vault is used up for today', 'It lets visitors trade a small amount each day. It fills again at midnight UTC, and the free tries always work.'],
-  ['I closed the page', 'Your vault is still there. Open this site again in the same browser. Then register a new session, because the bot key is forgotten when you close the tab.'],
+  ['I closed the page', 'Your vault is still there. Open this site again in the same browser. Then start the bot again, because the bot key is forgotten when you close the tab.'],
   ['I am on a new phone or computer', 'Connect a wallet, go to Trade and press Open with my card. Your card finds its vault and makes a new key for that device. The old key stops, and your savings do not move.'],
-  ['I have two vaults', 'Pick one from the list at the top of Trade or Defend. Each vault has its own key, so using the same password for both does not mix them up. Not sure which card is which? Press Open with my card, and it opens the vault that card belongs to.'],
+  ['I have two vaults', 'Pick one from the list beside Trade or Withdraw. Each vault has its own key, so using the same password for both does not mix them up. Not sure which card is which? Press Open with my card, and it opens the vault that card belongs to.'],
   ['Can I log in with my card every day?', 'Please do not. The card opens your savings, so keep it offline. Your password is for every day, and it can never open the savings.'],
-  ['I lost my Recovery Card', 'Then nobody can open those savings, and that includes us. Withdraw the hot side with your password and make a new vault.'],
+  ['I lost my Recovery Card', "Then nobody can open those savings, and that includes us. Take back the bot's money with your password and make a new vault."],
   ['Is it safe to put real money in?', 'There is no paid audit yet. The contracts are public and tested. Start with an amount you can afford to lose.'],
 ];
 

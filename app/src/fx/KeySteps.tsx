@@ -22,7 +22,7 @@ export type KeyStepGlyph = 'key' | 'card' | 'verify' | 'deploy' | 'bolt' | 'shie
 export type KeyStep = {
   id: string;
   title: string;
-  hint: string;
+  hint?: string;
   tone: KeyStepTone;
   done?: boolean;
   content?: ReactNode;
@@ -304,7 +304,7 @@ export function KeySteps({ active, steps, onSelect, label, className }: KeySteps
                         animate={{ opacity: 1, transition: { duration: 0.26, delay: reduce ? 0 : 0.1, ease: EASE_MOVE } }}
                         exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
                       >
-                        <p className="fx-keysteps-hint">{s.hint}</p>
+                        {s.hint && <p className="fx-keysteps-hint">{s.hint}</p>}
                         {s.content != null && <div className="fx-keysteps-slot">{s.content}</div>}
                       </motion.div>
                     )}

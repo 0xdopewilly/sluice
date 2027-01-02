@@ -217,7 +217,7 @@ export function RecoveryTicket({
           {tray && (
             <div className="fx-recoveryticket-tray fx-recoveryticket-shape" aria-hidden={printed}>
               <span className="fx-recoveryticket-tray-title">The card prints here</span>
-              <span className="fx-recoveryticket-tray-sub">Generate the keys to issue it. It carries the cold seed, so it stays offline.</span>
+              <span className="fx-recoveryticket-tray-sub">Make your keys and it comes out here. Only this card opens your savings.</span>
             </div>
           )}
 

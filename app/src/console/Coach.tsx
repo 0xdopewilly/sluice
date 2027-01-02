@@ -19,26 +19,24 @@ import '../styles/coach.css';
    target to the next, and the card travels with it.
 
    Each screen marks its own next control with data-guide. The guide only picks from the marks its step allows. */
-type Mark = 'password' | 'download' | 'choose' | 'create' | 'unlock' | 'limits' | 'register' | 'fund' | 'buy' | 'sell' | 'kill' | 'withdraw' | 'card' | 'sweep';
-const OPEN: Mark[] = ['unlock', 'limits', 'register'];
+type Mark = 'password' | 'choose' | 'create' | 'unlock' | 'register' | 'fund' | 'buy' | 'sell' | 'kill' | 'withdraw' | 'card' | 'sweep';
+const OPEN: Mark[] = ['unlock', 'register'];   // 'unlock' shows only when the key is in another browser
 const MARKS: Record<StepId, Mark[]> = {
-  made: ['password', 'download', 'choose', 'create'], session: OPEN, funded: ['fund'], bought: [...OPEN, 'buy', 'fund'], sold: [...OPEN, 'sell', 'buy', 'fund'],
+  made: ['password', 'choose', 'create'], session: OPEN, funded: ['fund'], bought: [...OPEN, 'buy', 'fund'], sold: [...OPEN, 'sell', 'buy', 'fund'],
   again: [...OPEN, 'sell', 'buy', 'fund'], stopped: ['unlock', 'kill'], hotout: ['unlock', 'withdraw'], coldout: ['card', 'sweep'],
 };
 const SAY: Record<Mark, [title: string, say: string]> = {
-  password: ['Choose a password', 'Use 8 characters or more, then press Generate keys. Write the password down now. You need it again on day 2, and nobody can reset it.'],
-  download: ['Save your Recovery Card', 'Press Download the card. This file is the only thing that opens your savings, so keep it safe and show it to nobody.'],
-  choose: ['Show that you saved it', 'Press the green button and pick the file you just downloaded. It never leaves your device.'],
-  create: ['Create the vault', 'Every limit is already at its lowest, so there is nothing to change. Press the button and confirm in your wallet.'],
-  unlock: ['Type your vault password', 'The one you chose when you made the vault. Then press Unlock the warm key.'],
-  limits: ['These are the bot\'s limits', 'They start at the lowest. Even a thief with the bot key could not buy for more than this in a day. The day starts again at midnight UTC.'],
-  register: ['Switch the bot on', 'Press Register the session and confirm in your wallet. This puts your limits on X Layer, signed with your everyday key.'],
+  password: ['Choose a password', 'Use 8 characters or more, then press Make my keys. Write the password down now. You need it again on day 2, and nobody can reset it.'],
+  choose: ['Show that you have your card', 'Your Recovery Card was just saved as a file. Press the green button and pick it. This file is the only thing that opens your savings, so keep it safe and show it to nobody.'],
+  create: ['Create the vault', 'Every amount is already at its lowest, so there is nothing to change. Press the button and confirm in your wallet.'],
+  unlock: ['This vault lives in another browser', ''],
+  register: ['Start the bot', 'Press Start the bot. Every amount is already at its lowest. Your wallet can ask twice: once for the limits, once for a little OKB.'],
   fund: ['Give the bot a little OKB', 'The amount is already set to the least you need. It is the only money the bot can reach.'],
   buy: ['Let the bot buy', 'Press Buy. The bot buys a small coin with a tiny amount. You only confirm the gas.'],
-  sell: ['Now sell it', 'Press Sell all and skim. Watch a cut of the sale drop into your savings.'],
-  kill: ['Imagine the bot key was stolen', 'Press the red button and keep holding until it is full. Every bot key dies at once.'],
+  sell: ['Now sell it', 'Press Sell all. Watch a part of the sale fall into your savings.'],
+  kill: ['Imagine the bot key was stolen', 'Press the red button and keep holding until it is full. Every bot key dies at once. Your money stays in the vault, and you take it out next.'],
   withdraw: ['Take back the bot\'s money', 'Press the button and confirm. It goes straight to your wallet.'],
-  card: ['Load your Recovery Card', 'Press the button and pick the card file you saved on day 1. If you kept it as text, paste it below.'],
+  card: ['Load your Recovery Card', 'Press the button and pick the card file you saved on day 1. If you kept it as text, paste it instead.'],
   sweep: ['Open your savings', 'Press and hold until it is full. Your browser signs for a few seconds, then you confirm in your wallet.'],
 };
 const DONE: Record<StepId, string> = {
@@ -46,7 +44,7 @@ const DONE: Record<StepId, string> = {
   again: 'That is day 2 of trading', stopped: 'Every bot key is dead', hotout: 'The bot\'s money is back with you', coldout: 'Your savings are back with you',
 };
 const AGAIN: Partial<Record<Mark, string>> = {
-  limits: 'The bot key was forgotten when you closed the page, on purpose. So it needs its limits again. They start at the lowest.',
+  register: 'The bot key was forgotten when you closed the page, on purpose. So start the bot again.',
   buy: 'The same again, a day later. Press Buy and confirm.',
 };
 const PAD = 10, GAP = 20, SPRING = { stiffness: 247, damping: 27 };
@@ -54,8 +52,9 @@ const seen = (e: Element) => { const r = e.getBoundingClientRect(); return r.wid
 const wide = matchMedia('(min-width: 821px)');
 const okb = (v: bigint) => Number(formatEther(v)).toLocaleString('en', { maximumSignificantDigits: 4, maximumFractionDigits: 8 });
 
-export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
+export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKey, toWithdraw }: {
   at: ReturnType<typeof useTester>; account: Address | null; connect: () => void; tab: ConsoleTab; setTab: (t: ConsoleTab) => void; vault: Address | null; setVault: (v: Address) => void;
+  /** Both turn the guide off: where the card makes a new key, and the Withdraw screen. */ toKey: () => void; toWithdraw: () => void;
 }) {
   const { tester, progress, next, waiting, failed } = at;
   const noWallet = useNoWallet(), calm = useReducedMotion() ?? false, tx = useSyncExternalStore(txIsland.subscribe, txIsland.get), desk = useSyncExternalStore((f) => { wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, () => wide.matches);
@@ -97,12 +96,12 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
     if (plain || !step) return;
     const find = () => {
       setDead(step.tab === 'session' && !!document.querySelector('.sw[data-state="killed"]')); setMoved(!!document.querySelector('.sw[data-moved]'));
-      for (const id of MARKS[step.id]) { if (id === 'limits' && read.limits) continue; const el = [...document.querySelectorAll<HTMLElement>(`[data-guide="${id}"]`)].find(seen); if (el) { setMark((m) => (m?.el === el && m.id === id ? m : { el, id })); return; } }
+      for (const id of MARKS[step.id]) { const el = [...document.querySelectorAll<HTMLElement>(`[data-guide="${id}"]`)].find(seen); if (el) { setMark((m) => (m?.el === el && m.id === id ? m : { el, id })); return; } }
       setMark(null);
     };
     find(); const h = setInterval(find, 200), t = setTimeout(() => setSlow(true), 900), l = setTimeout(() => setStuck(true), 12_000);
     return () => { clearInterval(h); clearTimeout(t); clearTimeout(l); };
-  }, [plain, step, read.limits, tab]);
+  }, [plain, step, tab]);
 
   // The opening and the card, in page coordinates, so scrolling never makes them lag.
   const x = useSpring(0, SPRING), y = useSpring(0, SPRING), w = useSpring(0, SPRING), h = useSpring(0, SPRING), cx = useSpring(0, SPRING), cy = useSpring(0, SPRING), shown = useRef(false);
@@ -157,7 +156,6 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
   }, [inside]);
 
   const day = <>Step {again ? 1 : Math.min(n + 1, tester ? STEPS.length : 5)} of {tester ? STEPS.length : 5}</>;
-  const toDefend = () => { setGuided(false); setTab('defense'); setTimeout(() => document.querySelector('.console')?.scrollIntoView({ block: 'start' }), 60); };
   let title: string, say: ReactNode, act: ReactNode = null, key: string;
   if (hello) {
     key = 'hello'; title = `Welcome, @${tester!.x}`; say = <>We light up the one thing to press, and move on when it is done. Five steps today, then four more after 20 hours. You need about 0.005 OKB on X Layer and a safe place for one file.</>;
@@ -176,23 +174,23 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault }: {
   } else if (!step) {
     if (tester && !next) { key = 'end'; title = 'All nine steps are done'; say = 'Your OKB is back with you. One thing is left: tell us what you really think.'; act = <button className="primary" onClick={() => { setGuided(false); go('/bounty/report'); }}>Write the report</button>; }
     else if (tester) { key = 'day1'; title = 'Day 1 is done'; say = <>{progress.saved !== undefined && <>Your first sale saved <strong>{okb(progress.saved)} OKB</strong>. Write that down, the report asks for it. </>}Come back after <strong>{when(progress.day2!)}</strong> with your password and your card file.<Remind at={progress.day2!} /></>; act = <button className="primary" onClick={() => setGuided(false)}>Got it</button>; }
-    else { key = 'loop'; title = 'That is the whole loop'; say = <>{progress.saved !== undefined && <>Your savings got <strong>{okb(progress.saved)} OKB</strong>. </>}To take your money out, open Defend. Withdraw the hot side, then open the savings with your card.</>; act = <button className="primary" onClick={toDefend}>Open Defend</button>; }
+    else { key = 'loop'; title = 'That is the whole loop'; say = <>{progress.saved !== undefined && <>Your savings got <strong>{okb(progress.saved)} OKB</strong>. </>}To take your money out, open Withdraw. Your password takes back the bot's money, and your card opens the savings.</>; act = <button className="primary" onClick={toWithdraw}>Open Withdraw</button>; }
   } else if (short) {
     key = 'short'; title = 'You need OKB on X Layer'; say = <>This wallet has {okb(purse!)} OKB there. {progress.done.funded ? 'You need a little for gas.' : 'About 0.005 is enough for everything.'} On an exchange, withdraw OKB and choose <strong>X Layer</strong> as the network. Send it to your own address:<code>{account}</code></>;
     act = <><button className="primary" onClick={() => setLook((k) => k + 1)}>Check again</button><button onClick={() => { navigator.clipboard?.writeText(account).then(() => setCopied(true), () => {}); }}>{copied ? 'Copied' : 'Copy my address'}</button></>;
-  } else if (dead) { key = 'dead'; title = 'This vault was stopped'; say = 'Its bot keys are all dead. On Defend, use Replace the warm key with your Recovery Card. Then turn the guide on again.'; act = <button className="primary" onClick={toDefend}>Open Defend</button>;
+  } else if (dead) { key = 'dead'; title = 'This vault was stopped'; say = 'Its bot keys are all dead. Make a new key with your Recovery Card. Then turn the guide on again.'; act = <button className="primary" onClick={toKey}>Make a new key</button>;
   } else if (mark?.id === 'unlock' && mark.el.hasAttribute('data-away')) {
     key = 'away'; title = 'This vault lives in another browser'; say = step.day === 1
       ? 'Its key never leaves the browser you made it in. Open Sluice there with this wallet, and the guide goes on. Or make a new vault here.'
-      : 'Its key never leaves the browser you made it in. Open Sluice there with this wallet. If that browser is gone, use Replace the warm key on Defend with your Recovery Card, then turn the guide on again.';
-    act = step.day === 1 ? <button className="primary" onClick={() => setRemake(progress!.vault)}>Make a new vault here</button> : <button className="primary" onClick={toDefend}>Open Defend</button>;
+      : 'Its key never leaves the browser you made it in. Open Sluice there with this wallet. If that browser is gone, make a new key with your Recovery Card, then turn the guide on again.';
+    act = step.day === 1 ? <button className="primary" onClick={() => setRemake(progress!.vault)}>Make a new vault here</button> : <button className="primary" onClick={toKey}>Use my Recovery Card</button>;
   } else if (!mark) {
     key = stuck ? 'stuck' : slow ? 'moment' : 'next'; title = stuck ? 'This is taking long' : slow ? 'One moment' : step.title; say = stuck ? 'Reload the page. Your vault and your steps are safe. If it stays like this, hide the guide and carry on without it.' : slow ? 'Waiting for X Layer to answer.' : '';
     if (stuck) act = <button className="primary" onClick={() => location.reload()}>Reload the page</button>;
   } else {
     key = mark.id; title = SAY[mark.id][0]; say = (step.day === 2 && AGAIN[mark.id]) || SAY[mark.id][1];
-    if (moved && (mark.id === 'register' || mark.id === 'unlock')) { key += '-moved'; title = 'The price moved'; say = mark.id === 'register' ? 'This coin left the price range you signed, so the vault protects you and refuses. Register the session again to sign a new range.' : 'This coin left the price range you signed. Type your vault password, and then sign a new range.'; }
-    if (mark.id === 'limits') act = <button className="primary" onClick={() => setRead((r) => ({ ...r, limits: true }))}>Keep the lowest</button>;
+    if (moved && mark.id === 'register') { key += '-moved'; title = 'The price moved'; say = 'This coin left the price range you signed, so the vault protects you and refuses. Start the bot again to sign a new range.'; }
+    if (mark.el.querySelector('.warm')) say = `Type your vault password first. ${say}`;   // the field is there only while the key is locked
     if (landed) { key = 'landed'; title = 'It went through'; say = 'Reading it back from X Layer.'; act = null; }
     if (busy && tx) { key = `busy-${tx.phase}`; title = tx.phase === 'signing' ? 'Signing' : 'Look at your wallet'; say = tx.phase === 'signing' ? 'Your browser is making the post-quantum signature. Keep this page open.' : 'Confirm it there. If you do not see a window, click the wallet icon at the top of your browser. Then X Layer takes a second or two.'; act = null; }
   }

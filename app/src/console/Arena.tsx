@@ -4,7 +4,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { KNOWN_TOKENS, ORDER_TTL, PRICE_ONE, chainTime, explorerAddr, explorerTx, pub, vaultAbi } from '../chain';
 import { GAS, balanceOf, getSessionKey, leastOut, quote, readPool, send, signOrder, type Order } from '../actions';
 import { ATTACKS, rob, type Attack, type Said } from '../attacks';
-import { okb, useSession, type SessionInfo } from './SessionStatus';
+import { okb, useSession, type SessionInfo } from './session';
 import { ARENA, BOUNTY, BOUNTY_SHOWN, ROUND_RESULT, decodeErr, go, prizeWorth, sayErr, vaultSaidNo, type ConsoleProps } from '../site';
 import { AttackBoard } from '../fx/AttackBoard';
 import { CardTease, RobberPack } from '../fx/RobberPack';

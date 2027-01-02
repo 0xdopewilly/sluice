@@ -1,0 +1,15 @@
+/* Withdraw: four things to do, one open. */
+.df-do { display: grid; gap: var(--s-4); max-width: 40rem; }
+.df-do > button, .df-do > .linkbtn { justify-self: start; min-height: 3.25rem; padding: 0 var(--s-6); font-size: var(--t-lg); }
+.df-do .fx-hold { min-height: 3.75rem; }
+.df-opts { display: flex; flex-wrap: wrap; gap: 0 var(--s-6); }
+.df-do .chk { flex-direction: row; align-items: center; gap: var(--s-3); min-height: var(--tap); }
+.df-card { display: grid; gap: var(--s-3); justify-items: start; padding: var(--s-5); border-radius: var(--r-md); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.df-card > input { width: 100%; min-height: 3rem; }
+.df-card.is-in { grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--plate); }
+.df-card.is-in p { color: var(--plate-ink); }
+.df-card.is-in button { border-color: rgba(11, 12, 12, .5); background: none; color: var(--plate-ink); }
+.df p.df-done { color: var(--ink); }
+.df p.df-also { max-width: none; margin-top: var(--s-6); }
+.df-also a { color: var(--ink); text-underline-offset: .1875rem; }
+@media (max-width: 640px) { .df-card.is-in { grid-template-columns: minmax(0, 1fr); } .df-do > button { justify-self: stretch; } }

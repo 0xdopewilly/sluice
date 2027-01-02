@@ -22,15 +22,15 @@ const events = parseAbi([
 export type Tab = 'create' | 'session' | 'defense';
 export type StepId = 'made' | 'session' | 'funded' | 'bought' | 'sold' | 'again' | 'stopped' | 'hotout' | 'coldout';
 export const STEPS: { id: StepId; day: 1 | 2; tab: Tab; title: string; how: string }[] = [
-  { id: 'made', day: 1, tab: 'create', title: 'Make your own vault', how: 'Make your keys, save the Recovery Card, then create the vault. Keep the card and the password. You need both on day 2.' },
-  { id: 'session', day: 1, tab: 'session', title: 'Give the bot its limits', how: 'Choose what it may spend and how far the price may move. Then register the session.' },
+  { id: 'made', day: 1, tab: 'create', title: 'Make your own vault', how: 'Choose a password, check the Recovery Card that saves itself, then create the vault. Keep the card and the password. You need both on day 2.' },
+  { id: 'session', day: 1, tab: 'session', title: 'Start the bot', how: 'Read what it may do, then press Start the bot. Your wallet asks once for the limits and once for a little OKB.' },
   { id: 'funded', day: 1, tab: 'session', title: 'Give the bot a little OKB', how: '0.002 OKB is enough for two small trades. This is the only money the bot can reach.' },
   { id: 'bought', day: 1, tab: 'session', title: 'Let the bot buy', how: 'Press Buy. The bot key signs the trade, and your wallet pays the gas.' },
-  { id: 'sold', day: 1, tab: 'session', title: 'Sell, and check your savings', how: 'Press Sell all and skim. Write down how much went into the savings. The report asks for it.' },
-  { id: 'again', day: 2, tab: 'session', title: 'Buy and sell once more', how: 'The bot key is gone once you close the tab, so register a new session first. Then buy and sell.' },
-  { id: 'stopped', day: 2, tab: 'defense', title: 'Stop the bot', how: 'Imagine its key was stolen. Unlock the warm key with your password, then hold the kill button.' },
-  { id: 'hotout', day: 2, tab: 'defense', title: 'Take back the bot\'s money', how: 'Press Withdraw all of the hot side. It goes to your wallet.' },
-  { id: 'coldout', day: 2, tab: 'defense', title: 'Open your savings', how: 'Use your Recovery Card and hold to sweep. Then your OKB is back with you.' },
+  { id: 'sold', day: 1, tab: 'session', title: 'Sell, and check your savings', how: 'Press Sell all. Write down how much went into the savings. The report asks for it.' },
+  { id: 'again', day: 2, tab: 'session', title: 'Buy and sell once more', how: 'The bot key is gone once you close the tab, so start the bot again first. Then buy and sell.' },
+  { id: 'stopped', day: 2, tab: 'defense', title: 'Stop the bot', how: 'Imagine its key was stolen. On Withdraw, open Stop the bot, type your password and hold the red button.' },
+  { id: 'hotout', day: 2, tab: 'defense', title: 'Take back the bot\'s money', how: 'Press Take back all. It goes to your wallet.' },
+  { id: 'coldout', day: 2, tab: 'defense', title: 'Open your savings', how: 'Load your Recovery Card and hold the button. Then your OKB is back with you.' },
 ];
 
 type Fact = { event: string; side?: number; saved?: string; at: number; hash: Hex };

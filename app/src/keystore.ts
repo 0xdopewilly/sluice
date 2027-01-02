@@ -2,27 +2,41 @@
 export type EncBlob = { salt: string; iv: string; ct: string };
 
 let worker: Worker | null = null;
+let answered = false;   // has this worker ever said anything?
 let seq = 0;
 const pending = new Map<number, { resolve: (v: any) => void; reject: (e: any) => void }>();
 
-function ensure() {
-  if (!worker) {
-    worker = new Worker(new URL('./pq-worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent) => {
-      const { id, ok, result, error } = e.data;
-      const p = pending.get(id);
-      if (!p) return;
-      pending.delete(id);
-      ok ? p.resolve(result) : p.reject(new Error(error));
-    };
-  }
+/* A worker that did not load, or went silent, never answers. Then everybody who waits is told, and the next press starts
+   a new one. Without this a bad connection, or an update of the site while the page was open, left "Making the keys" up forever. */
+function drop(why: string) {
+  worker?.terminate(); worker = null;
+  const waiting = [...pending.values()]; pending.clear();
+  for (const p of waiting) p.reject(new Error(why));
 }
 
+function ensure() {
+  if (worker) return;
+  const w = new Worker(new URL('./pq-worker.ts', import.meta.url), { type: 'module' });
+  worker = w; answered = false;
+  w.onmessage = (e: MessageEvent) => {
+    answered = true;
+    const { id, ok, result, error } = e.data;
+    const p = pending.get(id);
+    if (!p) return;
+    pending.delete(id);
+    ok ? p.resolve(result) : p.reject(new Error(error));
+  };
+  w.onerror = (e) => { if (worker === w) drop(answered ? `The key maker stopped. ${e.message ?? ''}`.trim() : 'The key maker could not be loaded. Check your connection and reload the page.'); };
+}
+
+const PATIENCE = 90_000;   // a slow phone needs a few seconds for a card signature, never this long
 function call<T = any>(type: string, payload?: any): Promise<T> {
   ensure();
   const id = ++seq;
   return new Promise<T>((resolve, reject) => {
-    pending.set(id, { resolve, reject });
+    const late = setTimeout(() => { if (pending.has(id)) drop('The key maker did not answer. Reload the page and try again.'); }, PATIENCE);
+    const done = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { clearTimeout(late); f(...a); };
+    pending.set(id, { resolve: done(resolve), reject: done(reject) });
     worker!.postMessage({ id, type, payload });
   });
 }

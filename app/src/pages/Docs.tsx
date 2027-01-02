@@ -81,10 +81,10 @@ export function DocsPage() {
             <ol>
               <li>Add X Layer to your wallet. The chain id is 196 and the RPC is <code>https://rpc.xlayer.tech</code>.</li>
               <li>Open the <a href="#/app" onClick={(e) => { e.preventDefault(); go('/app'); }}>console</a> and connect.</li>
-              <li>Pick a password and generate the keys. Your browser makes both of them.</li>
-              <li>Download the Recovery Card and load it back once. The vault does not deploy until you do, because nothing else can open the cold chamber.</li>
-              <li>Deploy the vault and fund the hot side.</li>
-              <li>Pick the tokens your bot may trade and how far their price may move, then register a session.</li>
+              <li>Pick a password and make the keys. Your browser makes both of them.</li>
+              <li>The Recovery Card saves itself as a file. Load it back once. The vault does not deploy until you do, because nothing else can open the cold chamber.</li>
+              <li>Create the vault.</li>
+              <li>Press Start the bot. That one press registers a session with your limits and puts a little OKB on the hot side.</li>
             </ol>
           </section>
           <section id="keys">

@@ -3,23 +3,13 @@
 .df p { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); max-width: var(--measure); }
 .df h3 { margin: 0; }
 .df button, .df input:not([type='checkbox']):not([type='range']) { min-height: 3rem; font-size: var(--t-body); }
-.df-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); }
-.df-tool { display: grid; gap: var(--s-4); align-content: start; padding: var(--s-6); border-radius: var(--r-lg); background: var(--card-2); }
-.df-tool > button { justify-self: start; }
-.df-card { display: grid; gap: var(--s-4); justify-items: start; }
-.df-card > label:not(.filebtn) { width: 100%; }
 .df-take { display: grid; gap: var(--s-2); width: 100%; color: var(--dim); font-size: max(.875rem, 13px); }
 .df-take select, .df-take input { width: 100%; min-height: 3rem; font-size: var(--t-body); }
-.df-wide { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); }
-.df-wide h3 { margin-bottom: var(--s-3); }
-.df-swap { display: grid; gap: var(--s-4); }
-.df p.df-done { margin-top: var(--s-4); color: var(--ink); font-weight: 700; }
 .df-arena a { color: inherit; }
 .df-arena .fx-choice { margin-top: var(--s-4); }
 .df-arena .fx-choice legend, .df-arena .fx-choice span { color: var(--plate-ink); }
 .df-arena .fx-choice > div { background: rgba(11, 12, 12, 0.12); }
 .df-arena .fx-choice input:checked + span { background: #0b0c0c; color: #f4f4f6; }
-.df-unwrap { flex-direction: row; align-items: center; gap: var(--s-3); min-height: var(--tap); margin: var(--s-4) 0 var(--s-8); }
 .df-arena, .df-canary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5) var(--s-7); align-items: center; margin-bottom: var(--s-8); }
 .df-arena { padding: var(--s-6); border-radius: var(--r-lg); background: var(--plate); color: var(--plate-ink); }
 .df-arena h3, .df-arena p { color: var(--plate-ink); }
@@ -37,8 +27,7 @@
 .df-freeze dt { color: var(--dim); }
 .df-freeze dd { margin: 0; font-weight: 700; color: var(--accent-text); }
 .df-freeze .no dd { color: var(--danger); }
-.df > h3 { margin-bottom: var(--s-4); }
-@media (max-width: 900px) { .df-grid, .df-wide, .df-arena, .df-canary { grid-template-columns: minmax(0, 1fr); } .df-moves { min-width: 0; } .df-tool, .df-arena { padding: var(--s-5); } }
+@media (max-width: 900px) { .df-arena, .df-canary { grid-template-columns: minmax(0, 1fr); } .df-moves { min-width: 0; } .df-arena { padding: var(--s-5); } }
 @media (min-width: 900px) { .df-arena > div:first-child { container-type: inline-size; } .df-arena .df-key { letter-spacing: -.03em; font-size: min(1em, 2.6cqw); } }   /* a whole key on one line */
 
 /* the robbery, in two turns. A number turns into a tick when its turn is done. */
@@ -60,9 +49,6 @@
 .df-arena { scroll-margin-top: var(--nav-clear); }
 .df-next > div { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .df-arena .df-next button:not(.primary) { background: #0b0c0c; color: #f4f4f6; border-color: #0b0c0c; }
-.df-forget { justify-self: start; }
-.df-robit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4) var(--s-7); margin: var(--s-6) 0; padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.df-robit h3 { margin-bottom: var(--s-2); } .df-robit p { margin: 0; color: var(--dim); }
 .rob main { margin-top: 0; }
 .rob .df-arena { margin-bottom: 0; }
 

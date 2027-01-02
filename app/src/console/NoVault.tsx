@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type { Address } from 'viem';
 import { isOurVault } from '../actions';
 
-/* What a screen says when it has no vault to work on: the way to a new one, and the way back to an old one. */
-export function NoVault({ text, toCreate, setVault }: { text: string; toCreate: () => void; setVault: (v: Address) => void }) {
+/* The last way back to an old vault: by its address. */
+export function NoVault({ setVault }: { setVault: (v: Address) => void }) {
   const [at, setAt] = useState(''), [bad, setBad] = useState(''), [busy, setBusy] = useState(false);
   async function open() {
     const a = at.trim();
@@ -14,11 +14,8 @@ export function NoVault({ text, toCreate, setVault }: { text: string; toCreate: 
   }
   return (
     <div className="no-vault">
-      <p>{text}</p>
-      <button className="primary" onClick={toCreate}>Create a vault</button>
       <details>
-        <summary>I already have one</summary>
-        <p>Connect the wallet that made it and it opens by itself. You can also paste the vault's address.</p>
+        <summary>Paste its address instead</summary>
         <div className="no-vault-at">
           <input aria-label="The address of your vault" placeholder="Vault address: 0x…" spellCheck={false} value={at} aria-invalid={!!bad} onChange={(e) => { setAt(e.target.value); setBad(''); }} onKeyDown={(e) => e.key === 'Enter' && open()} />
           <button onClick={open} disabled={busy || !at.trim()}>{busy ? 'Looking' : 'Open it'}</button>

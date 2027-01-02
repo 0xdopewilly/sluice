@@ -1,36 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak256, parseEther, size } from 'viem';
-import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, canaryAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
+import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
 import { signWarm, WrongKey, send, balanceOf, tokenMeta, GAS } from '../actions';
-import { go, sayErr, type ConsoleProps } from '../site';
+import type { StepId } from '../bounty';
+import { sayErr, type ConsoleProps } from '../site';
 import { PasswordField } from '../fx/PasswordField';
-import { Freeze } from './Freeze';
 import { HoldConfirm } from '../fx/HoldConfirm';
 import { LimitSlider } from '../fx/LimitSlider';
-import { CodeBlock } from '../pages/Docs';
-import { BOT_SAMPLE } from './botSample';
+import { Stops, type Stop } from '../fx/Stops';
 import { SealPlate } from '../fx/SealPlate';
 import { island } from './tx';
-import { NoVault } from './NoVault';
-import { Unlock } from './Unlock';
+import { amount, type Money } from './vaultMoney';
+import { KeyAway, useWarm } from './useWarm';
 import '../styles/console-defense.css';
+import '../styles/console-session.css';
+import '../styles/console-withdraw.css';
 
-const ML_DSA_PK_BYTES = 1952;
+const ML_DSA_PK_BYTES = 1952, COLD_SEED_BYTES = 48;
 
-/* The canary's last reading for each vault, so coming back to this screen does not start from nothing. */
-const lastCanary = new Map<Address | null, boolean>();
+/* Withdraw. Four things to do with a vault, each with one line that says what happens and which key it needs. One is open
+   at a time. The Recovery Card is loaded once, and both things it can do then have it. */
+export type Way = 'stop' | 'hot' | 'savings' | 'key';
+const GUIDED: Partial<Record<StepId, Way>> = { stopped: 'stop', hotout: 'hot', coldout: 'savings' };
+const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-/* Defense. The emergency tools, each opened by its own key, then the arena,
-   where you attack a vault with its session key. */
-export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWarmUnlocked, log, toCreate, card: given, cardTaken }: ConsoleProps & { toCreate: () => void; card: string; cardTaken: () => void }) {
-  const [coldSeed, setColdSeed] = useState('');
+export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked, log, toCreate, card: given, cardTaken, money, way, setWay, step, killed }: ConsoleProps & {
+  toCreate: () => void; card: string; cardTaken: () => void; money: Money | null; way: Way | null; setWay: (w: Way | null) => void; /** The step the guide is on, while it is on. */ step?: StepId; killed: boolean;
+}) {
+  const [coldSeed, setColdSeed] = useState(''), [typed, setTyped] = useState('');
   // The person opened this vault with its card, in a browser that has no everyday key for it. Go straight to making one.
-  const [fresh, setFresh] = useState(false), renew = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!given) return; setColdSeed(given); setFresh(true); cardTaken(); }, [given]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [fresh, setFresh] = useState(false), top = useRef<HTMLElement>(null);
+  useEffect(() => { if (!given) return; setColdSeed(given); setFresh(true); setWay('key'); cardTaken(); }, [given]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!fresh) return;
-    const t = setTimeout(() => renew.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 450);   // after the screen has slid in
+    const t = setTimeout(() => top.current?.querySelector('[data-stop=key]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 450);   // after the screen has slid in
     return () => clearTimeout(t);
   }, [fresh]);
   const [take, setTake] = useState<string>(ADDR.wokb);   // what to sweep: WOKB, a known token, or 'other'
@@ -43,17 +47,14 @@ export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWar
   const [unwrap, setUnwrap] = useState(true);
   const [hotOkb, setHotOkb] = useState('');   // empty means all of it
   const [part, setPart] = useState(false);
-  const [canaryOk, setCanaryOk] = useState<boolean | null>(() => lastCanary.get(vault) ?? null);
+  const [tripped, setTripped] = useState(false);   // the quantum canary of this vault
   const [swept, setSwept] = useState(false);
   const need = () => { island.failed(vault ? 'No wallet connected' : 'No vault yet', vault ? 'Connect a wallet to send this.' : 'Create a vault first.'); log(vault ? 'Connect a wallet first.' : 'Create a vault first.'); };
-  const locked = () => { island.failed('The warm key is locked', 'Type your vault password above the button.'); log('Unlock the warm key with your vault password first.'); };
+  const warm = useWarm({ vault, open: warmUnlocked, setOpen: setWarmUnlocked, log });
 
   useEffect(() => {
-    let on = true; setCanaryOk(lastCanary.get(vault) ?? null);
-    // Each vault names its own canary, so ask the vault. With no vault yet, read the one new vaults get.
-    (vault ? pub.readContract({ address: vault, abi: vaultAbi, functionName: 'canaryIntact' })
-      : pub.readContract({ address: ADDR.mainnetCanary as Address, abi: canaryAbi, functionName: 'tripped' }).then((t) => !t))
-      .then((ok) => { lastCanary.set(vault, ok); if (on) setCanaryOk(ok); }, () => {});
+    let on = true; setTripped(false);
+    if (vault) pub.readContract({ address: vault, abi: vaultAbi, functionName: 'canaryIntact' }).then((ok) => on && setTripped(!ok), () => {});
     return () => { on = false; };
   }, [vault]);
 
@@ -62,7 +63,7 @@ export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWar
     const r = new FileReader();
     r.onload = () => {
       try { const j = JSON.parse(String(r.result)); const s = j.sluiceColdSeed || j.coldSeed;
-        if (!s) return log('That file has no cold seed in it.'); setColdSeed(String(s)); setSwept(false); log('Recovery Card loaded.'); }
+        if (!s) return log('That file is not a Recovery Card.'); setColdSeed(String(s)); setSwept(false); log('Recovery Card loaded.'); }
       catch { log('That file could not be read as a Recovery Card.'); }
     };
     r.readAsText(file);
@@ -70,33 +71,33 @@ export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWar
 
   async function kill() {
     if (!wallet || !vault) return need();
-    if (!warmUnlocked) return locked();
-    setBusy('kill'); island.signing('Signing with ML-DSA-65', 'The warm key signs the kill order.');
+    if (!(await warm.unlock())) return;
+    setBusy('kill'); island.signing('Signing with ML-DSA-65', 'Your everyday key signs the order to stop.');
     try {
       const until = await chainTime(PQ_TTL);
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [2, until, ZERO32] });
       const { pk, sig } = await signWarm(vault, digest);
-      island.pending('Killing every session');
+      island.pending('Stopping the bot');
       const h = await send(wallet, vault, vaultAbi, 'mlDsaKillSwitch', [pk, sig, until], undefined, GAS.mlDsaKillSwitch);
-      log('Kill switch thrown. Every session key is dead.', explorerTx(h)); island.mined('Every session is dead', h);
-    } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Kill failed: ' + sayErr(e)); island.failed('Kill switch failed', sayErr(e)); } finally { setBusy(''); }
+      log('The bot is stopped. Every bot key is dead.', explorerTx(h)); island.mined('The bot is stopped', h);
+    } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Kill failed: ' + sayErr(e)); island.failed('The bot was not stopped', sayErr(e)); } finally { setBusy(''); }
   }
 
   async function withdrawHot() {
     if (!wallet || !vault || !account) return need();
-    if (!warmUnlocked) return locked();
-    setBusy('withdrawHot'); island.signing('Signing with ML-DSA-65', 'The warm key signs the withdrawal.');
+    if (!(await warm.unlock())) return;
+    setBusy('withdrawHot'); island.signing('Signing with ML-DSA-65', 'Your everyday key signs the withdrawal.');
     try {
       let amount: bigint;
       if (hotOkb.trim()) amount = parseEther(hotOkb);
       else amount = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotAvailable' }) as bigint;
-      if (amount === 0n) { log('There is no hot balance to withdraw.'); island.failed('Nothing to withdraw', 'The hot side is empty.'); setBusy(''); return; }
+      if (amount === 0n) { log('The bot has no OKB to take back.'); island.failed('Nothing to take back', 'The bot has no OKB.'); setBusy(''); return; }
       const ah = withdrawHotActionHash(account, amount, unwrap), until = await chainTime(PQ_TTL);
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [5, until, ah] });
       const { pk, sig } = await signWarm(vault, digest);
-      island.pending('Withdrawing the hot side');
+      island.pending('Taking the money back');
       const h = await send(wallet, vault, vaultAbi, 'mlDsaWithdrawHot', [pk, sig, account, amount, unwrap, until], undefined, GAS.mlDsaWithdrawHot);
-      log(`Withdrew ${formatEther(amount)} ${unwrap ? 'OKB' : 'WOKB'} from the hot side. Cold is untouched.`, explorerTx(h)); island.mined('Hot side withdrawn', h);
+      log(`Took back ${formatEther(amount)} ${unwrap ? 'OKB' : 'WOKB'} from the bot. Your savings are untouched.`, explorerTx(h)); island.mined('The bot money is back with you', h); setPart(false); setHotOkb('');
     } catch (e: any) { if (e instanceof WrongKey) setWarmUnlocked(false); log('Withdrawal failed: ' + sayErr(e)); island.failed('Withdrawal failed', sayErr(e)); } finally { setBusy(''); }
   }
 
@@ -111,15 +112,15 @@ export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWar
       // The cold SLH-DSA key is the top-privilege recovery key: for WOKB it sweeps the vault's FULL balance
       // (sealed cold + any leftover hot), and it can take out any other token the vault still holds.
       const [amount, m] = await Promise.all([balanceOf(sweepToken, vault), native ? { symbol: 'WOKB', decimals: 18 } : tokenMeta(sweepToken)]);
-      if (amount === 0n) { log(`The vault holds 0 ${m.symbol}. There is nothing to sweep.`); island.failed('Nothing to sweep', `The vault holds 0 ${m.symbol}.`); setBusy(''); return; }
+      if (amount === 0n) { log(`The vault holds 0 ${m.symbol}. There is nothing to send.`); island.failed('Nothing to sweep', `The vault holds 0 ${m.symbol}.`); setBusy(''); return; }
       const asOkb = native && unwrap;
       const ah = sweepActionHash(account, sweepToken, amount, asOkb), until = await chainTime(PQ_TTL);
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [3, until, ah] });
       setSigning(true); island.signing('Signing with SLH-DSA', 'The cold key signs. This takes a few seconds.');
       const { sig, pk } = await keystore.signSLH(seed, digest);
-      setSigning(false); island.pending(native ? 'Opening the cold chamber' : `Taking out the ${m.symbol}`);
+      setSigning(false); island.pending(native ? 'Opening the savings' : `Taking out the ${m.symbol}`);
       const h = await send(wallet, vault, vaultAbi, 'coldSweep', [pk, sig, account, sweepToken, amount, asOkb, until], undefined, GAS.coldSweep);
-      log(`Swept ${formatUnits(amount, m.decimals)} ${asOkb ? 'OKB' : m.symbol} to your wallet. Every session has ended.`, explorerTx(h)); island.mined(native ? 'Cold chamber swept' : `${m.symbol} swept`, h);
+      log(`Sent ${formatUnits(amount, m.decimals)} ${asOkb ? 'OKB' : m.symbol} from the vault to your wallet. Every bot key has ended.`, explorerTx(h)); island.mined(native ? 'The savings are with you' : `${m.symbol} swept`, h);
       setColdSeed(''); setSwept(true);
     } catch (e: any) { log('Sweep failed: ' + sayErr(e)); island.failed('Sweep failed', sayErr(e)); } finally { setBusy(''); setSigning(false); }
   }
@@ -131,7 +132,7 @@ export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWar
     const seed = coldSeed.trim().replace(/^0x/, ''); if (!seed) return island.failed('No card yet', 'Load your Recovery Card first.');
     const pasted = outsideKey.trim() as `0x${string}`;
     if (pasted && !(/^0x[0-9a-f]+$/i.test(pasted) && size(pasted) === ML_DSA_PK_BYTES)) return island.failed('That is not an ML-DSA-65 public key', 'It should start with 0x and be 1,952 bytes long.');
-    if (!pasted && newPw.length < 8) return island.failed('No password yet', 'Pick a password of 8 characters or more for the new warm key.');
+    if (!pasted && newPw.length < 8) return island.failed('No password yet', 'Pick a password of 8 characters or more for the new key.');
     setBusy('rotate'); setReplaced('');
     try {
       let hash: `0x${string}`;
@@ -145,90 +146,123 @@ export function Defense({ wallet, account, vault, setVault, warmUnlocked, setWar
       const digest = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'pqDigest', args: [4, until, rotateActionHash(hash)] });
       setSigning(true); island.signing('Signing with SLH-DSA', 'The cold key signs. This takes a few seconds.');
       const { sig, pk } = await keystore.signSLH(seed, digest);
-      setSigning(false); island.pending('Replacing the warm key');
+      setSigning(false); island.pending('Switching to the new key');
       const h = await send(wallet, vault, vaultAbi, 'rotateMlDsaKey', [pk, sig, hash, until], undefined, GAS.rotateMlDsaKey);
       if (pasted) { await keystore.lock(); setWarmUnlocked(false); } else { await keystore.useNewWarm(); setWarmUnlocked(true); }
-      log('Warm key replaced. The old one is dead, and so is every session it started.', explorerTx(h)); island.mined('Warm key replaced', h);
-      setReplaced(pasted ? 'Done. The key you pasted now starts and stops sessions. This browser no longer can.' : 'Done. The new key is saved in this browser under its new password. Register your sessions again.');
+      log('The new key works. The old one is dead, and so is every bot key it signed.', explorerTx(h)); island.mined('The new key works', h);
+      setReplaced(pasted ? 'Done. The key you pasted now starts and stops the bot. This browser no longer can.' : 'Done. The new key is saved in this browser, and its new password opens it. Start the bot again when you want it.');
       setColdSeed(''); setNewPw(''); setOutsideKey('');
-    } catch (e: any) { log('Replacing the warm key failed: ' + sayErr(e)); island.failed('Warm key not replaced', sayErr(e)); } finally { setBusy(''); setSigning(false); }
+    } catch (e: any) { log('The key was not changed: ' + sayErr(e)); island.failed('The key was not changed', sayErr(e)); } finally { setBusy(''); setSigning(false); }
   }
 
+  // Pasted or typed: the whole card, or the seed on it. It counts once it is complete.
+  function paste(text: string) {
+    const v = text.trim(); let seed = v.replace(/^0x/, '');
+    try { seed = String(JSON.parse(v).sluiceColdSeed ?? '').replace(/^0x/, ''); } catch { /* it is the seed itself */ }
+    if (!new RegExp(`^[0-9a-f]{${COLD_SEED_BYTES * 2}}$`, 'i').test(seed)) return setTyped(text);
+    setTyped(''); setColdSeed(seed); setSwept(false);
+  }
+
+  // The person who loads the card once has it for both things it can do.
   const card = (
-    <div className="df-card" data-guide={coldSeed ? undefined : 'card'}>
-      <label className="filebtn cv-file">{coldSeed ? 'Card loaded. Choose another' : 'Load your card file'}
-        <input className="vh" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadCardFile(f); }} />
-      </label>
-      <label>Or paste the card's text, or its cold seed<input type="password" autoComplete="off" spellCheck={false} value={coldSeed} onChange={(e) => { const v = e.target.value.trim(); let seed = ''; try { seed = String(JSON.parse(v).sluiceColdSeed ?? ''); } catch { /* it is the seed itself */ } setColdSeed(seed || e.target.value); }} /></label>
-      {coldSeed && !busy && <button type="button" className="df-forget" onClick={() => { setColdSeed(''); setFresh(false); log('The card was cleared from this page.'); }}>Clear the card from this page</button>}
+    <div className={`df-card ${coldSeed ? 'is-in' : ''}`} data-guide={coldSeed ? undefined : 'card'}>
+      {coldSeed
+        ? <p role="status"><b>Your card is loaded.</b> It stays on this page only.</p>
+        : <>
+            <label className="linkbtn primary cv-file">Load my Recovery Card
+              <input className="vh" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadCardFile(f); }} />
+            </label>
+            <p>The file that ends in .json. Or paste its text:</p>
+          </>}
+      {!coldSeed && <input aria-label="The card's text, or its cold seed" placeholder="Paste the card here" type="password" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => paste(e.target.value)} />}
+      {coldSeed && !busy && <button type="button" className="df-forget" onClick={() => { setColdSeed(''); setFresh(false); log('The card was cleared from this page.'); }}>Take it off this page</button>}
     </div>
   );
+  const okbBack = <label className="chk"><input type="checkbox" checked={unwrap} onChange={(e) => setUnwrap(e.target.checked)} /> Pay me in OKB, not WOKB</label>;
+  const you = account ? `${account.slice(0, 6)}…${account.slice(-4)}` : '', free = money?.free ?? 0n, all = money ? money.free + money.cold : 0n, most = Math.max(0.002, Math.floor(Number(formatEther(free)) * 1000) / 1000);
+
+  const list: Stop[] = [
+    {
+      id: 'stop', title: 'Stop the bot', note: 'Every bot key dies at once. Needs your password.', icon: <Icon d="M8 4h8l4 4v8l-4 4H8l-4-4V8zM9.5 9.5h5v5h-5z" />, side: killed ? 'Stopped' : undefined,
+      body: killed
+        ? <div className="df-do"><p role="status">This bot is stopped. Your money is still in the vault, and you can take it out below. To run a bot here again, make a new key with your Recovery Card.</p><button onClick={() => setWay('key')}>Make a new key</button></div>
+        : <div className="df-do">
+            <p>Use this when something is wrong. It cannot be undone with your password: to run a bot here again, you need your Recovery Card. If you only want a break, take back the bot's money instead.</p>
+            {warm.away ? <KeyAway toKey={() => setWay('key')} /> : <div className="sw-go" data-guide="kill">{warm.field()}<HoldConfirm disabled={!warm.ready} onConfirm={kill} busy={busy === 'kill'} busyLabel="Stopping it">Hold to stop the bot</HoldConfirm></div>}
+          </div>,
+    },
+    {
+      id: 'hot', title: 'Take back the bot\'s money', note: 'It goes to your wallet, and the savings stay sealed. Needs your password.', icon: <Icon d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" />, side: money ? <>{amount(free)} OKB</> : undefined,
+      body: (
+        <div className="df-do">
+          {money?.coins.map((c) => <p key={c.at} role="status">The bot also holds {Number(formatUnits(c.held, c.decimals)).toLocaleString('en', { maximumSignificantDigits: 5 })} {c.symbol}. {killed ? 'A stopped bot cannot sell it, but Open my savings can take it out.' : 'Sell it on Trade first if you want it back as OKB.'}</p>)}
+          {warm.away ? <KeyAway toKey={() => setWay('key')} /> : <>
+            <div className="sw-go" data-guide="withdraw">
+            {warm.field(() => { if (free > 0n && busy !== 'withdrawHot') withdrawHot(); })}
+            {part && <LimitSlider label="Take back" value={hotOkb} onChange={setHotOkb} min={0.001} max={most} step={0.001} unit="OKB" />}
+            <button className="primary" onClick={withdrawHot} disabled={!warm.ready || busy === 'withdrawHot' || (!!money && free === 0n)}>{busy === 'withdrawHot' ? 'Taking it back' : hotOkb ? `Take back ${hotOkb} OKB` : free > 0n ? `Take back all ${amount(free)} OKB` : 'Nothing to take back'}</button>
+            </div>
+            <div className="df-opts"><label className="chk"><input type="checkbox" checked={part} onChange={(e) => { setPart(e.target.checked); setHotOkb(e.target.checked ? '0.001' : ''); }} /> Only a part</label>{okbBack}</div>
+          </>}
+          {you && <p>It goes to {you}, the wallet you are connected with.</p>}
+        </div>
+      ),
+    },
+    {
+      id: 'savings', title: 'Open my savings', note: 'Everything in the vault goes to your wallet. Needs your Recovery Card.', icon: <Icon d="M8 11V8a4 4 0 017.6-1.8M6 11h12v9H6zM12 14.5v2.5" />, side: money ? <>{amount(money.cold)} OKB</> : undefined,
+      body: (
+        <div className="df-do">
+          {signing || swept
+            ? <SealPlate phase={signing ? 'working' : 'sealed'} label={signing ? 'Signing with SLH-DSA in this browser. It takes a few seconds.' : 'Done. The card did its job.'} />
+            : card}
+          {coldSeed && <HoldConfirm guide={coldSeed || busy === 'sweep' ? 'sweep' : undefined} disabled={!vault} tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Opening'}>{take === ADDR.wokb && all > 0n ? `Hold to take out ${amount(all)} OKB` : 'Hold to take it out'}</HoldConfirm>}
+          {take === ADDR.wokb && money && free > 0n && <p>That is {amount(money.cold)} OKB of savings and {amount(free)} OKB of bot money. The bot stops too, and you can switch it on again later.</p>}
+          {you && <p>It goes to {you}, the wallet you are connected with.</p>}
+          <details className="sw-more"><summary>Take out something else</summary><div>
+            <label className="df-take">What to take out
+              <select value={take} onChange={(e) => { setTake(e.target.value); setSwept(false); }}>
+                <option value={ADDR.wokb}>The savings</option>
+                {KNOWN_TOKENS.map((t) => <option key={t.address} value={t.address}>{t.symbol}, left over from trading</option>)}
+                <option value="other">Another coin</option>
+              </select>
+            </label>
+            {take === 'other' && <label className="df-take">Address of the coin<input placeholder="0x…" spellCheck={false} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
+            {okbBack}
+          </div></details>
+        </div>
+      ),
+    },
+    {
+      id: 'key', title: 'Make a new key', note: 'For a lost password, a new computer, or a bot you stopped. Needs your Recovery Card.', icon: <Icon d="M8 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM11.5 12H20M17 12v3M20 12v2" />,
+      body: (
+        <div className="df-do df-swap">
+          {fresh && !replaced && <p className="df-done" role="status">Your card opened vault <span className="mono">{vault?.slice(0, 6)}…{vault?.slice(-4)}</span>. This browser has no key for it yet, so pick a password and hold the button. Then you can trade and withdraw from here.</p>}
+          {replaced
+            ? <p className="df-done" role="status">{replaced}</p>
+            : <>
+                <p>The old key stops working, and so does every bot it started. Your savings do not move. The card itself never changes, so if anyone else has a copy of it, they can still empty this vault.</p>
+                {card}
+                {!outsideKey && <PasswordField value={newPw} onChange={setNewPw} label="New password" placeholder="8 characters or more" autoComplete="new-password" />}
+                <HoldConfirm disabled={!vault || !coldSeed || (!outsideKey && newPw.length < 8)} tone="live" onConfirm={replaceWarm} busy={busy === 'rotate'} busyLabel={signing ? 'Signing' : 'Switching'}>Hold to make the new key</HoldConfirm>
+                <details className="sw-more"><summary>Hand over to a key you hold elsewhere</summary><div>
+                  <label className="df-take">Its ML-DSA-65 public key<input placeholder="0x…" spellCheck={false} value={outsideKey} onChange={(e) => setOutsideKey(e.target.value)} /></label>
+                </div></details>
+              </>}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <section className="df">
-      <div className="cv-head">
-        <h2>Defend the vault</h2>
-        <p>{canaryOk === null ? 'Reading the quantum canary on chain 196.'
-          : canaryOk ? 'The quantum canary is intact, so everyday keys still work.'
-          : 'The quantum canary has tripped. Everyday keys are frozen. The post-quantum keys below still work.'}</p>
+    <section className="df" ref={top}>
+      <div className="scr-head">
+        <h1>Withdraw</h1>
+        <p>{vault ? 'Take your money out, or stop the bot. Pick one.' : 'This works on your own vault, and you do not have one yet.'}</p>
       </div>
-      {!vault && <NoVault text="The three tools here run your own vault, and you do not have one yet. On the Rob page you can attack ours for free, with no wallet." toCreate={toCreate} setVault={setVault} />}
-
-      <div className="df-grid">
-        <div className="df-tool">
-          <h3>Stop everything</h3>
-          <p>The warm key kills every session at once. It can also pull back the hot side. It can never touch the cold chamber.</p>
-          {vault && !warmUnlocked && <Unlock vault={vault} log={log} setWarmUnlocked={setWarmUnlocked} guide="unlock" />}
-          <HoldConfirm guide={warmUnlocked ? 'kill' : undefined} disabled={!vault || !warmUnlocked} onConfirm={kill} busy={busy === 'kill'} busyLabel="Killing">Hold to kill</HoldConfirm>
-          {part && <LimitSlider label="Take back" value={hotOkb || '0.01'} onChange={setHotOkb} min={0.01} max={2} step={0.01} unit="OKB" />}
-          <button data-guide={warmUnlocked ? 'withdraw' : undefined} onClick={withdrawHot} disabled={!vault || !warmUnlocked || busy === 'withdrawHot'}>{busy === 'withdrawHot' ? 'Withdrawing' : hotOkb ? `Withdraw ${hotOkb} OKB` : 'Withdraw all of the hot side'}</button>
-          <label className="chk"><input type="checkbox" checked={part} onChange={(e) => { setPart(e.target.checked); setHotOkb(e.target.checked ? '0.01' : ''); }} /> Only part of it</label>
-        </div>
-
-        <div className="df-tool">
-          <h3>Open the cold chamber</h3>
-          <p>Only your Recovery Card can do this. It sweeps the whole balance to your wallet, even after a kill, and it ends every session.</p>
-          {signing || swept
-            ? <SealPlate phase={signing ? 'working' : 'sealed'} label={signing ? 'Signing with SLH-DSA in this browser. It takes a few seconds.' : 'Swept. The card did its job.'} />
-            : card}
-          <label className="df-take">What to take out
-            <select value={take} onChange={(e) => { setTake(e.target.value); setSwept(false); }}>
-              <option value={ADDR.wokb}>WOKB, the savings</option>
-              {KNOWN_TOKENS.map((t) => <option key={t.address} value={t.address}>{t.symbol}, left over from trading</option>)}
-              <option value="other">Another token</option>
-            </select>
-          </label>
-          {take === 'other' && <label className="df-take">Token address<input placeholder="0x…" spellCheck={false} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
-          <HoldConfirm guide={coldSeed || busy === 'sweep' ? 'sweep' : undefined} disabled={!vault} tone="live" onConfirm={sweep} busy={busy === 'sweep'} busyLabel={signing ? 'Signing' : 'Sweeping'}>Hold to sweep</HoldConfirm>
-        </div>
-        <div className="df-tool df-wide df-renew" ref={renew}>
-          <div>
-            <h3>Replace the warm key</h3>
-            <p>Use this if the warm key was stolen, or if you forgot its password. Your Recovery Card names a new one. The old key and every session it started stop at once, and a killed vault opens again. The savings do not move.</p>
-            {fresh && !replaced && <p className="df-done" role="status">Your card opened vault <span className="mono">{vault?.slice(0, 6)}…{vault?.slice(-4)}</span>. This browser has no everyday key for it, so pick a password and hold the button. Then you can trade from here. The old key stops, and so does every session it started. The card itself never changes, so if anyone else has a copy of it, they can still empty this vault.</p>}
-            {replaced && <p className="df-done" role="status">{replaced}</p>}
-          </div>
-          <div className="df-swap">
-            {!coldSeed && card}
-            {!outsideKey && <PasswordField value={newPw} onChange={setNewPw} label="Password for the new key" placeholder="8 characters or more" autoComplete="new-password" />}
-            <label className="df-take">Or hand over to a key you hold elsewhere
-              <input placeholder="An ML-DSA-65 public key: 0x…" spellCheck={false} value={outsideKey} onChange={(e) => setOutsideKey(e.target.value)} />
-            </label>
-            <HoldConfirm disabled={!vault} tone="live" onConfirm={replaceWarm} busy={busy === 'rotate'} busyLabel={signing ? 'Signing' : 'Replacing'}>Hold to replace</HoldConfirm>
-          </div>
-        </div>
-      </div>
-      <label className="chk df-unwrap"><input type="checkbox" checked={unwrap} onChange={(e) => setUnwrap(e.target.checked)} /> Pay WOKB out as OKB</label>
-
-      <div className="df-robit">
-        <div><h3>See it under attack</h3><p>Ten ways to steal the savings, with only the bot key. Try them on our vault{vault ? ' or on yours' : ''}. It is free.</p></div>
-        <button type="button" onClick={() => go('/rob')}>Go to the robbery</button>
-      </div>
-
-      <Freeze />
-
-      <h3>Put it in a bot</h3>
-      <CodeBlock code={BOT_SAMPLE} what="the bot sample" />
+      {tripped && <p className="cv-error" role="alert">The quantum canary has tripped, so everyday bot keys are frozen. Your password and your Recovery Card still work.</p>}
+      {vault ? <Stops label="What do you want to do" list={list} open={(step && GUIDED[step]) ?? way} onOpen={(id) => setWay(id as Way | null)} />
+        : <div className="df-do"><button className="primary" onClick={toCreate}>Create a vault</button></div>}
+      <p className="df-also">Want to see somebody try to steal it first? <a href="/rob">Go to the robbery</a>. Running your own bot? <a href="#/docs">Copy the code from the Docs</a>.</p>
     </section>
   );
 }

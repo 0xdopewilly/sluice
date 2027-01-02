@@ -72,6 +72,16 @@
 .no-vault-at { display: flex; gap: var(--s-3); max-width: 40rem; margin-top: var(--s-3); }
 .no-vault-at input { flex: 1; min-width: 0; min-height: 3rem; font-size: var(--t-body); }
 
+.is-launch { padding-top: calc(var(--nav-clear) + var(--s-4)); }
+.scr-head { margin-bottom: var(--s-5); }
+.scr-head h1 { margin: 0 0 var(--s-2); font-family: var(--f-display); font-weight: 700; font-size: clamp(2.5rem, 3.6vw, 3.75rem); line-height: .96; text-transform: uppercase; }
+.scr-head p { max-width: 90ch; margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+/* the vault, and the work on it */
+.bench { display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: var(--s-5); align-items: start; margin-top: var(--s-5); }
+.console .bench main { margin-top: 0; }
+@media (max-width: 600px) { .console-top > .fx-tabs { width: 100%; } }
+@media (max-width: 1000px) { .bench { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } }
+
 .console-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 .console-top > a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-size: var(--t-body); text-underline-offset: .1875rem; }
 

@@ -1,8 +1,5 @@
 /* Create vault: the four steps on the left, the card printing on the right. */
-.cv-head { max-width: var(--measure); margin-bottom: var(--s-6); }
-.cv-head h2 { margin: 0 0 var(--s-3); font-size: var(--t-2xl); line-height: var(--lh-head); }
-.cv-head p { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
-.cv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(47.75rem, 1.55fr); gap: var(--s-6); align-items: start; }
+.cv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 47.75rem); gap: var(--s-6); align-items: start; }
 .cv .fx-keysteps-num { display: none; }  /* "Step 2 of 4" already says it */
 .cv-form { display: grid; gap: var(--s-4); max-width: 28.75rem; }
 .cv-form button, .cv button.primary { min-height: var(--tap); justify-self: start; }
@@ -12,7 +9,8 @@
 .cv-have b { color: var(--ink); }
 .cv-live { box-shadow: inset 0 0 0 1px var(--accent); }
 .cv-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.cv-lit { width: fit-content; }
+.cv-lit { width: fit-content; max-width: 100%; }
+.cv .sw-more { margin: var(--s-2) 0 var(--s-4); }
 .cv-limits { display: grid; gap: var(--s-3); }
 .cv .chk { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); margin: var(--s-3) 0; color: var(--dim); font-size: max(.875rem, 13px); }
 .cv-note { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
@@ -37,7 +35,6 @@
 
 /* hidden to the eye, still there for the keyboard and a screen reader */
 
-@media (max-width: 1400px) { .cv-grid { grid-template-columns: minmax(0, 1fr) 26.875rem; } }
 @media (max-width: 1000px) {
   .cv-grid { grid-template-columns: minmax(0, 1fr); }
   .cv-ticket.is-waiting { display: none; }  /* stacked: no empty tray to scroll past, the card appears when it prints */
@@ -47,3 +44,18 @@
 .cv-ref button { min-height: 0; margin-left: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: .1875rem; color: var(--ink); }
 .cv-ref button:hover:not(:disabled) { background: none; transform: none; }
 .cv-text { display: grid; gap: var(--s-3); } .cv-text code { overflow-wrap: anywhere; user-select: all; } .cv-text label { display: grid; gap: var(--s-2); }
+
+.cv .scr-head button { min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: .1875rem; }
+.cv .scr-head button:hover:not(:disabled) { background: none; transform: none; }
+
+/* what is being made, while you make it */
+.cv-made { display: grid; gap: var(--s-5); min-width: 0; }
+.cv-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.cv-key { display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-5) var(--s-5); border-radius: var(--r-lg); background: var(--card-2); }
+.cv-key canvas { width: 100%; height: 11rem; opacity: .5; transition: opacity var(--dur-4) var(--ease-out); }
+.cv-key.is-made canvas { opacity: 1; }
+.cv-key p { margin: 0; color: var(--dim); font-size: max(.9375rem, 13px); line-height: var(--lh-body); }
+.cv-key b { display: block; margin-bottom: var(--s-1); color: var(--ink); font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.1; text-transform: uppercase; }
+@media (max-width: 1000px) { .cv-keys { display: none; } }
+.cv-phone { display: none; }   /* only a phone needs to hear about the wallet app */
+@media (max-width: 760px), (pointer: coarse) { .cv-phone { display: inline; } }

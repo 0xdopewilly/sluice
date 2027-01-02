@@ -5,7 +5,7 @@ import { ADDR } from '../chain';
 import { guardTry, rob } from '../attacks';
 import { clock, type Robber } from '../robber';
 import type { Slip } from '../pqProof';
-import type { SessionInfo } from './SessionStatus';
+import type { SessionInfo } from './session';
 import { SafeDial } from '../fx/SafeDial';
 import { clunk, flip, nope, pass, quiet, setQuiet, tick } from '../fx/sound';
 import '../styles/heist.css';
