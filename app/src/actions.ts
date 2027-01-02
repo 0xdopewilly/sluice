@@ -65,12 +65,19 @@ const inWallet = (to: Address, value = 0n) => {
 };
 const onItsWay = () => { const now = txIsland.get(); if (now?.phase === 'pending') txIsland.show({ ...now, at: 'chain', detail: 'Sent. X Layer takes a second or two.' }); };
 /* A wallet with too little OKB fails in words nobody understands. Say it here, with both numbers. */
-async function enough(who: Address, value = 0n, gas = 60_000n) {
+async function enough(who: Address, value = 0n, gas = 60_000n, again = true): Promise<void> {
   const got = await Promise.race([Promise.all([pub.getBalance({ address: who }), pub.getGasPrice()]), new Promise<null>((go) => setTimeout(() => go(null), 4000))]).catch(() => null);
   if (!got) return;   // X Layer did not answer: the wallet decides
-  const need = value + gas * got[1], short = (v: bigint) => Number(formatEther(v)).toLocaleString('en', { maximumSignificantDigits: 3, maximumFractionDigits: 8 });
-  if (got[0] < need) throw new Error(`Your wallet has ${short(got[0])} OKB on X Layer, and this needs about ${short(need)}.`);
+  const [has, price] = got, need = value + gas * price;
+  if (has >= need) return;
+  // Money that arrived a moment ago may not be on every server yet. Look twice before saying no.
+  if (again) return new Promise((go) => setTimeout(go, 1500)).then(() => enough(who, value, gas, false));
+  const say = (v: bigint, digits: number) => Number(formatEther(v)).toLocaleString('en', { maximumSignificantDigits: digits });
+  let d = 3; while (d < 12 && say(has, d) === say(need, d)) d++;   // never "you have 0.002 and need 0.002"
+  throw new Error(`Your wallet has ${say(has, d)} OKB on X Layer, and this needs about ${say(need, d)}.`);
 }
+/* From here on the wallet was open, so something may be on its way even if an error comes back. */
+const asked = (e: any): never => { throw Object.assign(e instanceof Error ? e : new Error(String(e?.message ?? e)), { asked: true }); };
 
 /** The block of the last transaction sent from this page, while it is fresh. Readings start from there (see keepReading). */
 let landed = { block: 0n, when: 0 };
@@ -84,9 +91,9 @@ export async function send(
   // Somebody can change the network in the wallet after connecting. Ask for X Layer again before anything is signed.
   if ((await wallet.getChainId().catch(() => 196)) !== 196) await wallet.switchChain({ id: 196 });
   inWallet(address, value);
-  const hash = await wallet.writeContract({ address, abi, functionName, args, value, gas, account: wallet.account!, chain: wallet.chain });
+  const hash = await wallet.writeContract({ address, abi, functionName, args, value, gas, account: wallet.account!, chain: wallet.chain }).catch(asked);
   onItsWay();
-  const r = await pub.waitForTransactionReceipt({ hash });
+  const r = await pub.waitForTransactionReceipt({ hash }).catch(asked);
   if (r.status !== 'success') {
     // Ask the chain why, at the block it failed in, so the person reads a reason and not just "reverted".
     const why = await pub.simulateContract({ address, abi, functionName, args, value, account: wallet.account!, blockNumber: r.blockNumber }).then(() => new Error(`${functionName} reverted`), (e) => e);

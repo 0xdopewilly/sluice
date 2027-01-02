@@ -39,6 +39,7 @@ export function SiteNav({ account, onConnect, route }: { account: Address | null
     addEventListener('keydown', off); addEventListener('pointerdown', off);
     return () => { removeEventListener('keydown', off); removeEventListener('pointerdown', off); };
   }, [menu]);
+  useEffect(() => setMenu(false), [route]);   // the back button closes it too
   const moveTo = (el: HTMLElement | null) => {
     const wrap = wrapRef.current;
     if (!el || !wrap) return;

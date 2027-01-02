@@ -9,3 +9,6 @@ export function remember(contract: string, ...hashes: string[]) {
   try { localStorage.setItem(KEY, JSON.stringify(map)); } catch { /* private mode: the page can still look on X Layer */ }
   dispatchEvent(new Event('sluice:step'));
 }
+/* Vaults whose every step this browser knows, because it looked them up on X Layer. */
+export const knowAll = (...vaults: string[]) => remember('all', ...vaults.map((v) => v.toLowerCase()));
+export const knowsAll = (vault: string) => sentTo('all').includes(vault.toLowerCase());

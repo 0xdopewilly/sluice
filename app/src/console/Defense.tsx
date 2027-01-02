@@ -3,7 +3,7 @@ import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak25
 import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
 import { KeyMakerLost, keystore, saveWarmBlob } from '../keystore';
 import { cardEnd, cardName } from '../cardName';
-import { useCard } from './useCard';
+import { cardOf, seedIn, useCard } from './useCard';
 import { signWarm, WrongKey, send, balanceOf, tokenMeta, GAS } from '../actions';
 import type { StepId } from '../bounty';
 import { sayErr, type ConsoleProps } from '../site';
@@ -19,7 +19,7 @@ import '../styles/console-defense.css';
 import '../styles/console-session.css';
 import '../styles/console-withdraw.css';
 
-const ML_DSA_PK_BYTES = 1952, COLD_SEED_BYTES = 48;
+const ML_DSA_PK_BYTES = 1952;
 
 /* Withdraw. Four things to do with a vault, each with one line that says what happens and which key it needs. One is open
    at a time. The Recovery Card is loaded once, and both things it can do then have it. */
@@ -66,20 +66,16 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
   async function takeCard(seed: string) {
     setBadCard(''); setChecking(true);
     try {
-      const { slhRootPk } = await keystore.verifyCold(seed);
-      if (root && slhRootPk.toLowerCase() !== root.toLowerCase()) return missCard(`That card is ${cardName(slhRootPk)}. This vault opens with ${cardName(root)}, the file that ends in ${cardEnd(root)}.`);
+      // The vault's own answer is waited for. Without it nobody can tell a right card from a wrong one.
+      const [{ slhRootPk }, needs] = await Promise.all([keystore.verifyCold(seed), vault ? cardOf(vault).catch(() => '') : null]);
+      if (needs === '') return missCard('X Layer did not answer, so we could not check that card against your vault. Load it again in a moment.');
+      if (needs && slhRootPk.toLowerCase() !== needs.toLowerCase()) return missCard(`That card is ${cardName(slhRootPk)}. This vault opens with ${cardName(needs)}, the file that ends in ${cardEnd(needs)}.`);
       setColdSeed(seed); setTyped(''); setSwept(false); log(`Recovery Card loaded: ${cardName(slhRootPk)}.`);
     } catch (e) { missCard(e instanceof KeyMakerLost ? e.message : 'That is not a complete Recovery Card.'); } finally { setChecking(false); }
   }
   function loadCardFile(file: File) {
     if (file.type.startsWith('image/')) return missCard('That is a picture, and it has no secret in it. Choose the card file, which ends in .json.');
-    const r = new FileReader();
-    r.onload = () => {
-      try { const j = JSON.parse(String(r.result)); const s = j.sluiceColdSeed || j.coldSeed;
-        if (!s) return missCard('That file is not a Recovery Card.'); takeCard(String(s).trim().replace(/^0x/, '')); }
-      catch { missCard('That file could not be read as a Recovery Card.'); }
-    };
-    r.readAsText(file);
+    file.text().then((t) => { const seed = seedIn(t); if (seed) takeCard(seed); else missCard('That file is not a complete Recovery Card.'); }, () => missCard('That file could not be read.'));
   }
 
   async function kill() {
@@ -170,10 +166,8 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
 
   // Pasted or typed: the whole card, or the seed on it. It counts once it is complete.
   function paste(text: string) {
-    const v = text.trim(); let seed = v.replace(/^0x/, '');
-    try { seed = String(JSON.parse(v).sluiceColdSeed ?? '').replace(/^0x/, ''); } catch { /* it is the seed itself */ }
-    if (!new RegExp(`^[0-9a-f]{${COLD_SEED_BYTES * 2}}$`, 'i').test(seed)) return setTyped(text);
-    setTyped(text); takeCard(seed);
+    const seed = seedIn(text); setTyped(text); setBadCard('');
+    if (seed) takeCard(seed); else if (text.trim().length > 98) setBadCard('That is not a complete Recovery Card. Copy all of its text and paste it again.');
   }
 
   // The person who loads the card once has it for both things it can do.
@@ -187,7 +181,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
             </label>
             <p>{root ? <>This vault opens with <b>{cardName(root)}</b>, the file that ends in <b className="mono">{cardEnd(root)}</b>. Or paste its text:</> : 'The file that ends in .json. Or paste its text:'}</p>
           </>}
-      {!coldSeed && <input aria-label="The card's text, or its cold seed" placeholder="Paste the card here" type="password" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => paste(e.target.value)} />}
+      {!coldSeed && <input aria-label="The card's text, or its cold seed" placeholder="Paste the card here" type="password" autoComplete="off" spellCheck={false} disabled={checking} value={typed} onChange={(e) => paste(e.target.value)} />}
       {badCard && !coldSeed && <p className="cv-error" role="alert">{badCard}</p>}
       {coldSeed && !busy && <button type="button" className="df-forget" onClick={() => { setColdSeed(''); setFresh(false); log('The card was cleared from this page.'); }}>Take it off this page</button>}
     </div>
@@ -276,7 +270,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
       {tripped && <p className="cv-error" role="alert">The quantum canary has tripped, so everyday bot keys are frozen. Your password and your Recovery Card still work.</p>}
       {vault ? <Stops label="What do you want to do" list={list} open={(step && GUIDED[step]) ?? way} onOpen={(id) => setWay(id as Way | null)} />
         : <div className="df-do"><button className="primary" onClick={toCreate}>Create a vault</button></div>}
-      <p className="df-also">Want to see somebody try to steal it first? <a href="/rob">Go to the robbery</a>. Running your own bot? <a href="#/docs">Copy the code from the Docs</a>.</p>
+      <p className="df-also">Want to see somebody try to steal it first? <a href="#/rob">Go to the robbery</a>. Running your own bot? <a href="#/docs">Copy the code from the Docs</a>.</p>
     </section>
   );
 }

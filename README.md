@@ -14,7 +14,7 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | --- | --- |
 | `contracts/` | The vault, the factories, the session policy, the canary, and their tests (Foundry) |
 | `app/` | The website and console (Vite, React, viem) |
-| `app/scripts/` | The script that checks every post-quantum signature of the public vault, the ten free attacks on it, and a small bot you can run |
+| `app/scripts/` | The script that checks the public vault's first eight post-quantum signatures, the ten free attacks on it, and a small bot you can run |
 | `app/vendor/` | X Layer's post-quantum SDK, unchanged |
 
 `contracts/src/interfaces/ITapeout.sol` and `contracts/src/libraries/Sockets.sol` come from Fusebox and are unchanged.
@@ -74,7 +74,7 @@ The app makes its keys and signs inside the page with X Layer's official SDK, `x
 
 The source of both factories, all five policies, the canary and the public arena vault is published on Sourcify as an exact match. Both factories deploy the same vault code.
 
-The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The Defend screen can show this on the live arena vault for free, as a simulation.
+The canary publishes a secp256k1 public key whose private key nobody knows. Only somebody who can break that kind of key can trip it. Once it trips, every vault that watches it refuses bot trades and new sessions, while the kill switch, the withdrawal and the Recovery Card still work. The [Proof page](https://sluicevault.com/#/proof) can show this on the live arena vault for free, as a simulation.
 
 Treat it as a public warning, not a shield: a thief with such a computer may never touch it. Nobody can switch it on by hand, and that includes us. The [live canary](https://web3.okx.com/explorer/x-layer/evm/address/0x44245f9815B9a6D238e09e21837f352E7A4d6C36) has nine functions and no owner. A comment in `ISluice.sol` mentions an owner-triggered demo. That is `DemoQuantumCanary.sol`, which is only for rehearsals, and the public vault does not watch it.
 
@@ -189,7 +189,7 @@ The quickest way is the [Proof page](https://sluicevault.com/#/proof). It runs t
 
 To run everything yourself you need Node 22 or newer. No wallet and no key is needed, and nothing is sent to the chain. Every step starts in the main folder of this repository.
 
-**1. Check every post-quantum signature of the arena vault**
+**1. Check the first eight post-quantum signatures of the arena vault**
 
 ```sh
 cd app

@@ -1,7 +1,7 @@
 import { type Address, type Hex, decodeEventLog, formatUnits, parseAbi } from 'viem';
 import { ADDR, chainTime, erc20Abi, factoryAbi, pub } from './chain';
 import { BOUNTY } from './site';
-import { remember, sentTo } from './steps';
+import { remember, sentTo, knowAll, knowsAll } from './steps';
 
 const USDT0 = '0x779Ded0c9e1022225f8E0630b35a9b54bE713736' as Address;
 
@@ -54,7 +54,7 @@ async function factsIn(vault: Address, hash: Hex): Promise<Fact[]> {
   return out;
 }
 
-export type Progress = { vault: Address | null; done: Partial<Record<StepId, { at: number; hash?: Hex }>>; count: number; day2: number | null; now: number; saved?: bigint; /** This browser never saw a step of this wallet, and it has a vault. */ blank?: boolean };
+export type Progress = { vault: Address | null; done: Partial<Record<StepId, { at: number; hash?: Hex }>>; count: number; day2: number | null; now: number; saved?: bigint; /** This browser may have missed steps: it made no vault, and it never looked for them. */ blank?: boolean };
 function judge(vault: Address, facts: Fact[], now: number): Progress {
   const f = [...facts].sort((a, b) => a.at - b.at), first = (event: string, from = 0, side?: number) => f.find((x) => x.event === event && x.at >= from && (side === undefined || x.side === side));
   const sold = first('Swapped', 0, 1), day2 = sold ? sold.at + WAIT : null, later = (event: string, side?: number) => (day2 === null ? undefined : first(event, day2, side));
@@ -74,7 +74,7 @@ export async function readProgress(account: Address): Promise<Progress> {
     const p = judge(v, (await Promise.all(sentTo(v).map((h) => factsIn(v, h as Hex)))).flat(), now);
     if (p.count >= best.count) best = p;
   }
-  return { ...best, blank: vaults.length > 0 && !sentTo(ADDR.factory).length && vaults.every((v) => !sentTo(v).length) };
+  return { ...best, blank: !sentTo(ADDR.factory).length && vaults.slice(-6).some((v) => !knowsAll(v)) };
 }
 
 /* For someone who changed browser. Every step is a transaction of their own wallet, and X Layer knows how many of those there were
@@ -99,6 +99,7 @@ export async function findSteps(account: Address, tell: (percent: number) => voi
   await split(OPENED, head, from, to);
   const logs = (await Promise.all(blocks.map((n) => calmly(() => pub.getLogs({ address: mine, fromBlock: n, toBlock: n })).then((l) => { found(1); return l; })))).flat();
   for (const v of mine) { const of = logs.filter((l) => l.address.toLowerCase() === v.toLowerCase()).map((l) => l.transactionHash); if (of.length) remember(v, ...of); }
+  knowAll(...mine);
   return logs.length;
 }
 

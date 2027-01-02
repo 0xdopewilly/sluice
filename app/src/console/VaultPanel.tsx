@@ -5,7 +5,7 @@ import { keepReading } from './keepReading';
 import { balanceOf, vaultsMadeBy, vaultsOfCard } from '../actions';
 import { keystore, loadWarmBlob } from '../keystore';
 import { cardEnd, cardName } from '../cardName';
-import { useCard } from './useCard';
+import { seedIn, useCard } from './useCard';
 import { island } from './tx';
 import { readWalletKey, type WalletKey } from '../walletKey';
 import type { LogFn } from '../site';
@@ -67,8 +67,7 @@ export function VaultPanel({ account, vault, setVault, connect, log, money, info
     if (file.type.startsWith('image/')) return miss('That is a picture, and it has no key in it. Choose the card file, which ends in .json.');
     setBusy(true);
     try {
-      let seed = '';
-      try { seed = String(JSON.parse(await file.text()).sluiceColdSeed ?? '').trim().replace(/^0x/, ''); } catch { /* said below */ }
+      const seed = seedIn(await file.text().catch(() => ''));
       if (!seed) return miss('That file is not a Recovery Card.');
       const { slhRootPk } = await keystore.verifyCold(seed), own = mine?.find((v) => v.root === slhRootPk.toLowerCase());
       // Not one of this wallet's? The card still opens it, whoever made it. If somebody copied its public key, the oldest is the real one.

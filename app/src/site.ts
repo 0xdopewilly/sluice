@@ -54,7 +54,8 @@ export function readRoute(): Route {
   }
   if (h.startsWith('/docs')) return '/docs';
   if (h.startsWith('/proof') || h.startsWith('/verify')) return '/proof';
-  return h === '' || h === '/' ? '/' : '/lost';
+  if (h.startsWith('/about')) location.replace('/about');   // a page of its own, without the app
+  return h === '' || h === '/' || h.startsWith('/about') ? '/' : '/lost';
 }
 /* A partner's link ends in ?ref=<their address>. The last one opened counts, and it is only used when this browser
    makes a vault. The person sees it before they deploy and can take it off. */
@@ -153,16 +154,23 @@ export const vaultSaidNo = (e: any) => decodeErr(e) in WHY;
 const STUCK: [RegExp, string][] = [
   [/insufficient funds|insufficient balance for transfer|exceeds the balance of the account|gas required exceeds allowance/i, 'Your wallet does not have enough OKB on X Layer for this. Add a little and try again.'],
   [/already pending|-32002/i, 'Your wallet is still waiting for an answer from you. Open it, answer there, and try again.'],
-  [/malicious|deceptive|suspicious/i, 'Your wallet stopped this because it sees a risk. It can do that with a contract it does not know yet, and every vault is a new contract. Compare the address in your wallet with the one on this page before you try again.'],
-  [/status: 4(03|29)|too many requests|rate limit|request could not be satisfied/i, 'X Layer is turning away questions right now. Wait a minute. If your wallet shows it as sent, do not press again.'],
-  [/timed? ?out|took too long|failed to fetch|http request failed/i, 'X Layer did not answer in time. If your wallet shows it as sent, do not press again. If not, try again.'],
+  [/malicious|deceptive|suspicious/i, 'Your wallet stopped this because it sees a risk. Take that seriously. If this is a trade, the coin itself may be the problem. Wallets also warn about contracts they do not know yet, and every vault is new. Compare the address in your wallet with the one on this page, and go on only if they are the same.'],
+  [/status: 4(03|29)|too many requests|rate limit|request could not be satisfied|access denied/i, 'X Layer is turning away questions right now.'],
+  [/timed? ?out|took too long|failed to fetch|http request failed/i, 'X Layer did not answer in time.'],
   [/nonce (is )?too|invalid nonce/i, 'Your wallet and X Layer do not agree on what was sent before. Wait a minute and try again.'],
+  [/execution reverted/i, 'X Layer refused it and did not say why. Nothing changed in your vault.'],
   [/internal (json-rpc )?error|unknown rpc error|-32603/i, 'Your wallet could not send it and did not say why. Close its other windows and try again.'],
 ];
-/* The same thing as a sentence. */
+const stuck = (e: any) => {
+  const says = STUCK.find(([re]) => re.test(text(e)))?.[1];
+  return says?.startsWith('X Layer') ? `${says} ${e?.asked ? 'If your wallet shows it as sent, do not press again. If not, try again in a minute.' : 'Try again in a minute.'}` : says;
+};
+/* They pressed Cancel in the wallet. A server that answers "access denied" is something else. */
+const declined = (e: any) => [e, e?.cause, e?.cause?.cause].some((x) => x?.code === 4001) || /user (rejected|denied|cancel)|rejected the request|action_rejected/i.test(text(e));
+/* The same thing as a sentence. `asked` is set by send() once the wallet was open: only then can something be on its way already. */
 export const sayErr = (e: any) => {
-  if (/user rejected|denied/i.test(text(e))) return 'You declined it in the wallet.';
+  if (declined(e)) return 'You declined it in the wallet.';
   if (/does not match the target chain/i.test(text(e))) return 'Your wallet is on another network. Switch it to X Layer, then try again.';
   if (/UniswapV2: K\b/.test(text(e))) return 'This coin traded its own tax in the middle of the sale, so the pool refused it. Nothing was sold. Try again in a while, or take the coin out with your Recovery Card.';
-  const name = decodeErr(e); return WHY[name] ?? STUCK.find(([re]) => re.test(text(e)))?.[1] ?? name;
+  const name = decodeErr(e); return WHY[name] ?? stuck(e) ?? name;
 };

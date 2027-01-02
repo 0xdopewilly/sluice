@@ -83,7 +83,7 @@ function Prize({ account, wallet, win, paid, onPaid }: { account: Address; walle
   const [busy, setBusy] = useState(false), [said, setSaid] = useState(''), [tx, setTx] = useState('');
   async function claim() {
     if (!wallet || !BOUNTY.contract) return;
-    setBusy(true); setSaid('');
+    setBusy(true); setSaid(''); island.pending('Paying your prize');
     try { const h = await send(wallet, BOUNTY.contract, bountyAbi, 'claim', [account, win.pk, win.sig], undefined, 900_000n); setTx(h); island.mined('Prize paid', h); onPaid(); }
     catch (e) { setSaid(`It was not paid. ${why(e)}`); island.failed('Not paid', why(e)); } finally { setBusy(false); }
   }
@@ -132,6 +132,7 @@ function useKeyAway(vault: Address | null) {
   return away;
 }
 
+const MANY = 'This wallet has sent too many transactions to look through here, so steps from another browser may be missing above. They still count on X Layer.';
 const RULES: [string, ReactNode][] = [
   ['Who gets paid', `${BOUNTY.winners} people get $${BOUNTY.prize} each, paid in USDT0 on X Layer. Everyone else gets our thanks and no money, so join only if you are fine with that. If fewer than ${BOUNTY.winners} reports are useful, we pay fewer people.`],
   ['What wins', 'A report that helps us fix something. A bad review can win. Praise does not help you.'],
@@ -144,7 +145,7 @@ const RULES: [string, ReactNode][] = [
 ];
 
 export function BountyPage({ wallet, account, connect, open }: BountyProps) {
-  const { tester, progress, next, waiting, failed, finding, find } = useTester(account, true), away = useKeyAway(progress?.vault ?? null);
+  const { tester, progress, next, waiting, failed, finding, trouble, find } = useTester(account, true), away = useKeyAway(progress?.vault ?? null);
   const [entry, setEntry] = useState<Entry | null>(null), [win, setWin] = useState<Winners | null>(null);
   const [looked, setLooked] = useState(''), [peek, setPeek] = useState(false), [more, setMore] = useState(false);
   const refresh = () => readEntry(account).then(setEntry, () => {});
@@ -157,7 +158,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
   const mine = account && win?.published ? win.winners[account.toLowerCase()] : undefined;
   async function look() {
     setLooked('');
-    try { setLooked((await find()) ? '' : 'X Layer has no steps for this vault yet.'); } catch (e) { setLooked(e instanceof TooMany ? 'This wallet has sent too many transactions to look through here. Your steps still count on X Layer.' : 'X Layer did not answer. Try again in a minute.'); }
+    try { setLooked((await find()) ? '' : 'X Layer has no steps for this vault yet.'); } catch (e) { setLooked(e instanceof TooMany ? MANY : 'X Layer did not answer. Try again in a minute.'); }
   }
   // The guide's last button lands on the form itself.
   const form = tester && account && all && !entry?.reported;
@@ -181,7 +182,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
             <div><dt>Winners</dt><dd>{BOUNTY.winners}</dd></div>
             <div><dt>Each gets, in USDT0</dt><dd>${BOUNTY.prize}</dd></div>
           </dl>
-          {BOUNTY.contract && <p className="bt-pot">The prize money is locked in <Scan href={explorerAddr(BOUNTY.contract)}>this contract</Scan>. {pot && <>It holds {pot.usd} USDT0. {pot.reports === 0 ? 'Nobody has sent a report yet.' : `${pot.reports} ${pot.reports === 1 ? 'report' : 'reports'} so far.`} </>}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>}
+          {BOUNTY.contract && <p className="bt-pot">The prize money is locked in <Scan href={explorerAddr(BOUNTY.contract)}>this contract</Scan>. {pot && <>It holds {pot.usd} USDT0. {pot.reports === 0 ? 'Nobody has sent a report yet.' : `${pot.reports} ${pot.reports === 1 ? 'report' : 'reports'} so far. One is our own test, and it cannot win.`} </>}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>}
           {late && !closed && <p className="bt-late" role="status">It is too late to start now. The test takes two days, and day 2 would open after the reports close.</p>}
           {!tester && !closed && n > 1 && <p className="bt-back" role="status"><b>Welcome back.</b> X Layer has {n} of your steps. Type the same X handle to go on.</p>}
           {away && !all && !closed && finding === null && n > 1 && <p className="bt-back" role="status"><b>Your steps are safe, and so is your vault.</b> Its key stays in the browser you made it in, so it is easiest to finish there. If that browser is gone, your Recovery Card makes a new key here.</p>}
@@ -193,7 +194,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
 
         <div className="bt-card">
           <header>
-            <div><h2>{all ? 'All nine are done' : waiting ? 'Day 1 is done' : 'Nine steps over two days'}</h2><p role="status">{failed && !progress ? 'X Layer did not answer. Asking again, and your steps are safe.' : finding !== null ? `You did some of these in another browser. Finding them on X Layer, ${finding}%.` : waiting ? `Day 2 opens for you on ${when(progress!.day2!)}.` : tester && !account ? 'Connect your wallet to see how far you are.' : account && !progress ? 'Reading your steps from X Layer.' : `${n} of ${STEPS.length} done`}</p></div>
+            <div><h2>{all ? 'All nine are done' : waiting ? 'Day 1 is done' : 'Nine steps over two days'}</h2><p role="status">{failed && !progress ? 'X Layer did not answer. Asking again, and your steps are safe.' : finding !== null ? trouble === 'slow' ? 'X Layer is slow to answer. We keep asking, and your steps are safe.' : `You may have done some of these in another browser. Finding them on X Layer, ${finding}%.` : waiting ? `Day 2 opens for you on ${when(progress!.day2!)}.` : tester && !account ? 'Connect your wallet to see how far you are.' : account && !progress ? 'Reading your steps from X Layer.' : `${n} of ${STEPS.length} done`}</p></div>
             <StepRing done={finding !== null ? 0 : n} of={STEPS.length} />
           </header>
           {waiting && <p className="bt-remind"><Remind at={progress!.day2!} /></p>}
@@ -210,7 +211,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
             <summary>Completed ({finished.length})</summary>
             <ul>{finished.map((s) => <li key={s.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg><span>{s.title}</span>{proof(s.id)}</li>)}</ul>
           </details>}
-          {progress?.vault && !all && <p className="bt-look">{finding !== null ? `Looking through X Layer, ${finding}%` : <>Did a step on another device? <button type="button" onClick={look}>Look for it on X Layer</button></>} {looked}</p>}
+          {progress?.vault && !all && <p className="bt-look">{finding !== null ? `Looking through X Layer, ${finding}%` : <>Did a step on another device? <button type="button" onClick={look}>Look for it on X Layer</button></>} {looked || (trouble === 'many' && MANY)}</p>}
         </div>
       </section>
 

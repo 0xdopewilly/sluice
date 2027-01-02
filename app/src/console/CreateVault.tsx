@@ -5,6 +5,7 @@ import { ADDR, pub, factoryAbi, explorerTx, explorerAddr } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
 import { send, GAS } from '../actions';
 import { cardFileOf, cardName } from '../cardName';
+import { seedIn } from './useCard';
 import { Choice } from '../fx/Choice';
 import { LimitSlider } from '../fx/LimitSlider';
 import { KeySteps, type KeyStep } from '../fx/KeySteps';
@@ -56,9 +57,8 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
   }
   async function verifyCard(text: string) {
       try {
-        const j = JSON.parse(text);
-        const seed = String(j.sluiceColdSeed || '').trim().replace(/^0x/, '');
-        if (!seed) return miss('That file has no cold seed in it. Choose the card that was just saved.');
+        const seed = seedIn(text);
+        if (!seed) return miss('That is not a complete Recovery Card. Choose the card that was just saved.');
         const { slhRootPk } = await keystore.verifyCold(seed);
         const ok = slhRootPk.toLowerCase() === gen!.slhRootPk.toLowerCase();
         setVerified(ok);
