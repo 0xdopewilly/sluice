@@ -54,7 +54,7 @@ async function factsIn(vault: Address, hash: Hex): Promise<Fact[]> {
   return out;
 }
 
-export type Progress = { vault: Address | null; done: Partial<Record<StepId, { at: number; hash?: Hex }>>; count: number; day2: number | null; now: number; saved?: bigint; /** This browser may have missed steps: it made no vault, and it never looked for them. */ blank?: boolean };
+export type Progress = { vault: Address | null; done: Partial<Record<StepId, { at: number; hash?: Hex }>>; count: number; day2: number | null; now: number; saved?: bigint; /** This browser may have missed steps: one of these vaults was not made here, and nobody looked for its steps yet. */ blank?: boolean };
 function judge(vault: Address, facts: Fact[], now: number): Progress {
   const f = [...facts].sort((a, b) => a.at - b.at), first = (event: string, from = 0, side?: number) => f.find((x) => x.event === event && x.at >= from && (side === undefined || x.side === side));
   const sold = first('Swapped', 0, 1), day2 = sold ? sold.at + WAIT : null, later = (event: string, side?: number) => (day2 === null ? undefined : first(event, day2, side));
@@ -74,7 +74,9 @@ export async function readProgress(account: Address): Promise<Progress> {
     const p = judge(v, (await Promise.all(sentTo(v).map((h) => factsIn(v, h as Hex)))).flat(), now);
     if (p.count >= best.count) best = p;
   }
-  return { ...best, blank: !sentTo(ADDR.factory).length && vaults.slice(-6).some((v) => !knowsAll(v)) };
+  // Asked for each vault, because two wallets can share one browser. The second half is for vaults made here before this list existed.
+  const ours = (v: Address) => knowsAll(v) || (sentTo(v).length > 0 && sentTo(ADDR.factory).length > 0);
+  return { ...best, blank: vaults.slice(-6).some((v) => !ours(v)) };
 }
 
 /* For someone who changed browser. Every step is a transaction of their own wallet, and X Layer knows how many of those there were

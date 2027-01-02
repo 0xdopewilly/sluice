@@ -16,7 +16,7 @@ export async function loadPage(r: Route): Promise<void> {
   if (r === '/partners') pages.partners ??= (await import('./Partners')).PartnersPage;
   if (r === '/guide') pages.guide ??= (await import('./Guide')).GuidePage;
   if (r === '/proof') pages.proof ??= (await import('./Proof')).ProofPage;
-  if (r === '/bounty') pages.bounty ??= (await import('./Bounty')).BountyPage;
+  if (r === '/bounty') { import('../fx/TxIsland').catch(() => {}); pages.bounty ??= (await import('./Bounty')).BountyPage; }
   if (r === '/docs') pages.docs ??= (await import('./Docs')).DocsPage;
 }
 

@@ -56,7 +56,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
   at: ReturnType<typeof useTester>; account: Address | null; connect: () => void; tab: ConsoleTab; setTab: (t: ConsoleTab) => void; vault: Address | null; setVault: (v: Address) => void;
   /** Both turn the guide off: where the card makes a new key, and the Withdraw screen. */ toKey: () => void; toWithdraw: () => void;
 }) {
-  const { tester, progress, next, waiting, failed, finding } = at;
+  const { tester, progress, next, waiting, failed, finding, trouble } = at;
   const noWallet = useNoWallet(), calm = useReducedMotion() ?? false, tx = useSyncExternalStore(txIsland.subscribe, txIsland.get), desk = useSyncExternalStore((f) => { wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, () => wide.matches);
   const [read, setRead] = useState<Record<string, true>>({}), [mark, setMark] = useState<{ el: HTMLElement; id: Mark } | null>(null), [slow, setSlow] = useState(false), [dead, setDead] = useState(false), [moved, setMoved] = useState(false), [stuck, setStuck] = useState(false), [remake, setRemake] = useState<Address | null>(null);
   const [cheer, setCheer] = useState<StepId | null>(null), [purse, setPurse] = useState<bigint | null>(null), [look, setLook] = useState(0), [nudge, setNudge] = useState(0), [copied, setCopied] = useState(false);
@@ -89,7 +89,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
     return () => { on = false; clearInterval(t); };
   }, [account, step?.id, short, look]);
 
-  const hello = !!tester && n === 0 && !read.hello, plain = !account || hello || !progress || finding !== null || short || !step || !!cheer;
+  const hello = !!tester && n === 0 && !read.hello, many = trouble === 'many' && !read.many, plain = !account || hello || !progress || finding !== null || many || short || !step || !!cheer;
   // Which control is next? The screens say so themselves; this only listens.
   useEffect(() => {
     setMark(null); setSlow(false); setStuck(false);
@@ -170,7 +170,8 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
     key = 'connect'; title = 'Connect your wallet'; say = 'Use one with a little OKB on X Layer. If it asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.';
     act = <button className="primary" onClick={connect}>Connect wallet</button>;
   } else if (!progress) { key = 'reading'; title = failed ? 'X Layer did not answer' : 'Reading X Layer'; say = failed ? 'Check your connection. Then try again.' : 'Looking for the steps you already did.'; if (failed) act = <button className="primary" onClick={at.reload}>Try again</button>;
-  } else if (finding !== null) { key = 'finding'; title = 'Finding your steps'; say = `You did some of them in another browser. X Layer has them all. ${finding}%`;
+  } else if (finding !== null) { key = 'finding'; title = 'Finding your steps'; say = trouble === 'slow' ? 'X Layer is slow to answer. We keep asking, and your steps are safe.' : `You did some of them in another browser. X Layer has them all. ${finding}%`;
+  } else if (many) { key = 'many'; title = 'Some steps may be missing here'; say = 'This wallet has sent too many transactions for us to look through. Steps from another browser still count on X Layer. To see them, open Sluice in that browser.'; act = <button className="primary" onClick={() => setRead((r) => ({ ...r, many: true }))}>Go on here</button>;
   } else if (cheer) { key = `done-${cheer}`; title = DONE[cheer]; say = tester ? `${n} of ${STEPS.length} steps. X Layer has it on record.` : 'X Layer has it on record.';
   } else if (!step) {
     if (tester && !next) { key = 'end'; title = 'All nine steps are done'; say = 'Your OKB is back with you. One thing is left: tell us what you really think.'; act = <button className="primary" onClick={() => { setGuided(false); go('/bounty/report'); }}>Write the report</button>; }

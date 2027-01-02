@@ -58,7 +58,7 @@ function standing(info: SessionInfo | null, live: Live | null): { open: boolean;
   return { open: true, text: `This key works until ${ends} UTC. It can still spend ${okb(left)} of ${okb(info.daily)} OKB today.` };
 }
 
-const NO_BOT = 'You do not need a bot. You press Buy and Sell yourself, and it takes about 0.005 OKB on X Layer, around 50 cents.';
+const NO_BOT = 'You do not need a bot. You press Buy and Sell yourself with about 50 cents of OKB on X Layer, and you take back what is left.';
 
 /* A step's number. It turns into a tick once the step is done, drawn like the Kites clip "Onboarding checklist
    that completes step by step" by @dev_ya. */
@@ -174,6 +174,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
   const prize = live ? okb(live.cold) : '…', round = useRound().on, worth = prizeWorth(live ? Number(formatEther(live.cold)) : 0), gone = !!live && live.cold < parseEther('0.01'), held = !!live && !gone;
   const robbed = gone && (round || !!ROUND_RESULT);   // it left before the end, so this is no moment to sell anybody a vault
 
+  const reward = bounty && !own ? ` The ${BOUNTY.winners} most useful test reports get $${BOUNTY.prize} each.` : '';
   const ways = <div>
     {!own && <button className="primary" onClick={() => { seen('/rob/make-own'); toCreate(); }}>Make my own vault</button>}
     {bounty && <button onClick={() => go('/bounty')}>Test Sluice for ${BOUNTY.prize}</button>}
@@ -210,7 +211,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
       {inside && !onChain && says}
       {(did.free || did.real) && !robbed && (!own || bounty) && <div className="df-next">
         {own ? <p>You just attacked a vault. Now help us test one.</p>
-          : <div className="df-pitch"><h4>Now make your own</h4><p>You had this bot's key{held ? ', and its savings stayed where they were' : ''}. {NO_BOT}</p></div>}
+          : <div className="df-pitch"><h4>Now make your own</h4><p>You had this bot's key{held ? ', and its savings stayed where they were' : ''}. {NO_BOT}{reward}</p></div>}
         {ways}
       </div>}
       {open && inside && <section className="df-turnbox df-plan">
@@ -229,7 +230,7 @@ export function Arena({ wallet, account, vault: own, log, connect, toCreate }: P
         </div>
       </section>}
       {onChain && says}
-      {open && inside && !robbed && (!own || bounty) && <div className="df-next df-end"><p>{own ? 'That was the last way in. Now help us test your own vault.' : `That was the last way in. ${NO_BOT}`}</p>{ways}</div>}
+      {open && inside && !robbed && (!own || bounty) && <div className="df-next df-end"><p>{own ? 'That was the last way in. Now help us test your own vault.' : `That was the last way in. ${NO_BOT}${reward}`}</p>{ways}</div>}
       {open && me.opened && did.real && rank === 3 && <p className="df-up" role="status">Your rank is {RANKS[3].name}. <button className="linkbtn" onClick={toCard}>See your card</button></p>}
     </div>
   );

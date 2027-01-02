@@ -164,10 +164,12 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
     } catch (e: any) { log('The key was not changed: ' + sayErr(e)); island.failed('The key was not changed', sayErr(e)); } finally { setBusy(''); setSigning(false); }
   }
 
-  // Pasted or typed: the whole card, or the seed on it. It counts once it is complete.
+  // Pasted or typed: the whole card, or the seed on it. It counts once it is complete. A paste gets its answer at once, and
+  // somebody who types gets it when they leave the box.
+  const byPaste = useRef(false), notAll = (text: string) => { if (text.trim() && !seedIn(text)) setBadCard('That is not a complete Recovery Card. Copy all of its text and paste it again.'); };
   function paste(text: string) {
-    const seed = seedIn(text); setTyped(text); setBadCard('');
-    if (seed) takeCard(seed); else if (text.trim().length > 98) setBadCard('That is not a complete Recovery Card. Copy all of its text and paste it again.');
+    const seed = seedIn(text), whole = byPaste.current || text.trim().length > 98; byPaste.current = false; setTyped(text); setBadCard('');
+    if (seed) takeCard(seed); else if (whole) notAll(text);
   }
 
   // The person who loads the card once has it for both things it can do.
@@ -181,7 +183,7 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
             </label>
             <p>{root ? <>This vault opens with <b>{cardName(root)}</b>, the file that ends in <b className="mono">{cardEnd(root)}</b>. Or paste its text:</> : 'The file that ends in .json. Or paste its text:'}</p>
           </>}
-      {!coldSeed && <input aria-label="The card's text, or its cold seed" placeholder="Paste the card here" type="password" autoComplete="off" spellCheck={false} disabled={checking} value={typed} onChange={(e) => paste(e.target.value)} />}
+      {!coldSeed && <input aria-label="The card's text, or its cold seed" placeholder="Paste the card here" type="password" autoComplete="off" spellCheck={false} disabled={checking} value={typed} onPaste={() => { byPaste.current = true; }} onChange={(e) => paste(e.target.value)} onBlur={() => notAll(typed)} />}
       {badCard && !coldSeed && <p className="cv-error" role="alert">{badCard}</p>}
       {coldSeed && !busy && <button type="button" className="df-forget" onClick={() => { setColdSeed(''); setFresh(false); log('The card was cleared from this page.'); }}>Take it off this page</button>}
     </div>

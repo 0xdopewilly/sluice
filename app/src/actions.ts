@@ -1,10 +1,10 @@
-import { formatEther, keccak256, type Address, type WalletClient } from 'viem';
+import { formatEther, keccak256, parseEventLogs, type Address, type WalletClient } from 'viem';
 import { privateKeyToAccount, generatePrivateKey, sign, serializeSignature } from 'viem/accounts';
 import {
   factoryAbi, pub, ADDR, PRICE_ONE, vaultAbi, erc20Abi, v2FactoryAbi, v2PairAbi, type Market,
   ENGLISH,
 } from './chain';
-import { remember } from './steps';
+import { knowAll, remember } from './steps';
 import { txIsland } from './fx/txStore';
 import { KeyMakerLost, keystore } from './keystore';
 
@@ -100,6 +100,8 @@ export async function send(
     throw Object.assign(why, { txHash: hash });
   }
   landed = { block: r.blockNumber, when: Date.now() };
+  // A vault made here has no steps in any other browser, so nobody has to look for them.
+  if (address.toLowerCase() === ADDR.factory.toLowerCase()) knowAll(...parseEventLogs({ abi: factoryAbi, eventName: 'VaultCreated', logs: r.logs }).map((l) => l.args.vault));
   remember(address, hash);
   return hash;
 }

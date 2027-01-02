@@ -16,8 +16,11 @@ export function seedIn(text: string): string {
 /* The public key of the Recovery Card a vault was made with. It never changes, so it is read once. */
 const known = new Map<string, string>();
 const ask = (vault: Address, blockNumber?: bigint) => pub.readContract({ address: vault, abi: vaultAbi, functionName: 'slhRootPk', blockNumber }) as Promise<string>;
-/** The same key for somebody who cannot wait for the page to have read it. */
-export async function cardOf(vault: Address): Promise<string> { const r = known.get(vault) ?? await ask(vault); known.set(vault, r); return r; }
+/** The same key for somebody who cannot wait for the page to have read it. It gives up after 12 seconds, so the card box never hangs. */
+export async function cardOf(vault: Address): Promise<string> {
+  const r = known.get(vault) ?? await Promise.race([ask(vault), new Promise<never>((_, no) => setTimeout(() => no(new Error('X Layer did not answer.')), 12_000))]);
+  known.set(vault, r); return r;
+}
 export function useCard(vault: Address | null): string | null {
   const [root, setRoot] = useState<string | null>(() => (vault && known.get(vault)) || null);
   useEffect(() => {

@@ -146,12 +146,13 @@ const RULES: [string, ReactNode][] = [
 
 export function BountyPage({ wallet, account, connect, open }: BountyProps) {
   const { tester, progress, next, waiting, failed, finding, trouble, find } = useTester(account, true), away = useKeyAway(progress?.vault ?? null);
-  const [entry, setEntry] = useState<Entry | null>(null), [win, setWin] = useState<Winners | null>(null);
+  // Kept with the wallet it is about, so nobody sees the answer for the wallet before this one.
+  const [got, setGot] = useState<{ who: Address | null; is: Entry } | null>(null), entry = got && got.who === account ? got.is : null, [win, setWin] = useState<Winners | null>(null);
   const [looked, setLooked] = useState(''), [peek, setPeek] = useState(false), [more, setMore] = useState(false);
-  const refresh = () => readEntry(account).then(setEntry, () => {});
+  const refresh = () => readEntry(account).then((is) => setGot({ who: account, is }), () => {});
   const [pot, setPot] = useState<{ usd: number; reports: number } | null>(null);
   useEffect(() => { let on = true, t = 0; const ask = (left: number) => readPot().then((p) => on && setPot(p), () => { if (on && left) t = window.setTimeout(() => ask(left - 1), left > 2 ? 800 : 4000); }); ask(3); return () => { on = false; clearTimeout(t); }; }, [entry?.reported, entry?.claimed]);
-  useEffect(() => { let on = true; readEntry(account).then((e) => on && setEntry(e), () => {}); return () => { on = false; }; }, [account]);
+  useEffect(() => { let on = true; readEntry(account).then((is) => on && setGot({ who: account, is }), () => {}); return () => { on = false; }; }, [account]);
   useEffect(() => { if (entry?.reported) readWinners().then(setWin, () => {}); }, [entry?.reported]);
 
   const n = progress?.count ?? 0, closed = Date.now() > BOUNTY.reportsEnd, all = !!progress && !next, late = !all && tooLate(progress);
@@ -173,7 +174,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
   return (
     <div className="bt">
       {!BOUNTY.contract && <p className="bt-preview">Preview. Only you can see this page, and no report is sent from it.</p>}
-      {mine && win?.pk && account && <Prize account={account} wallet={wallet} win={{ pk: win.pk, sig: mine }} paid={!!entry?.claimed} onPaid={refresh} />}
+      {mine && win?.pk && account && <Prize key={account} account={account} wallet={wallet} win={{ pk: win.pk, sig: mine }} paid={!!entry?.claimed} onPaid={refresh} />}
       {win?.published && !mine && entry?.reported && <section className="bt-note"><h2>The winners are out.</h2><p>Your report was not one of the {BOUNTY.winners} this time. We read it, and thank you for the work you put in.</p></section>}
 
       <section className="bt-way">
