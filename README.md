@@ -24,8 +24,8 @@ Built for the X Layer x Pump.fun Post-Quantum Ecosystem Hackathon. The contracts
 | What you score | What is there | Where to check |
 | --- | --- | --- |
 | Post-quantum integration | Starting a session, stopping the bot and taking back the trading balance each need an ML-DSA-65 signature. The savings open only with an SLH-DSA one. X Layer's own precompiles check both, on mainnet. | [Proof page](https://sluicevault.com/#/proof), or `npm run verify` below |
-| Business model | 0.25% of each sale a session makes. A trading app that brings a trader keeps half of it. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
-| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. For 24 hours its savings held real prize money. 11 wallets that are not ours made 40 transactions on it, and about 240 visitors sent the free attacks (our own visits are in that second number). Nobody got the savings out. A tester bounty with 25 USDT0 locked in a contract has been open since Jan 1 2027, 11:00 UTC. [How we count](#real-use-so-far). | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
+| Business model | The safe that trading bots get paid to offer. The trader pays 0.25% of each sale, and the bot or app that brought them keeps half, for as long as the vault exists. The contract does the split, and it is live. | [Partners page](https://sluicevault.com/#/partners), and [the rates below](#business-model) |
+| Users and activity | A public vault whose bot key is printed on the page, so anyone can try to rob it and keep what they get out. For 24 hours its savings held real prize money, and nobody got them out. So far 14 wallets that are not ours made 67 transactions, and 4 of them made a vault of their own. One came back the next day and opened their savings with their own Recovery Card. That person is a tester, in a bounty with 25 USDT0 locked in a contract. It is open until Jan 4 2027, 22:59 UTC. [How we count](#real-use-so-far). | [Rob it](https://sluicevault.com/rob), [the bounty](https://sluicevault.com/#/bounty) |
 | Completeness and design | We have run every step on mainnet. A guide lights up each button, in English, on phone and desktop. | [Launch](https://sluicevault.com/#/app), [How to use](https://sluicevault.com/#/guide) |
 
 Two minutes, no wallet: [rob the public vault for free](https://sluicevault.com/rob), then press the check button on the [Proof page](https://sluicevault.com/#/proof). Four of its ten ready attacks use real post-quantum signatures copied from X Layer. The same ten run from a terminal with `npm run attack`.
@@ -43,7 +43,7 @@ Start with the vault, [`contracts/src/sluice/QuantumSessionVault.sol`](contracts
 | [`coldSweep`](contracts/src/sluice/QuantumSessionVault.sol#L408) | SLH-DSA signature: opens the savings |
 | [`rotateMlDsaKey`](contracts/src/sluice/QuantumSessionVault.sol#L462) | SLH-DSA signature: replaces the warm key |
 
-Then: [`PQVerifier.sol`](contracts/src/sluice/PQVerifier.sol) asks X Layer's two checks, [`FuseboxSessionPolicy.sol`](contracts/src/sluice/FuseboxSessionPolicy.sol) decides which sessions are allowed, [`FeeSplit.sol`](contracts/src/sluice/FeeSplit.sol) pays partners, and [`TesterBounty.sol`](contracts/src/sluice/TesterBounty.sol) holds the prizes. The tests are in [`contracts/test/sluice/`](contracts/test/sluice), and [`LeakedKey.t.sol`](contracts/test/sluice/LeakedKey.t.sol) plays a thief who has the bot's key.
+Then: [`PQVerifier.sol`](contracts/src/sluice/PQVerifier.sol) asks X Layer's two checks, [`NativeFusePolicy.sol`](contracts/src/sluice/policy/NativeFusePolicy.sol) decides which sessions are allowed on new vaults ([`FuseboxSessionPolicy.sol`](contracts/src/sluice/FuseboxSessionPolicy.sol) does it on older ones), [`FeeSplit.sol`](contracts/src/sluice/FeeSplit.sol) pays partners, and [`TesterBounty.sol`](contracts/src/sluice/TesterBounty.sol) holds the prizes. The tests are in [`contracts/test/sluice/`](contracts/test/sluice), and [`LeakedKey.t.sol`](contracts/test/sluice/LeakedKey.t.sol) plays a thief who has the bot's key.
 
 ## Three keys
 
@@ -88,7 +88,7 @@ X Layer lists its parts on [its own page](https://web3.okx.com/explorer/x-layer/
 | SLH-DSA-SHA2-128s | The Recovery Card: open the savings, replace the warm key |
 | Native verification on mainnet | Starting a session, stopping the bot, every withdrawal and replacing the warm key need a signature that the vault checks with one of the two precompiles. Trades inside a session are signed with the bot's ordinary key |
 | SDK | The app makes its keys and signs with `xlayer-pqc` |
-| Explorer labels | All eight transactions below carry one |
+| Explorer labels | The first eight post-quantum transactions of the public vault, listed below, carry one |
 | Wallet upgrade | X Layer already keeps a record of wallets that switched off their old key, at `0x97cfa1f04861fec1d3093caae908261fbe4e61ae`. On Jan 1 2027 we counted 157 wallets that did it in five hours (read straight from that contract). We looked closer at 53 of them: for 50 it was their first transaction, so they were new wallets and not old ones being upgraded. We ran the whole app as one of those wallets on a private copy of X Layer: making a vault, trading, stopping the bot, and taking OKB back out. All 27 steps passed. A vault never records the wallet that made it and that wallet's key cannot move its money, so upgrading later changes nothing here. The Proof page checks any wallet against that record, and the app shows the answer for yours. Signing inside OKX Wallet with an upgraded account is not tested |
 | Quantum Protection badge (SBT) | The same check on the Proof page says if a wallet holds the badge X Layer gives to upgraded wallets. Two contracts give it out, `0xb6cFCEf7BFA347e9976d2a22Eec6b8E48002Db04` and `0xCA8dc945Efa666a52159DAA9E2c3145F8979806F`, and we read both. Sluice only reads it: nothing in a vault depends on it |
 
@@ -96,7 +96,7 @@ Every transaction sent from the app also carries Sluice's X Layer [Builder Code]
 
 ## The public arena
 
-The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how. From Dec 31 2026, 20:00 UTC to Jan 1 2027, 20:00 UTC the savings hold real prize money: about $25 at the start, raised to about $50 after 73 minutes ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x2e776c2a1fbcfb31b172740c3eee9ad44f9a9a122495a86057e8701941898dc1)). Nobody got the savings out. After those 24 hours we took the money back with the cold key ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x374f6208348605756ffcdd13cb8a0b0cf9611a1c2037179a92bf539db3acf490)), and the arena keeps running with a smaller amount.
+The arena vault holds real OKB, and its bot key is printed in the app on purpose. Anyone can use that key. It can make small trades inside its limits, and it cannot reach the cold chamber. If you do get the savings out, they are yours, and please tell us how. From Dec 31 2026, 20:00 UTC to Jan 1 2027, 20:00 UTC the savings held real prize money: about $25 at the start, raised to about $50 after 73 minutes ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x2e776c2a1fbcfb31b172740c3eee9ad44f9a9a122495a86057e8701941898dc1)). Nobody got the savings out. After those 24 hours we took the money back with the cold key ([the transaction](https://web3.okx.com/explorer/x-layer/evm/tx/0x374f6208348605756ffcdd13cb8a0b0cf9611a1c2037179a92bf539db3acf490)), and the arena keeps running with a smaller amount.
 
 The page is a game with three locks, and X Layer gives every answer:
 
@@ -106,7 +106,7 @@ The page is a game with three locks, and X Layer gives every answer:
 
 After that comes the money, with ten ready attacks, a form to plan your own, and two real transactions for people with a wallet. The three locks can be opened. As far as we know, the savings cannot, and nobody has done it. Judges in a hurry can press "Skip the locks". At the door the page asks for an X name, prints it on a robber's card and offers to post it. Anyone can press "Play without posting". Whoever opens the first lock earns a card with a rank. The name and the card stay in the browser. We count visits and opened locks with Vercel's cookie-free counter, and never the name. The card is only a picture. It is not a token.
 
-These are the vault's own post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
+These are the vault's first eight post-quantum transactions, in order. OKX's explorer marks each one with a green bar: "This transaction uses an X Layer post-quantum signature". The bot's normal trades further down do not have it.
 
 | Action | Key | Transaction |
 | --- | --- | --- |
@@ -119,6 +119,8 @@ These are the vault's own post-quantum transactions, in order. OKX's explorer ma
 | Renewed the public session on Dec 31, with a wider price range | Warm, ML-DSA | [0x7fc1f76f…f9b12f](https://web3.okx.com/explorer/x-layer/evm/tx/0x7fc1f76f65926843bd45cd2c01e70c330a69229b1925947d93ec82a5bcf9b12f) |
 | Renewed it again on Dec 31, so 100 visitors a day can trade instead of 20 | Warm, ML-DSA | [0x54c81355…dc19e8](https://web3.okx.com/explorer/x-layer/evm/tx/0x54c813556a6091a1d72d435909136a1013bf9b484e02ebd0d2cc9417a5dc19e8) |
 
+Two more came after the 24 hours: the cold key [took the prize money back](https://web3.okx.com/explorer/x-layer/evm/tx/0x374f6208348605756ffcdd13cb8a0b0cf9611a1c2037179a92bf539db3acf490), and the warm key [renewed the public session](https://web3.okx.com/explorer/x-layer/evm/tx/0xe2645aaa21b5bb7867ba2e52385a9b3a771ec3cc13e7197db6afff8f36cfceca) until Jan 8 2027. That makes ten, and the vault's `pqNonce` says the same.
+
 The renewed price range is wide on purpose: from 5% to 300% of the price on Dec 31. The token had just lost more than 80% in a day, and a narrow range would have locked every visitor out. The daily limit is now 0.05 OKB, but the bot's side never holds more than 0.02 OKB. That, plus any tokens the vault holds at that moment, is the most a thief could take, unless we refill it. The bot key cannot open the cold chamber.
 
 We also pressed the two real arena buttons once ourselves, to show what the bot key can and cannot do:
@@ -129,24 +131,24 @@ We also pressed the two real arena buttons once ourselves, to show what the bot 
 | Bought a token for 0.0005 WOKB | Allowed | [0x9ddbddf1…5781435](https://web3.okx.com/explorer/x-layer/evm/tx/0x9ddbddf1991158435dcfe91b34f4e961b2650ff18bea66088c6ba94b75781435) |
 | Sold it again | Allowed, and part of the sale went to the cold chamber | [0xcd4c1ed4…433cef4](https://web3.okx.com/explorer/x-layer/evm/tx/0xcd4c1ed491e282b6a39853f79ef43c5a52683d2f639abf67b2ac89ce3433cef4) |
 
-
 ## Real use so far
 
-Counted on Jan 1 2027 at 20:10 UTC, just after the 24 hours with prize money ended.
+Counted on Jan 2 2027 at 10:15 UTC.
 
 | On X Layer, by wallets that are not ours | |
 | --- | --- |
-| Wallets that used the public vault | 11 |
-| Transactions that went through | 53: 40 on the public vault, 3 new vaults, and 10 by testers on their own vaults. One wallet made 16 of them |
-| Vaults made by others | 3. Two belong to testers, who traded with them. One is still empty |
+| Wallets | 14. Twelve of them used the public vault |
+| Transactions that went through | 67: 42 on the public vault, 4 new vaults, and 21 by testers on their own vaults. One wallet made 16 of them |
+| Vaults made by others | 4. Three belong to testers, who traded with them. One is still empty |
+| Came back on another day | 1, a tester |
 | Savings taken | 0 |
 
 | On the website | |
 | --- | --- |
-| Visitors | about 750 |
-| Opened the robbery page | about 640 |
-| Opened all three locks | about 175 |
-| Sent the free attacks | about 240 |
+| Visitors | about 810 |
+| Opened the robbery page | about 660 |
+| Opened all three locks | about 180 |
+| Sent the free attacks | about 245 |
 
 **The first tester.** On Jan 1, 20 minutes after we announced the bounty, a wallet that had never been used on X Layer received its first OKB. It then did the whole first day on its own:
 
@@ -158,11 +160,28 @@ Counted on Jan 1 2027 at 20:10 UTC, just after the 24 hours with prize money end
 | The bot bought | Bot key | [0x42f4c8ef…c6b8ef88](https://web3.okx.com/explorer/x-layer/evm/tx/0x42f4c8eff8210a0aef5516d735fc6552adbfed455bf391ccb3e17bb0c6b8ef88) |
 | The bot sold, and part of the sale went into savings | Bot key | [0xabc09872…14d1ec0f](https://web3.okx.com/explorer/x-layer/evm/tx/0xabc0987215d0f288056a8951d060a232496ff6fe6f276933e128769314d1ec0f) |
 
-A second tester made a vault, traded with it and filled its savings later the same day. Testers can win $5 for a useful report, so they are testers, not customers.
+**The same person came back the next day,** and used every key a vault has:
 
-The first table can be checked on X Layer. The second comes from Vercel's visitor counter. It starts again every day, so somebody who came back after midnight UTC is counted twice, and our own visits are in it. The free attacks are simulated on X Layer and leave no transaction. People who join the tester bounty are offered a prize, so we will count them apart.
+| Step | Key | Transaction |
+| --- | --- | --- |
+| Started a new session | Their ML-DSA-65 key | [0x177973f9…72ef2126](https://web3.okx.com/explorer/x-layer/evm/tx/0x177973f9dccb29780dbc8c1621f2274669a61d486ef03f1783e9c3f772ef2126) |
+| The bot bought | Bot key | [0xff958761…6f1a3c89](https://web3.okx.com/explorer/x-layer/evm/tx/0xff9587619156e56b24bd82bdfda1797c9f3bc78f5d35c84a2999d90c6f1a3c89) |
+| The bot sold | Bot key | [0xb0719bd3…03e1e64a](https://web3.okx.com/explorer/x-layer/evm/tx/0xb0719bd35bb76ec81e18c2c33350c62293b4645dd7138c4797deaa9c03e1e64a) |
+| Stopped the bot | Their ML-DSA-65 key | [0xaef8d311…b41a011f](https://web3.okx.com/explorer/x-layer/evm/tx/0xaef8d311588734b4362c0792d0c8a643a5d04d288e50d1ef6f5faef6b41a011f) |
+| Took back the bot's money | Their ML-DSA-65 key | [0x28e1ebd4…1a93a9ce](https://web3.okx.com/explorer/x-layer/evm/tx/0x28e1ebd409aee8fea957bd5e6a70943a1c284b289e1dfc29874752561a93a9ce) |
+| Opened the savings | The SLH-DSA key on their Recovery Card | [0xcc18ce5d…f2a5104b](https://web3.okx.com/explorer/x-layer/evm/tx/0xcc18ce5d344e2d390196bb40ea10c73c76f123b0398b79a6f4a1acdef2a5104b) |
 
-Nobody has come back on another day yet. The bounty asks for two days of use, at least 20 hours apart, so testers will be the first who can. We will count them by wallet, from X Layer, and say how many were offered a prize.
+Then they sent a report, and we changed three things the same day:
+
+- A tester's steps now come back in any browser, read from X Layer.
+- Every Recovery Card has a name. The vault says which card it needs, and a wrong one is refused at once.
+- Before a wallet opens, the page shows the address and the amount it must show. Wallet errors are plain sentences.
+
+Two more testers have finished their first day. Testers can win $5 for a useful report, so they are testers, not customers. The bounty contract counts two reports. One is ours, sent to try every step ourselves. We do not count it, and it cannot win.
+
+The first table can be checked on X Layer. The second comes from Vercel's visitor counter. It starts again every day, so somebody who came back after midnight UTC is counted twice, and our own visits are in it. The free attacks are simulated on X Layer and leave no transaction.
+
+The one person who came back was offered a prize, like every tester: the bounty asks for two days of use, at least 20 hours apart. Nobody without a prize in sight has come back yet. We count by wallet, from X Layer, and will keep saying which is which.
 
 ## Reproducible verification steps
 
@@ -223,7 +242,21 @@ npm run dev
 
 ## Business model
 
-Sluice takes 0.25% of each sale a session makes, before the cold chamber gets its share. Creating a vault, deposits, withdrawals and sweeps are free of Sluice fees. The rate and the address it pays are fixed when the factory is deployed, and the contract refuses any rate above 1%.
+**Sluice is the safe that trading bots get paid to offer.**
+
+People give a trading bot pocket money, because the bot holds the key to all of it. That is a real risk: in October 2026, [$953,000 left 48 wallets tied to one bot in 94 seconds](https://cointelegraph.com/news/bloom-bot-hackers-953k-faster-popcorn), and the cause is still disputed. In 2024, [11 users of another bot lost $3 million](https://cointelegraph.com/news/banana-gun-crypto-bot-refunds-3m), and its team said it would repay them.
+
+With Sluice the trader keeps the money in their own vault, and the bot can never reach the savings. So a trader can trust a bot with more.
+
+| | |
+| --- | --- |
+| Who pays | The trader: 0.25% of each sale a session makes. Creating a vault, deposits, buying, withdrawals and sweeps have no Sluice fee |
+| Who brings them | Trading bots and apps, groups, and people who launched a coin |
+| Why a bot would offer it | Traders can dare to put in more, and a bot earns from its own fee. It also gets half of ours, and its server no longer holds a key to the savings |
+| Why it lasts | The partner is written into the vault when it is made. Nobody can change it later, and that includes us |
+| What it costs us | Starting a session on a new vault costs Sluice nothing. We run no server that holds money or keys |
+
+The fee is taken before the cold chamber gets its share. The rate and the address it pays are fixed when the factory is deployed, and the contract refuses any rate above 1%.
 
 **Partners keep half.** A trading app or bot that brings a trader names its own address when the vault is made. From then on half of that vault's fee is theirs. The fee collects in a small `FeeSplit` contract, and anyone can call `pay()` to send both halves out. The shares cannot be changed, a partner gets no key, and the trader pays the same with or without one. A trader can also name their own second address, which works as a discount.
 
@@ -234,7 +267,11 @@ Sluice takes 0.25% of each sale a session makes, before the cold chamber gets it
 
 The fee is taken from every sale, including one that loses money.
 
-Starting a session on a new vault costs Sluice nothing. Vaults made before the evening of Jan 1 2027 (UTC) use an older policy that pays Fusebox $0.001 from a prepaid balance. Anyone could have used that balance up on purpose, for about the same in gas, and blocked new sessions. New vaults use [`NativeFusePolicy.sol`](contracts/src/sluice/policy/NativeFusePolicy.sol), which has no balance to use up. A vault can never change its policy, so the older vaults still need theirs topped up. Running sessions, withdrawals and the Recovery Card never depend on it. The Partners page reads the real totals from the contract. They are small, because this is new.
+**A scenario, not a forecast.** The biggest trading app on X Layer did $16.9 million of trading there in the 7 days to Jan 2 2027, and the last of those days was much slower than the rest ([DefiLlama's data](https://api.llama.fi/overview/dexs/xlayer)). If half of its trading is sales, and one sale in ten came from a Sluice vault, the fee would be about $2,800 a month at the pace of that last day, and about $9,100 at the pace of the week. Half of it goes to the app. Reaching all of that trading needs the next vault version, because today's vaults trade on Uniswap V2 only.
+
+**Today.** No partner has joined yet, and the fees so far are close to zero. The Partners page reads the real totals from the contract.
+
+**Older vaults.** Vaults made before the evening of Jan 1 2027 (UTC) use an older policy that pays Fusebox $0.001 from a prepaid balance. Anyone could have used that balance up on purpose, for about the same in gas, and blocked new sessions. New vaults use [`NativeFusePolicy.sol`](contracts/src/sluice/policy/NativeFusePolicy.sol), which has no balance to use up. A vault can never change its policy, so the older vaults still need theirs topped up. Running sessions, withdrawals and the Recovery Card never depend on it.
 
 ## Pump.fun
 
@@ -250,7 +287,7 @@ These are links. Pump.fun has no public contracts or API for X Layer that we cou
 
 ## What comes next
 
-Vaults made today trade on one V2 exchange on X Layer. That is fixed in their code. After the event we plan a new vault version that also trades on Uniswap V3 and through OKX DEX. The keys, the limits, the cold chamber and the partner share stay the same. None of this is built yet.
+Vaults made today trade on Uniswap V2 on X Layer. That is fixed in their code. After the event we plan a new vault version that also trades on Uniswap V3 and through OKX DEX. The keys, the limits, the cold chamber and the partner share stay the same. None of this is built yet.
 
 ## Built in the open
 
