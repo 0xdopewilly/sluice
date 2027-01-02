@@ -4,6 +4,8 @@ import { ADDR, explorerAddr, pub, vaultAbi } from '../chain';
 import { keepReading } from './keepReading';
 import { balanceOf, vaultsMadeBy, vaultsOfCard } from '../actions';
 import { keystore, loadWarmBlob } from '../keystore';
+import { cardEnd, cardName } from '../cardName';
+import { useCard } from './useCard';
 import { island } from './tx';
 import { readWalletKey, type WalletKey } from '../walletKey';
 import type { LogFn } from '../site';
@@ -58,6 +60,7 @@ export function VaultPanel({ account, vault, setVault, connect, log, money, info
     return () => { on = false; };
   }, [account]);
 
+  const root = useCard(vault);
   const miss = (text: string) => { setNote({ bad: true, text }); log(text); };
   async function openWith(file: File) {
     setNote(null);
@@ -70,7 +73,7 @@ export function VaultPanel({ account, vault, setVault, connect, log, money, info
       const { slhRootPk } = await keystore.verifyCold(seed), own = mine?.find((v) => v.root === slhRootPk.toLowerCase());
       // Not one of this wallet's? The card still opens it, whoever made it. If somebody copied its public key, the oldest is the real one.
       const all = own ? [] : await vaultsOfCard(slhRootPk), at = own?.at ?? all[0];
-      if (!at) return miss('No Sluice vault was made with that card. Choose another card.');
+      if (!at) return miss(`No Sluice vault was made with that card, ${cardName(slhRootPk)}. Choose another card.`);
       const here = own?.here ?? !!loadWarmBlob(await pub.readContract({ address: at, abi: vaultAbi, functionName: 'mldsaPkHash' }) as string), name = own ? `Vault ${own.n}` : 'Your vault';
       setVault(at); log(`Your card belongs to vault ${at}.`); island.mined(`${name} is open`, undefined, short(at));
       if (all.length > 1) setNote({ bad: true, text: `${all.length} vaults use the public key of this card, and somebody else may have made the newer ones to trick you. This is the oldest, ${at}. Check that address before you add money.` });
@@ -94,6 +97,7 @@ export function VaultPanel({ account, vault, setVault, connect, log, money, info
           </select></label>
           : <strong>{vault ? 'Your vault' : account && !mine ? 'Looking for your vaults' : 'No vault yet'}</strong>}
         {vault && <Scan mono href={explorerAddr(vault)}>{short(vault)}</Scan>}
+        {vault && root && <p className="vp-its">Its card is <b>{cardName(root)}</b>, the file that ends in <b className="mono">{cardEnd(root)}</b></p>}
       </div>
       {vault ? <><Bot info={info} /><Tube money={money} on={info?.state === 'live'} /></>
         : <p className="vp-note">Made one before? {account ? 'Your card opens it.' : 'The wallet that made it finds it, and so does its card.'}</p>}

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Address, formatEther, formatUnits, getAddress, isAddress, keccak256, parseEther, size } from 'viem';
 import { ADDR, PQ_TTL, chainTime, pub, vaultAbi, KNOWN_TOKENS, explorerTx, rotateActionHash, sweepActionHash, withdrawHotActionHash, ZERO32 } from '../chain';
-import { keystore, saveWarmBlob } from '../keystore';
+import { KeyMakerLost, keystore, saveWarmBlob } from '../keystore';
+import { cardEnd, cardName } from '../cardName';
+import { useCard } from './useCard';
 import { signWarm, WrongKey, send, balanceOf, tokenMeta, GAS } from '../actions';
 import type { StepId } from '../bounty';
 import { sayErr, type ConsoleProps } from '../site';
@@ -58,13 +60,24 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
     return () => { on = false; };
   }, [vault]);
 
+  // Each vault opens with one card only. Say which one, and refuse another before anybody waits for a signature.
+  const root = useCard(vault), [badCard, setBadCard] = useState(''), [checking, setChecking] = useState(false);
+  const missCard = (why: string) => { setBadCard(why); log(why); };
+  async function takeCard(seed: string) {
+    setBadCard(''); setChecking(true);
+    try {
+      const { slhRootPk } = await keystore.verifyCold(seed);
+      if (root && slhRootPk.toLowerCase() !== root.toLowerCase()) return missCard(`That card is ${cardName(slhRootPk)}. This vault opens with ${cardName(root)}, the file that ends in ${cardEnd(root)}.`);
+      setColdSeed(seed); setTyped(''); setSwept(false); log(`Recovery Card loaded: ${cardName(slhRootPk)}.`);
+    } catch (e) { missCard(e instanceof KeyMakerLost ? e.message : 'That is not a complete Recovery Card.'); } finally { setChecking(false); }
+  }
   function loadCardFile(file: File) {
-    if (file.type.startsWith('image/')) return log('That is a picture, and it has no secret in it. Choose the card file, which ends in .json.');
+    if (file.type.startsWith('image/')) return missCard('That is a picture, and it has no secret in it. Choose the card file, which ends in .json.');
     const r = new FileReader();
     r.onload = () => {
       try { const j = JSON.parse(String(r.result)); const s = j.sluiceColdSeed || j.coldSeed;
-        if (!s) return log('That file is not a Recovery Card.'); setColdSeed(String(s)); setSwept(false); log('Recovery Card loaded.'); }
-      catch { log('That file could not be read as a Recovery Card.'); }
+        if (!s) return missCard('That file is not a Recovery Card.'); takeCard(String(s).trim().replace(/^0x/, '')); }
+      catch { missCard('That file could not be read as a Recovery Card.'); }
     };
     r.readAsText(file);
   }
@@ -160,21 +173,22 @@ export function Defense({ wallet, account, vault, warmUnlocked, setWarmUnlocked,
     const v = text.trim(); let seed = v.replace(/^0x/, '');
     try { seed = String(JSON.parse(v).sluiceColdSeed ?? '').replace(/^0x/, ''); } catch { /* it is the seed itself */ }
     if (!new RegExp(`^[0-9a-f]{${COLD_SEED_BYTES * 2}}$`, 'i').test(seed)) return setTyped(text);
-    setTyped(''); setColdSeed(seed); setSwept(false);
+    setTyped(text); takeCard(seed);
   }
 
   // The person who loads the card once has it for both things it can do.
   const card = (
     <div className={`df-card ${coldSeed ? 'is-in' : ''}`} data-guide={coldSeed ? undefined : 'card'}>
       {coldSeed
-        ? <p role="status"><b>Your card is loaded.</b> It stays on this page only.</p>
+        ? <p role="status"><b>{root ? `${cardName(root)} is loaded.` : 'Your card is loaded.'}</b> It stays on this page only.</p>
         : <>
-            <label className="linkbtn primary cv-file">Load my Recovery Card
-              <input className="vh" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadCardFile(f); }} />
+            <label className="linkbtn primary cv-file">{checking ? 'Checking the card' : 'Load my Recovery Card'}
+              <input className="vh" type="file" accept="application/json,.json" disabled={checking} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadCardFile(f); }} />
             </label>
-            <p>The file that ends in .json. Or paste its text:</p>
+            <p>{root ? <>This vault opens with <b>{cardName(root)}</b>, the file that ends in <b className="mono">{cardEnd(root)}</b>. Or paste its text:</> : 'The file that ends in .json. Or paste its text:'}</p>
           </>}
       {!coldSeed && <input aria-label="The card's text, or its cold seed" placeholder="Paste the card here" type="password" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => paste(e.target.value)} />}
+      {badCard && !coldSeed && <p className="cv-error" role="alert">{badCard}</p>}
       {coldSeed && !busy && <button type="button" className="df-forget" onClick={() => { setColdSeed(''); setFresh(false); log('The card was cleared from this page.'); }}>Take it off this page</button>}
     </div>
   );

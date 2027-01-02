@@ -14,6 +14,7 @@
 .cv-limits { display: grid; gap: var(--s-3); }
 .cv .chk { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); margin: var(--s-3) 0; color: var(--dim); font-size: max(.875rem, 13px); }
 .cv-note { margin: 0; color: var(--dim); font-size: var(--t-body); line-height: var(--lh-body); }
+.cv-note b { color: var(--ink); font-weight: 600; }
 .cv-small { margin: var(--s-3) 0; max-width: 46ch; font-size: max(.875rem, 13px); }
 .cv-small strong { display: block; color: var(--ink); overflow-wrap: anywhere; }
 .cv-error { margin: var(--s-3) 0 0; color: var(--danger); font-size: var(--t-body); line-height: var(--lh-body); }

@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { ADDR, pub, factoryAbi, explorerTx, explorerAddr } from '../chain';
 import { keystore, saveWarmBlob } from '../keystore';
 import { send, GAS } from '../actions';
+import { cardFileOf, cardName } from '../cardName';
 import { Choice } from '../fx/Choice';
 import { LimitSlider } from '../fx/LimitSlider';
 import { KeySteps, type KeyStep } from '../fx/KeySteps';
@@ -62,7 +63,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
         const ok = slhRootPk.toLowerCase() === gen!.slhRootPk.toLowerCase();
         setVerified(ok);
         if (ok) { setWrongCard(''); log('Recovery Card checked. Its SLH-DSA key opens this vault.'); }
-        else miss('That card belongs to a different vault. Choose the one you just saved.');
+        else miss(`That card is ${cardName(slhRootPk)}, and it belongs to another vault. Choose ${called}, the file ${cardFile}.`);
       } catch { miss('That could not be read as a Recovery Card.'); }
   }
   const copyCard = () => { navigator.clipboard?.writeText(cardJson).then(() => setAsText('copied'), () => setAsText('shown')) ?? setAsText('shown'); };
@@ -71,7 +72,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
     if (!wallet || !account) { island.failed('No wallet connected', 'Connect a wallet to deploy the vault.'); return log('Connect a wallet first.'); }
     if (!gen || !verified) return log('Choose your Recovery Card first.');
     setBusy(true);
-    island.pending('Creating the vault', 'Confirm it in your wallet. Then it goes to chain 196.');
+    island.pending('Creating the vault');
     try {
       const hotCap = parseEther(hotCapOkb || '0');
       const skimBps = BigInt(Math.round(Number(skimPct) * 100));
@@ -83,7 +84,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
       const [made] = parseEventLogs({ abi: factoryAbi, eventName: 'VaultCreated', logs: (await pub.waitForTransactionReceipt({ hash })).logs });
       const v = made.args.vault as Address; setVault(v); setWarmUnlocked(true, v); log('Active vault is ' + v, explorerAddr(v));
       setGen({ ...gen, coldSeedHex: 'wiped' }); setQr(''); setCreated(true);
-    } catch (e: any) { log('Create vault failed: ' + e.message); island.failed('Vault not created', reasonOf(e)); } finally { setBusy(false); }
+    } catch (e: any) { log('Create vault failed: ' + reasonOf(e)); island.failed('Vault not created', reasonOf(e)); } finally { setBusy(false); }
   }
 
   // All the steps fold up when the vault is live, so the way on comes into view by itself.
@@ -91,8 +92,8 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
   useEffect(() => { if (created) live.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [created]);
 
   const wiped = gen?.coldSeedHex === 'wiped';
-  const cardFile = `sluice-card-${gen?.slhRootPk.slice(2, 10)}.json`;
-  const cardJson = gen && !wiped ? JSON.stringify({ sluiceColdSeed: gen.coldSeedHex, slhRootPk: gen.slhRootPk }) : '';
+  const cardFile = gen ? cardFileOf(gen.slhRootPk) : '', called = gen ? cardName(gen.slhRootPk) : '';
+  const cardJson = gen && !wiped ? JSON.stringify({ card: called, sluiceColdSeed: gen.coldSeedHex, slhRootPk: gen.slhRootPk }) : '';
   const done = [!!gen, verified, created];
   const next = done.indexOf(false) === -1 ? done.length : done.indexOf(false);
   const open = picked !== null && picked <= next ? picked : next;
@@ -127,10 +128,10 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
       id: 'verify', title: 'Check your card', tone: 'cold', glyph: 'card', done: done[1], disabled: next < 1,
       hint: 'Your Recovery Card was just saved as a file. Pick that file here, so we both know you have it. Nobody can make you another one.',
       content: verified
-        ? <p className="cv-note">The card matches this vault.</p>
+        ? <p className="cv-note">{called} matches this vault.</p>
         : (
           <>
-            <p className="cv-note cv-small">Look in your Downloads folder for <strong className="mono">{cardFile}</strong></p>
+            <p className="cv-note cv-small">Your card is called <b>{called}</b>. Look in your Downloads folder for <strong className="mono">{cardFile}</strong></p>
             <div className="cv-actions cv-lit" data-guide="choose">
               <label className="linkbtn primary cv-file">Choose the card
                 <input className="vh" type="file" accept="application/json,.json"
@@ -187,7 +188,7 @@ export function CreateVault({ wallet, account, vault, setVault, log, setWarmUnlo
             <div className={`cv-key ${gen ? 'is-made' : ''}`}><Model kind={{ bow: 'hex', can: [0, 1, 1, 0, 0] }} within=".cv-key" /><p><b>Everyday key</b>{gen ? 'Made. Your password opens it.' : 'Stays in this browser, behind your password.'}</p></div>
             <div className={`cv-key ${gen ? 'is-made' : ''}`}><Model kind={{ bow: 'plate', can: [0, 0, 1, 1, 1] }} within=".cv-key" /><p><b>Savings key</b>{gen ? 'Made. It is on your card.' : 'Goes on your card. The only one that opens the savings.'}</p></div>
           </div>}
-          <RecoveryTicket className={`cv-ticket ${gen ? '' : 'is-waiting'}`} printed={!!gen} qr={wiped ? undefined : qr} rootPk={gen?.slhRootPk ?? ''}
+          <RecoveryTicket className={`cv-ticket ${gen ? '' : 'is-waiting'}`} printed={!!gen} qr={wiped ? undefined : qr} rootPk={gen?.slhRootPk ?? ''} name={called}
             seed={!gen || wiped ? undefined : gen.coldSeedHex} verified={verified}>
             {created && <CardPicture />}
             {created && <p className="cv-note">Vault created. The cold seed is gone from this browser and lives only on your card.</p>}

@@ -153,7 +153,7 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
     if (!trusted) return island.failed('Another wallet made this vault', 'If you made its card yourself, tick the box above the button.');
     setBusy('fund'); island.pending('Giving the bot OKB', `${fundOkb} OKB into the vault`);
     try { const h = await send(wallet, vault, vaultAbi, 'depositHotNative', [], parseEther(fundOkb || '0')); log(`The bot got ${fundOkb} OKB`, explorerTx(h)); island.mined('The bot has its OKB', h); setDid('funded'); landed(); setPicked(null); }
-    catch (e: any) { log('Funding failed: ' + e.message); island.failed('Funding failed', reasonOf(e)); } finally { setBusy(''); }
+    catch (e: any) { log('Funding failed: ' + reasonOf(e)); island.failed('Funding failed', reasonOf(e)); } finally { setBusy(''); }
   }
   async function register(): Promise<boolean> {
     if (!wallet || !vault) { need(); return false; }

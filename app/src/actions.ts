@@ -1,10 +1,11 @@
-import { keccak256, type Address, type WalletClient } from 'viem';
+import { formatEther, keccak256, type Address, type WalletClient } from 'viem';
 import { privateKeyToAccount, generatePrivateKey, sign, serializeSignature } from 'viem/accounts';
 import {
   factoryAbi, pub, ADDR, PRICE_ONE, vaultAbi, erc20Abi, v2FactoryAbi, v2PairAbi, type Market,
   ENGLISH,
 } from './chain';
 import { remember } from './steps';
+import { txIsland } from './fx/txStore';
 import { KeyMakerLost, keystore } from './keystore';
 
 // ---- ephemeral ECDSA session key (hot, low-trust, deliberately exposable for the honeypot) ----
@@ -56,6 +57,21 @@ async function tryFirst(call: any) {
 // ---- generic write + wait ----
 // `gas` is an explicit limit: passing it makes viem/OKX SKIP eth_estimateGas, which some wallets botch on the
 // 5.3 KB (ML-DSA) / 7.9 KB (SLH-DSA) PQ calldata. We measured real usage on mainnet and buffer ~2x here.
+/* What the wallet has to show, said before it opens. Wallets warn about contracts they do not know, and every vault is new. So nobody
+   should have to guess: here is the address and the amount, and if the wallet shows anything else, the answer is no. */
+const inWallet = (to: Address, value = 0n) => {
+  const now = txIsland.get(); if (now?.phase !== 'pending') return;
+  txIsland.show({ ...now, at: 'wallet', detail: `Confirm it in your wallet. It must go to ${to.slice(0, 6)}…${to.slice(-4)} and send ${value ? `${formatEther(value)} OKB` : 'no OKB, only the fee'}. Wallets can warn about a new contract. If the address or the amount is different, press Cancel.` });
+};
+const onItsWay = () => { const now = txIsland.get(); if (now?.phase === 'pending') txIsland.show({ ...now, at: 'chain', detail: 'Sent. X Layer takes a second or two.' }); };
+/* A wallet with too little OKB fails in words nobody understands. Say it here, with both numbers. */
+async function enough(who: Address, value = 0n, gas = 60_000n) {
+  const got = await Promise.race([Promise.all([pub.getBalance({ address: who }), pub.getGasPrice()]), new Promise<null>((go) => setTimeout(() => go(null), 4000))]).catch(() => null);
+  if (!got) return;   // X Layer did not answer: the wallet decides
+  const need = value + gas * got[1], short = (v: bigint) => Number(formatEther(v)).toLocaleString('en', { maximumSignificantDigits: 3, maximumFractionDigits: 8 });
+  if (got[0] < need) throw new Error(`Your wallet has ${short(got[0])} OKB on X Layer, and this needs about ${short(need)}.`);
+}
+
 /** The block of the last transaction sent from this page, while it is fresh. Readings start from there (see keepReading). */
 let landed = { block: 0n, when: 0 };
 export const justLanded = (): bigint | undefined => Date.now() - landed.when < 20_000 ? landed.block : undefined;
@@ -63,10 +79,13 @@ export const justLanded = (): bigint | undefined => Date.now() - landed.when < 2
 export async function send(
   wallet: WalletClient, address: Address, abi: any, functionName: string, args: any[], value?: bigint, gas?: bigint, doomed = false,
 ): Promise<`0x${string}`> {
+  await enough(wallet.account!.address, value, gas);
   if (!doomed) await tryFirst({ address, abi, functionName, args, value, gas, account: wallet.account! });
   // Somebody can change the network in the wallet after connecting. Ask for X Layer again before anything is signed.
   if ((await wallet.getChainId().catch(() => 196)) !== 196) await wallet.switchChain({ id: 196 });
+  inWallet(address, value);
   const hash = await wallet.writeContract({ address, abi, functionName, args, value, gas, account: wallet.account!, chain: wallet.chain });
+  onItsWay();
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') {
     // Ask the chain why, at the block it failed in, so the person reads a reason and not just "reverted".

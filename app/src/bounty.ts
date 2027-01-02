@@ -54,7 +54,7 @@ async function factsIn(vault: Address, hash: Hex): Promise<Fact[]> {
   return out;
 }
 
-export type Progress = { vault: Address | null; done: Partial<Record<StepId, { at: number; hash?: Hex }>>; count: number; day2: number | null; now: number; saved?: bigint };
+export type Progress = { vault: Address | null; done: Partial<Record<StepId, { at: number; hash?: Hex }>>; count: number; day2: number | null; now: number; saved?: bigint; /** This browser never saw a step of this wallet, and it has a vault. */ blank?: boolean };
 function judge(vault: Address, facts: Fact[], now: number): Progress {
   const f = [...facts].sort((a, b) => a.at - b.at), first = (event: string, from = 0, side?: number) => f.find((x) => x.event === event && x.at >= from && (side === undefined || x.side === side));
   const sold = first('Swapped', 0, 1), day2 = sold ? sold.at + WAIT : null, later = (event: string, side?: number) => (day2 === null ? undefined : first(event, day2, side));
@@ -74,23 +74,32 @@ export async function readProgress(account: Address): Promise<Progress> {
     const p = judge(v, (await Promise.all(sentTo(v).map((h) => factsIn(v, h as Hex)))).flat(), now);
     if (p.count >= best.count) best = p;
   }
-  return best;
+  return { ...best, blank: vaults.length > 0 && !sentTo(ADDR.factory).length && vaults.every((v) => !sentTo(v).length) };
 }
 
-/* For someone who changed browser: read the vault's whole life from X Layer, 100 blocks at a time. */
-export async function findSteps(vault: Address, tell: (percent: number) => void): Promise<number> {
-  const head = await pub.getBlockNumber();
-  let lo = head - 700_000n > 0n ? head - 700_000n : 0n, hi = head;   // eight days is longer than the bounty
-  while (lo < hi) { const mid = (lo + hi) / 2n, code = await pub.getCode({ address: vault, blockNumber: mid }); if (code && code !== '0x') hi = mid; else lo = mid + 1n; }
-  const start = lo, found = new Set<string>();
-  for (let at = start; at <= head; at += 1000n) {
-    const parts = Array.from({ length: 10 }, (_, i) => at + BigInt(i) * 100n).filter((b) => b <= head);
-    const logs = (await Promise.all(parts.map((fromBlock) => pub.getLogs({ address: vault, fromBlock, toBlock: fromBlock + 99n > head ? head : fromBlock + 99n })))).flat();
-    for (const l of logs) found.add(l.transactionHash);
-    tell(Math.min(100, Math.round((Number(at - start + 1000n) / Number(head - start + 1n)) * 100)));
-  }
-  if (found.size) remember(vault, ...found);
-  return found.size;
+/* For someone who changed browser. Every step is a transaction of their own wallet, and X Layer knows how many of those there were
+   at any block. So halve the time between "none yet" and "all of them" until each one is found, and read only those blocks. */
+export class TooMany extends Error {}
+const OPENED = 79_898_568n;   // no vault of this factory is older
+export async function findSteps(account: Address, tell: (percent: number) => void): Promise<number> {
+  const [vaults, head] = await Promise.all([pub.readContract({ address: ADDR.factory, abi: factoryAbi, functionName: 'vaultsOf', args: [account] }) as Promise<Address[]>, pub.getBlockNumber()]), mine = vaults.slice(-6);
+  if (!mine.length) return 0;
+  let busy = 0, over = false; const queue: (() => void)[] = [];   // six questions at a time: X Layer turns away a browser that asks too much
+  const calmly = async <T,>(f: () => Promise<T>) => { if (busy >= 6) await new Promise<void>((go) => queue.push(go)); busy++; try { if (over) throw new Error('The search stopped.'); return await f(); } catch (e) { over = true; throw e; } finally { busy--; queue.shift()?.(); } };
+  const sent = (blockNumber: bigint) => calmly(() => pub.getTransactionCount({ address: account, blockNumber })), blocks: bigint[] = [];
+  const [from, to] = await Promise.all([sent(OPENED), sent(head)]), all = to - from;
+  if (all > 300) throw new TooMany('This wallet sent too many transactions to look through.');
+  let done = 0; const found = (n: number) => { done += n; tell(Math.min(99, Math.round((done / Math.max(1, all * 2)) * 100))); };
+  const split = async (lo: bigint, hi: bigint, a: number, b: number): Promise<void> => {
+    if (a === b) return;
+    if (hi - lo === 1n) { blocks.push(hi); found(b - a); return; }
+    const mid = (lo + hi) / 2n, m = await sent(mid);
+    await Promise.all([split(lo, mid, a, m), split(mid, hi, m, b)]);
+  };
+  await split(OPENED, head, from, to);
+  const logs = (await Promise.all(blocks.map((n) => calmly(() => pub.getLogs({ address: mine, fromBlock: n, toBlock: n })).then((l) => { found(1); return l; })))).flat();
+  for (const v of mine) { const of = logs.filter((l) => l.address.toLowerCase() === v.toLowerCase()).map((l) => l.transactionHash); if (of.length) remember(v, ...of); }
+  return logs.length;
 }
 
 /** Day 2 has to open before the reports close. True when it no longer can for this person. */

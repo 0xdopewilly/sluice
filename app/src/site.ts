@@ -149,10 +149,20 @@ export function decodeErr(e: any): string {
 }
 /* True only when the vault itself said no, and not a wallet or the network. */
 export const vaultSaidNo = (e: any) => decodeErr(e) in WHY;
+/* What wallets and networks say when they are stuck, in words a person can act on. */
+const STUCK: [RegExp, string][] = [
+  [/insufficient funds|insufficient balance for transfer|exceeds the balance of the account|gas required exceeds allowance/i, 'Your wallet does not have enough OKB on X Layer for this. Add a little and try again.'],
+  [/already pending|-32002/i, 'Your wallet is still waiting for an answer from you. Open it, answer there, and try again.'],
+  [/malicious|deceptive|suspicious/i, 'Your wallet stopped this because it sees a risk. It can do that with a contract it does not know yet, and every vault is a new contract. Compare the address in your wallet with the one on this page before you try again.'],
+  [/status: 4(03|29)|too many requests|rate limit|request could not be satisfied/i, 'X Layer is turning away questions right now. Wait a minute. If your wallet shows it as sent, do not press again.'],
+  [/timed? ?out|took too long|failed to fetch|http request failed/i, 'X Layer did not answer in time. If your wallet shows it as sent, do not press again. If not, try again.'],
+  [/nonce (is )?too|invalid nonce/i, 'Your wallet and X Layer do not agree on what was sent before. Wait a minute and try again.'],
+  [/internal (json-rpc )?error|unknown rpc error|-32603/i, 'Your wallet could not send it and did not say why. Close its other windows and try again.'],
+];
 /* The same thing as a sentence. */
 export const sayErr = (e: any) => {
   if (/user rejected|denied/i.test(text(e))) return 'You declined it in the wallet.';
   if (/does not match the target chain/i.test(text(e))) return 'Your wallet is on another network. Switch it to X Layer, then try again.';
   if (/UniswapV2: K\b/.test(text(e))) return 'This coin traded its own tax in the middle of the sale, so the pool refused it. Nothing was sold. Try again in a while, or take the coin out with your Recovery Card.';
-  const name = decodeErr(e); return WHY[name] ?? name;
+  const name = decodeErr(e); return WHY[name] ?? STUCK.find(([re]) => re.test(text(e)))?.[1] ?? name;
 };

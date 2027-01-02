@@ -606,15 +606,17 @@ export function TxIsland(props: TxIslandProps = {}): JSX.Element | null {
   useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
   const canOpen = !!view && !leaving && !!(view.detail || view.href);
-  const open = canOpen && (forcedOpen ?? (hover || focusIn || pinned));
+  /* What to check in the wallet, and why something failed, must be read without pressing anything. While the guide is on, its card says it. */
+  const looking = hover || focusIn || pinned, tells = !!view?.detail && (view.at === 'wallet' || view.phase === 'failed') && !document.body.classList.contains('is-guided');
+  const open = canOpen && (forcedOpen ?? (looking || tells));
   const terminal = !!now && isTerminal(now.phase);
 
   /* mined, failed and blocked leave by themselves; looking at one holds it */
   useEffect(() => {
-    if (controlled || !now || !terminal || open || dismissAfter <= 0) return;
-    const id = window.setTimeout(() => txIsland.hide(), dismissAfter / speed);
+    if (controlled || !now || !terminal || forcedOpen || looking || dismissAfter <= 0) return;
+    const id = window.setTimeout(() => txIsland.hide(), (tells ? dismissAfter * 2 : dismissAfter) / speed);   // a reason takes longer to read
     return () => window.clearTimeout(id);
-  }, [controlled, now, terminal, open, dismissAfter, speed]);
+  }, [controlled, now, terminal, forcedOpen, looking, tells, dismissAfter, speed]);
 
   const onHover = (on: boolean) => {
     window.clearTimeout(hoverTimer.current);

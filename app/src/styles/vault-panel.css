@@ -7,6 +7,8 @@
 .vp p.cv-error { color: var(--danger); }
 .vp-id { display: grid; gap: var(--s-2); font-size: var(--t-body); }
 .vp-id > strong { font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.1; text-transform: uppercase; }
+.vp .vp-its { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.vp-its b { color: var(--ink); font-weight: 600; }
 .vp-id select { min-height: 3rem; color: var(--ink); text-overflow: ellipsis; }
 
 /* the bot */

@@ -38,7 +38,7 @@
 .bt-done summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-family: var(--f-display); font-weight: 700; font-size: var(--t-xl); }
 .bt-done li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; padding: var(--s-3) var(--s-5); color: var(--dim); font-size: var(--t-body); }
 .bt-done svg { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); fill: none; stroke: var(--accent-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.bt-look button { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent-text); font: inherit; text-decoration: underline; text-underline-offset: .1875rem; text-transform: none; letter-spacing: 0; }
+.bt-look button, .bt-same { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent-text); font: inherit; text-decoration: underline; text-underline-offset: .1875rem; text-transform: none; letter-spacing: 0; }
 
 .bt-report { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s-6) var(--s-8); align-items: start; scroll-margin-top: var(--nav-clear); }
 .bt-report > div { display: grid; gap: var(--s-4); justify-items: start; }
@@ -100,6 +100,7 @@
 .bt-remind { margin: 0; }
 .bt-count { display: flex; align-items: center; gap: var(--s-3); color: var(--dim); font-size: var(--t-body); }
 .bt-count .fx-ring { width: 2.5rem; height: 2.5rem; }
+.bt-back { padding: var(--s-4); border-radius: var(--r-md, 1rem); background: var(--card-2); color: var(--ink); }
 .bt-late { padding: var(--s-4); border-radius: var(--r-md, 1rem); background: var(--card-2); color: var(--ink); }
 .bt-rules dd ul { display: grid; gap: var(--s-2); margin: 0; padding-left: 1.1rem; }
 .bt-phone { display: grid; gap: var(--s-3); justify-items: start; padding: var(--s-4); border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--accent); }

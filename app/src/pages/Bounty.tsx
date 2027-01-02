@@ -2,14 +2,16 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { OpenInWallet, useNoWallet } from '../fx/CopyLink';
 import { Scan } from '../fx/Scan';
 import { type Address, formatEther } from 'viem';
-import { explorerAddr, explorerTx } from '../chain';
+import { explorerAddr, explorerTx, pub, vaultAbi } from '../chain';
+import { loadWarmBlob } from '../keystore';
 import { send } from '../actions';
-import { STEPS, bountyAbi, findSteps, readEntry, readPot, readWinners, sayBounty, saveTester, tooLate, type Entry, type StepId, type Winners } from '../bounty';
+import { STEPS, TooMany, bountyAbi, readEntry, readPot, readWinners, sayBounty, saveTester, tooLate, type Entry, type StepId, type Winners } from '../bounty';
 import { seal } from '../seal';
 import { island } from '../console/tx';
 import { BOUNTY, sayErr } from '../site';
 import { StepRing } from '../fx/StepRing';
 import { Remind } from '../console/Remind';
+import { keepReading } from '../console/keepReading';
 import { setGuided } from '../guided';
 import { useTester, when } from '../useTester';
 import type { BountyProps } from './load';
@@ -120,6 +122,16 @@ function Join({ onJoin }: { onJoin: () => void }) {
   );
 }
 
+/* Is the everyday key of this vault in another browser? */
+function useKeyAway(vault: Address | null) {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    setAway(false);
+    if (vault) return keepReading((at) => pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash', blockNumber: at }), (h) => setAway(!loadWarmBlob(h as string)), true);
+  }, [vault]);
+  return away;
+}
+
 const RULES: [string, ReactNode][] = [
   ['Who gets paid', `${BOUNTY.winners} people get $${BOUNTY.prize} each, paid in USDT0 on X Layer. Everyone else gets our thanks and no money, so join only if you are fine with that. If fewer than ${BOUNTY.winners} reports are useful, we pay fewer people.`],
   ['What wins', 'A report that helps us fix something. A bad review can win. Praise does not help you.'],
@@ -132,9 +144,9 @@ const RULES: [string, ReactNode][] = [
 ];
 
 export function BountyPage({ wallet, account, connect, open }: BountyProps) {
-  const { tester, progress, next, waiting, failed, reload } = useTester(account);
+  const { tester, progress, next, waiting, failed, finding, find } = useTester(account, true), away = useKeyAway(progress?.vault ?? null);
   const [entry, setEntry] = useState<Entry | null>(null), [win, setWin] = useState<Winners | null>(null);
-  const [looking, setLooking] = useState<number | null>(null), [looked, setLooked] = useState(''), [peek, setPeek] = useState(false), [more, setMore] = useState(false);
+  const [looked, setLooked] = useState(''), [peek, setPeek] = useState(false), [more, setMore] = useState(false);
   const refresh = () => readEntry(account).then(setEntry, () => {});
   const [pot, setPot] = useState<{ usd: number; reports: number } | null>(null);
   useEffect(() => { let on = true, t = 0; const ask = (left: number) => readPot().then((p) => on && setPot(p), () => { if (on && left) t = window.setTimeout(() => ask(left - 1), left > 2 ? 800 : 4000); }); ask(3); return () => { on = false; clearTimeout(t); }; }, [entry?.reported, entry?.claimed]);
@@ -144,9 +156,8 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
   const n = progress?.count ?? 0, closed = Date.now() > BOUNTY.reportsEnd, all = !!progress && !next, late = !all && tooLate(progress);
   const mine = account && win?.published ? win.winners[account.toLowerCase()] : undefined;
   async function look() {
-    if (!progress?.vault) return;
-    setLooking(0); setLooked('');
-    try { const f = await findSteps(progress.vault, setLooking); await reload(); setLooked(f ? '' : 'X Layer has no steps for this vault yet.'); } catch { setLooked('X Layer did not answer. Try again in a minute.'); } finally { setLooking(null); }
+    setLooked('');
+    try { setLooked((await find()) ? '' : 'X Layer has no steps for this vault yet.'); } catch (e) { setLooked(e instanceof TooMany ? 'This wallet has sent too many transactions to look through here. Your steps still count on X Layer.' : 'X Layer did not answer. Try again in a minute.'); }
   }
   // The guide's last button lands on the form itself.
   const form = tester && account && all && !entry?.reported;
@@ -172,15 +183,18 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
           </dl>
           {BOUNTY.contract && <p className="bt-pot">The prize money is locked in <Scan href={explorerAddr(BOUNTY.contract)}>this contract</Scan>. {pot && <>It holds {pot.usd} USDT0. {pot.reports === 0 ? 'Nobody has sent a report yet.' : `${pot.reports} ${pot.reports === 1 ? 'report' : 'reports'} so far.`} </>}Reports {closed ? 'closed' : 'close'} on {BOUNTY.closes}.</p>}
           {late && !closed && <p className="bt-late" role="status">It is too late to start now. The test takes two days, and day 2 would open after the reports close.</p>}
+          {!tester && !closed && n > 1 && <p className="bt-back" role="status"><b>Welcome back.</b> X Layer has {n} of your steps. Type the same X handle to go on.</p>}
+          {away && !all && !closed && finding === null && n > 1 && <p className="bt-back" role="status"><b>Your steps are safe, and so is your vault.</b> Its key stays in the browser you made it in, so it is easiest to finish there. If that browser is gone, your Recovery Card makes a new key here.</p>}
           {!tester ? !closed && !late && <Join onJoin={() => open('create')} /> : <p className="bt-who">You joined as <strong>@{tester.x}</strong></p>}
           {tester && !account && <button className="primary bt-connect" onClick={connect}>Connect your wallet</button>}
+          {!tester && !closed && !account && <p>Started in another browser? <button type="button" className="bt-same" onClick={connect}>Connect the same wallet</button> and your steps come back.</p>}
           {!tester && <p>New to this? <a href="#/rob">Rob our vault first</a>. It is free and needs no wallet.</p>}
         </div>
 
         <div className="bt-card">
           <header>
-            <div><h2>{all ? 'All nine are done' : waiting ? 'Day 1 is done' : 'Nine steps over two days'}</h2><p role="status">{failed ? 'X Layer did not answer. This page tries again when you come back to it.' : waiting ? `Day 2 opens for you on ${when(progress!.day2!)}.` : `${n} of ${STEPS.length} done`}</p></div>
-            <StepRing done={n} of={STEPS.length} />
+            <div><h2>{all ? 'All nine are done' : waiting ? 'Day 1 is done' : 'Nine steps over two days'}</h2><p role="status">{failed && !progress ? 'X Layer did not answer. Asking again, and your steps are safe.' : finding !== null ? `You did some of these in another browser. Finding them on X Layer, ${finding}%.` : waiting ? `Day 2 opens for you on ${when(progress!.day2!)}.` : tester && !account ? 'Connect your wallet to see how far you are.' : account && !progress ? 'Reading your steps from X Layer.' : `${n} of ${STEPS.length} done`}</p></div>
+            <StepRing done={finding !== null ? 0 : n} of={STEPS.length} />
           </header>
           {waiting && <p className="bt-remind"><Remind at={progress!.day2!} /></p>}
           {left.length > 0 && <ol className="bt-left">
@@ -196,7 +210,7 @@ export function BountyPage({ wallet, account, connect, open }: BountyProps) {
             <summary>Completed ({finished.length})</summary>
             <ul>{finished.map((s) => <li key={s.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg><span>{s.title}</span>{proof(s.id)}</li>)}</ul>
           </details>}
-          {progress?.vault && !all && <p className="bt-look">{looking !== null ? `Looking through X Layer, ${looking}%` : <>Did a step on another device? <button type="button" onClick={look}>Look for it on X Layer</button></>} {looked}</p>}
+          {progress?.vault && !all && <p className="bt-look">{finding !== null ? `Looking through X Layer, ${finding}%` : <>Did a step on another device? <button type="button" onClick={look}>Look for it on X Layer</button></>} {looked}</p>}
         </div>
       </section>
 

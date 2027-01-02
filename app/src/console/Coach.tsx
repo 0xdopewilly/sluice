@@ -56,7 +56,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
   at: ReturnType<typeof useTester>; account: Address | null; connect: () => void; tab: ConsoleTab; setTab: (t: ConsoleTab) => void; vault: Address | null; setVault: (v: Address) => void;
   /** Both turn the guide off: where the card makes a new key, and the Withdraw screen. */ toKey: () => void; toWithdraw: () => void;
 }) {
-  const { tester, progress, next, waiting, failed } = at;
+  const { tester, progress, next, waiting, failed, finding } = at;
   const noWallet = useNoWallet(), calm = useReducedMotion() ?? false, tx = useSyncExternalStore(txIsland.subscribe, txIsland.get), desk = useSyncExternalStore((f) => { wide.addEventListener('change', f); return () => wide.removeEventListener('change', f); }, () => wide.matches);
   const [read, setRead] = useState<Record<string, true>>({}), [mark, setMark] = useState<{ el: HTMLElement; id: Mark } | null>(null), [slow, setSlow] = useState(false), [dead, setDead] = useState(false), [moved, setMoved] = useState(false), [stuck, setStuck] = useState(false), [remake, setRemake] = useState<Address | null>(null);
   const [cheer, setCheer] = useState<StepId | null>(null), [purse, setPurse] = useState<bigint | null>(null), [look, setLook] = useState(0), [nudge, setNudge] = useState(0), [copied, setCopied] = useState(false);
@@ -66,7 +66,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
   useEffect(() => {
     if (!progress) return;
     const was = had.current, done = Object.keys(progress.done); had.current = { who: account, done };
-    if (!was || was.who !== account) return;
+    if (!was || was.who !== account || finding !== null) return;   // steps from another browser come back quietly
     const fresh = STEPS.filter((s) => done.includes(s.id) && !was.done.includes(s.id)).at(-1);
     if (fresh) setCheer(fresh.id);
   }, [progress, account]);
@@ -89,7 +89,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
     return () => { on = false; clearInterval(t); };
   }, [account, step?.id, short, look]);
 
-  const hello = !!tester && n === 0 && !read.hello, plain = !account || hello || !progress || short || !step || !!cheer;
+  const hello = !!tester && n === 0 && !read.hello, plain = !account || hello || !progress || finding !== null || short || !step || !!cheer;
   // Which control is next? The screens say so themselves; this only listens.
   useEffect(() => {
     setMark(null); setSlow(false); setStuck(false);
@@ -170,6 +170,7 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
     key = 'connect'; title = 'Connect your wallet'; say = 'Use one with a little OKB on X Layer. If it asks to add X Layer, say yes. On a phone, open this site in the browser inside your wallet app.';
     act = <button className="primary" onClick={connect}>Connect wallet</button>;
   } else if (!progress) { key = 'reading'; title = failed ? 'X Layer did not answer' : 'Reading X Layer'; say = failed ? 'Check your connection. Then try again.' : 'Looking for the steps you already did.'; if (failed) act = <button className="primary" onClick={at.reload}>Try again</button>;
+  } else if (finding !== null) { key = 'finding'; title = 'Finding your steps'; say = `You did some of them in another browser. X Layer has them all. ${finding}%`;
   } else if (cheer) { key = `done-${cheer}`; title = DONE[cheer]; say = tester ? `${n} of ${STEPS.length} steps. X Layer has it on record.` : 'X Layer has it on record.';
   } else if (!step) {
     if (tester && !next) { key = 'end'; title = 'All nine steps are done'; say = 'Your OKB is back with you. One thing is left: tell us what you really think.'; act = <button className="primary" onClick={() => { setGuided(false); go('/bounty/report'); }}>Write the report</button>; }
@@ -192,14 +193,14 @@ export function Coach({ at, account, connect, tab, setTab, vault, setVault, toKe
     if (moved && mark.id === 'register') { key += '-moved'; title = 'The price moved'; say = 'This coin left the price range you signed, so the vault protects you and refuses. Start the bot again to sign a new range.'; }
     if (mark.el.querySelector('.warm')) say = `Type your vault password first. ${say}`;   // the field is there only while the key is locked
     if (landed) { key = 'landed'; title = 'It went through'; say = 'Reading it back from X Layer.'; act = null; }
-    if (busy && tx) { key = `busy-${tx.phase}`; title = tx.phase === 'signing' ? 'Signing' : 'Look at your wallet'; say = tx.phase === 'signing' ? 'Your browser is making the post-quantum signature. Keep this page open.' : 'Confirm it there. If you do not see a window, click the wallet icon at the top of your browser. Then X Layer takes a second or two.'; act = null; }
+    if (busy && tx) { key = `busy-${tx.phase}`; title = tx.phase === 'signing' ? 'Signing' : tx.at === 'chain' ? 'It is on its way' : 'Look at your wallet'; say = tx.phase === 'signing' ? 'Your browser is making the post-quantum signature. Keep this page open.' : tx.at === 'chain' ? 'X Layer takes a second or two.' : <>{tx.at === 'wallet' ? tx.detail : 'Confirm it in your wallet.'} If you do not see a window, click the wallet icon at the top of your browser.</>; act = null; }
   }
 
   return createPortal(
     <div className={`coach ${mark && !plain ? 'has-light' : ''} ${desk ? '' : 'is-phone'}`}>
       {mark && !plain ? <motion.div className="coach-light" style={{ x, y, width: w, height: h }}><i key={nudge} className={nudge ? 'is-nudged' : ''} /></motion.div> : <div className="coach-dim" />}
       <motion.section ref={card} className="coach-card" style={mark && !plain && desk ? { x: cx, y: cy } : undefined} aria-label="Guide">
-        <header><StepRing done={tester ? n : Math.min(n, 5)} of={tester ? STEPS.length : 5} /><span>{step ? day : tester ? `${n} of ${STEPS.length} done` : 'Guide'}</span><button type="button" className="coach-off" onClick={() => setGuided(false)}>Hide the guide</button></header>
+        <header><StepRing done={finding !== null ? 0 : tester ? n : Math.min(n, 5)} of={tester ? STEPS.length : 5} /><span>{finding !== null ? 'Your steps' : step ? day : tester ? `${n} of ${STEPS.length} done` : 'Guide'}</span><button type="button" className="coach-off" onClick={() => setGuided(false)}>Hide the guide</button></header>
         <div key={key} className="coach-say" role="status"><h2>{title}</h2>{say && <p>{say}</p>}</div>
         {wrong && tx && mark && <p className="coach-bad" role="alert">{tx.title}. {tx.detail}{moved ? '' : ' You can press it again.'}</p>}
         {act && <div className="coach-act">{act}</div>}

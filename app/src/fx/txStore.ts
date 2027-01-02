@@ -8,6 +8,8 @@ export type TxIslandState = {
   href?: string;
   /** Name of the explorer the link opens. Default "Explorer". */
   linkLabel?: string;
+  /** While it is pending: is the wallet asking, or is it on its way to X Layer? */
+  at?: 'wallet' | 'chain';
 };
 
 /* ------------------------------------------------------------------ store */

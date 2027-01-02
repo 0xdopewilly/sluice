@@ -38,6 +38,8 @@ export type RecoveryTicketProps = {
       not jump when it does. Default true. false shows the slot alone. */
   tray?: boolean;
   className?: string;
+  /** What this card is called, such as Copper Falcon. Made from its public key. */
+  name?: string;
 };
 
 type Phase = 'idle' | 'feeding' | 'out' | 'retracting';
@@ -80,7 +82,7 @@ function Hex({ groups, clamp }: { groups: string[]; clamp: 'seed' | 'key' }) {
 }
 
 export function RecoveryTicket({
-  printed, qr, rootPk, seed, verified = false, children, tray = true, className,
+  printed, qr, rootPk, seed, verified = false, children, tray = true, className, name,
 }: RecoveryTicketProps): JSX.Element {
   const reduced = useReducedMotion() ?? false;
   const titleId = useId();
@@ -279,8 +281,8 @@ export function RecoveryTicket({
                     <span>Sluice</span>
                     <span>X Layer 196</span>
                   </div>
-                  <div className="fx-recoveryticket-title">Quantum Recovery Card</div>
-                  <div className="fx-recoveryticket-lede">Only this card opens the cold chamber.</div>
+                  <div className="fx-recoveryticket-title">{name || 'Quantum Recovery Card'}</div>
+                  <div className="fx-recoveryticket-lede">{name ? 'Quantum Recovery Card. Only this one opens the savings of its vault.' : 'Only this card opens the cold chamber.'}</div>
 
                   <div className={`fx-recoveryticket-field${wiped ? ' is-wiped' : ''}`}>
                     <div className="fx-recoveryticket-field-head fx-recoveryticket-micro">

@@ -1,5 +1,6 @@
 import { txIsland } from '../fx/txStore';
 import { explorerTx } from '../links';
+import { sayErr } from '../site';
 
 /* One voice for every transaction in the console. Each screen calls these at
    the matching moment of its handler, so the island under the nav always tells
@@ -16,7 +17,7 @@ export const island = {
   signing(title: string, detail?: string) {
     txIsland.show({ phase: 'signing', title, detail });
   },
-  pending(title: string, detail = 'Broadcasting to chain 196') {
+  pending(title: string, detail = 'Your wallet opens next') {
     txIsland.show({ phase: 'pending', title, detail });
   },
   mined(title: string, hash?: string, detail = 'Mined on X Layer') {
@@ -33,9 +34,5 @@ export const island = {
   },
 };
 
-/* A user-facing sentence for an error thrown by a wallet or a contract call. */
-export function reasonOf(e: unknown): string {
-  const s = String((e as { shortMessage?: string })?.shortMessage || (e as Error)?.message || e);
-  if (/user rejected|denied/i.test(s)) return 'You declined it in the wallet';
-  return s.slice(0, 140);
-}
+/* A sentence for an error thrown by a wallet or a contract call. */
+export const reasonOf = sayErr;
