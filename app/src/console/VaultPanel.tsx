@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { type Address, formatUnits } from 'viem';
 import { ADDR, explorerAddr, pub, vaultAbi } from '../chain';
+import { keepReading } from './keepReading';
 import { balanceOf, vaultsMadeBy, vaultsOfCard } from '../actions';
 import { keystore, loadWarmBlob } from '../keystore';
 import { island } from './tx';
@@ -26,12 +27,12 @@ const TICKS = 24;
 const when = (s: number) => new Date(s * 1000).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 const left = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`; };
 
-async function readMine(who: Address): Promise<Mine[]> {
-  const all = await vaultsMadeBy(who);
+async function readMine(who: Address, block?: bigint): Promise<Mine[]> {
+  const all = await vaultsMadeBy(who, block);
   const rows = await Promise.all(all.map(async (at, i) => {
     const [hash, root, okb] = await Promise.all([
-      pub.readContract({ address: at, abi: vaultAbi, functionName: 'mldsaPkHash' }) as Promise<string>,
-      pub.readContract({ address: at, abi: vaultAbi, functionName: 'slhRootPk' }) as Promise<string>, balanceOf(ADDR.wokb as Address, at),
+      pub.readContract({ address: at, abi: vaultAbi, functionName: 'mldsaPkHash', blockNumber: block }) as Promise<string>,
+      pub.readContract({ address: at, abi: vaultAbi, functionName: 'slhRootPk', blockNumber: block }) as Promise<string>, balanceOf(ADDR.wokb as Address, at, block),
     ]);
     return { at, n: i + 1, okb, here: !!loadWarmBlob(hash), root: root.toLowerCase() };
   }));
@@ -46,9 +47,8 @@ export function VaultPanel({ account, vault, setVault, connect, log, money, info
 }) {
   const [mine, setMine] = useState<Mine[] | null>(null), [note, setNote] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState(false);
   useEffect(() => {
-    let on = true; setMine(null);
-    if (account) readMine(account).then((m) => on && setMine(m), () => {});
-    return () => { on = false; };
+    setMine(null);
+    if (account) return keepReading((at) => readMine(account, at), setMine, true);
   }, [account, vault]);
 
   const [key, setKey] = useState<WalletKey | null>(null);   // does the connected wallet still use its old key?

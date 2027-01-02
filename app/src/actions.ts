@@ -5,7 +5,7 @@ import {
   ENGLISH,
 } from './chain';
 import { remember } from './steps';
-import { keystore } from './keystore';
+import { KeyMakerLost, keystore } from './keystore';
 
 // ---- ephemeral ECDSA session key (hot, low-trust, deliberately exposable for the honeypot) ----
 const SK = 'sluice.sessionKey';
@@ -29,7 +29,9 @@ export async function signOrder(vault: Address, order: Order, pk = getSessionKey
     transaction that can only fail, so it is locked instead and the person is asked for the right password. */
 export async function signWarm(vault: Address, digest: string) {
   const [want, made] = await Promise.all([
-    pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash' }) as Promise<string>, keystore.signML(digest),
+    pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash' }) as Promise<string>, keystore.signML(digest).catch((e) => {   // the key maker went away, and the open key with it
+      throw e instanceof KeyMakerLost || /keystore is locked/.test(String(e?.message)) ? new WrongKey('The key closed by itself. Type your vault password and try again.') : e;
+    }),
   ]);
   if (keccak256(made.pk).toLowerCase() === want.toLowerCase()) return made;
   await keystore.lock();
@@ -54,6 +56,10 @@ async function tryFirst(call: any) {
 // ---- generic write + wait ----
 // `gas` is an explicit limit: passing it makes viem/OKX SKIP eth_estimateGas, which some wallets botch on the
 // 5.3 KB (ML-DSA) / 7.9 KB (SLH-DSA) PQ calldata. We measured real usage on mainnet and buffer ~2x here.
+/** The block of the last transaction sent from this page, while it is fresh. Readings start from there (see keepReading). */
+let landed = { block: 0n, when: 0 };
+export const justLanded = (): bigint | undefined => Date.now() - landed.when < 20_000 ? landed.block : undefined;
+
 export async function send(
   wallet: WalletClient, address: Address, abi: any, functionName: string, args: any[], value?: bigint, gas?: bigint, doomed = false,
 ): Promise<`0x${string}`> {
@@ -67,6 +73,7 @@ export async function send(
     const why = await pub.simulateContract({ address, abi, functionName, args, value, account: wallet.account!, blockNumber: r.blockNumber }).then(() => new Error(`${functionName} reverted`), (e) => e);
     throw Object.assign(why, { txHash: hash });
   }
+  landed = { block: r.blockNumber, when: Date.now() };
   remember(address, hash);
   return hash;
 }
@@ -122,14 +129,14 @@ export async function tokenMeta(token: Address): Promise<{ symbol: string; decim
   } catch { return { symbol: '???', decimals: 18 }; }
 }
 
-export async function balanceOf(token: Address, who: Address) {
-  return pub.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [who] }) as Promise<bigint>;
+export async function balanceOf(token: Address, who: Address, at?: bigint) {
+  return pub.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [who], blockNumber: at }) as Promise<bigint>;
 }
 
 // ---- finding a vault again, on a browser that did not make it. Both factories count: the first one made the public vault. ----
 const MAKERS = [ADDR.firstFactory, ADDR.factory] as Address[];
-export async function vaultsMadeBy(who: Address): Promise<Address[]> {
-  const lists = await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'vaultsOf', args: [who] })));
+export async function vaultsMadeBy(who: Address, at?: bigint): Promise<Address[]> {
+  const lists = await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'vaultsOf', args: [who], blockNumber: at })));
   return lists.flat() as Address[];   // oldest first
 }
 /** The vaults a Recovery Card opens, whichever wallet made them, the oldest first. Each vault shows the card's public key, and
@@ -160,7 +167,7 @@ async function isOlder(a: Address, b: Address): Promise<boolean> {
   throw new Error('Both vaults were made in the same block.');
 }
 /** Did some other wallet make this vault? */
-export const madeByAnother = async (who: Address, vault: Address) => !(await vaultsMadeBy(who)).some((v) => v.toLowerCase() === vault.toLowerCase());
+export const madeByAnother = async (who: Address, vault: Address, at?: bigint) => !(await vaultsMadeBy(who, at)).some((v) => v.toLowerCase() === vault.toLowerCase());
 export async function isOurVault(vault: Address): Promise<boolean> {
   return (await Promise.all(MAKERS.map((address) => pub.readContract({ address, abi: factoryAbi, functionName: 'isVault', args: [vault] })))).some(Boolean);
 }

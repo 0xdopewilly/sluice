@@ -6,12 +6,15 @@ let answered = false;   // has this worker ever said anything?
 let seq = 0;
 const pending = new Map<number, { resolve: (v: any) => void; reject: (e: any) => void }>();
 
+/** The key maker is gone. That says nothing about the password. */
+export class KeyMakerLost extends Error {}
+
 /* A worker that did not load, or went silent, never answers. Then everybody who waits is told, and the next press starts
    a new one. Without this a bad connection, or an update of the site while the page was open, left "Making the keys" up forever. */
 function drop(why: string) {
   worker?.terminate(); worker = null;
   const waiting = [...pending.values()]; pending.clear();
-  for (const p of waiting) p.reject(new Error(why));
+  for (const p of waiting) p.reject(new KeyMakerLost(why));
 }
 
 function ensure() {

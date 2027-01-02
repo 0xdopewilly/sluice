@@ -21,8 +21,8 @@ export type Held = { at: Address; symbol: string; decimals: number; held: bigint
 export type Money = { free: bigint; cap: bigint; cold: bigint; skim: number; coins: Held[] };
 const last = new Map<Address, Money>();   // a screen you come back to shows the last reading at once
 const names = new Map<Address, { symbol: string; decimals: number }>();
-async function coin(at: Address, vault: Address): Promise<Held> {
-  const [held, m] = await Promise.all([balanceOf(at, vault), names.get(at) ?? tokenMeta(at)]);
+async function coin(at: Address, vault: Address, block?: bigint): Promise<Held> {
+  const [held, m] = await Promise.all([balanceOf(at, vault, block), names.get(at) ?? tokenMeta(at)]);
   const { symbol, decimals } = { ...m, symbol: KNOWN_TOKENS.find((k) => k.address === at)?.symbol ?? m.symbol };
   if (symbol !== '???') names.set(at, { symbol, decimals });   // a name that could not be read is asked again
   return { at, held, symbol, decimals };
@@ -33,15 +33,11 @@ export function useMoney(vault: Address | null, beat: number): Money | null {
   useEffect(() => {
     setMoney((vault && last.get(vault)) ?? null);
     if (!vault) return;
-    let on = true;
-    const ask = (functionName: 'hotAvailable' | 'hotCap' | 'coldBalance' | 'skimBps') => pub.readContract({ address: vault, abi: vaultAbi, functionName }) as Promise<bigint>;
-    const read = async () => {
-      const [free, cap, cold, skim, coins] = await Promise.all([ask('hotAvailable'), ask('hotCap'), ask('coldBalance'), ask('skimBps'), Promise.all(coinsOf(vault).map((t) => coin(t, vault))).catch(() => [])]);
-      const now = { free, cap, cold, skim: Number(skim), coins: coins.filter((c) => c.held > 0n) };
-      last.set(vault, now); if (on) setMoney(now);
-    };
-    const stop = keepReading(read);   // while it fails, the last good reading stays
-    return () => { on = false; stop(); };
+    return keepReading(async (at) => {
+      const ask = (functionName: 'hotAvailable' | 'hotCap' | 'coldBalance' | 'skimBps') => pub.readContract({ address: vault, abi: vaultAbi, functionName, blockNumber: at }) as Promise<bigint>;
+      const [free, cap, cold, skim, coins] = await Promise.all([ask('hotAvailable'), ask('hotCap'), ask('coldBalance'), ask('skimBps'), Promise.all(coinsOf(vault).map((t) => coin(t, vault, at))).catch(() => [])]);
+      return { free, cap, cold, skim: Number(skim), coins: coins.filter((c) => c.held > 0n) };
+    }, (now) => { last.set(vault, now); setMoney(now); });   // while it fails, the last good reading stays
   }, [vault, beat]);
   return money;
 }

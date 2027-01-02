@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Scan } from '../fx/Scan';
 import { type Address, formatEther, formatUnits, parseEther } from 'viem';
 import { linkedCoin, pumpUrl, readCoin } from '../pump';
 import { ADDR, chainTime, policyAbi, pub, vaultAbi, KNOWN_TOKENS, MAX_MARKETS, ORDER_TTL, PQ_TTL, explorerTx, explorerAddr, registerActionHash, type Grant } from '../chain';
 import { roundTrip } from '../roundTrip';
-import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, madeByAnother, GAS, type Order, type Pool } from '../actions';
+import { signWarm, WrongKey, getSessionKey, signOrder, send, readPool, quote as quoteOf, leastOut, spotPrice, marketAround, canBand, tokenMeta, balanceOf, madeByAnother, justLanded, GAS, type Order, type Pool } from '../actions';
 import { sayErr, type ConsoleProps } from '../site';
 import type { StepId } from '../bounty';
 import { LimitSlider } from '../fx/LimitSlider';
@@ -29,6 +29,8 @@ type TokenInfo = { symbol: string; decimals: number; real?: string; pool: Pool }
 type Band = { min: bigint; max: bigint };
 type Hot = { free: bigint; cap: bigint; held: bigint };   // what the bot can use, the most the hot side keeps, and the coin it holds now
 const wei = (s: string) => { try { return parseEther(s || '0'); } catch { return null; } };
+/* The vault has no such function, so it is an older one. Any other failure is the network, and is asked again. */
+const GONE = (e: unknown) => /returned no data|reverted/i.test(String((e as Error)?.message));
 /* Every amount starts at the lowest that still works, so a first try cannot cost much. Larger is a choice. */
 const LOW = { fund: '0.002', daily: '0.01', perTx: '0.01', trade: '0.001' }, LOW_BIG = { fund: '0.5', daily: '1', perTx: '1', trade: '0.5' };
 
@@ -61,43 +63,46 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
   const [busy, setBusy] = useState('');
   const [beat, setBeat] = useState(0);
   // Between a confirmed transaction and the next reading, the page still shows the old amounts. No button pays in that gap.
-  const [stale, setStale] = useState(false), [did, setDid] = useState<StepId | null>(null);   // did: the guide's step that was just paid for
-  const landed = () => { setStale(true); setBeat((b) => b + 1); };
+  // The amounts are read here and the bot's state one level up, so both have to be new.
+  const [oldHot, setOldHot] = useState(false), [oldInfo, setOldInfo] = useState<SessionInfo | null | 'none'>('none'), shown = useRef(info);
+  useEffect(() => { shown.current = info; }, [info]);
+  const stale = oldHot || info === oldInfo;
+  const [did, setDid] = useState<StepId | null>(null);   // the guide's step that was just paid for
+  const landed = () => { setOldHot(true); setOldInfo(shown.current); setBeat((b) => b + 1); };
   const [picked, setPicked] = useState<StopId | null | 'none'>(null);   // a stop the person opened for themselves
   // A vault of another wallet can be a trap: whoever kept its card can empty it. Ask before any money goes in.
-  const [foreign, setForeign] = useState(false), [mineAnyway, setMineAnyway] = useState(false);
+  const [foreign, setForeign] = useState<boolean | null>(null), [mineAnyway, setMineAnyway] = useState(false);   // null: X Layer has not said yet
   useEffect(() => {
-    let on = true; setForeign(false); setMineAnyway(false);
-    if (account && vault) madeByAnother(account, vault).then((x) => on && setForeign(x), () => {});
-    return () => { on = false; };
+    setForeign(null); setMineAnyway(false);
+    if (account && vault) return keepReading((at) => madeByAnother(account, vault, at), setForeign, true);
   }, [account, vault]);
+  const trusted = foreign === false || mineAnyway;
   // The vault's own session policy says how big it may trade. Vaults made before the evening of Jan 1 2027 (UTC) also prepay a Fusebox fee through it.
   const [policy, setPolicy] = useState<{ at: Address; most: bigint }>({ at: ADDR.policy, most: parseEther('2') });
   useEffect(() => {
     if (!vault) return;
-    let on = true;
-    pub.readContract({ address: vault, abi: vaultAbi, functionName: 'fusePolicy' })
-      .then(async (at) => { const most = await pub.readContract({ address: at, abi: policyAbi, functionName: 'maxDailyCap' }); if (!on) return;
-        setPolicy({ at, most });
-        if (most > parseEther('2')) { setDailyOkb(LOW_BIG.daily); setPerTxOkb(LOW_BIG.perTx); setFundOkb(LOW_BIG.fund); setTradeOkb(LOW_BIG.trade); }
-      })
-      .catch(() => { /* an older vault: the vault still refuses anything over its limit */ });
-    return () => { on = false; };
+    return keepReading(async (block) => {
+      try {
+        const at = await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'fusePolicy', blockNumber: block });
+        return { at, most: await pub.readContract({ address: at, abi: policyAbi, functionName: 'maxDailyCap', blockNumber: block }) };
+      } catch (e) { if (GONE(e)) return null; throw e; }   // an older vault: the vault still refuses anything over its limit
+    }, (p) => {
+      if (!p) return;
+      setPolicy(p);
+      if (p.most > parseEther('2')) { setDailyOkb(LOW_BIG.daily); setPerTxOkb(LOW_BIG.perTx); setFundOkb(LOW_BIG.fund); setTradeOkb(LOW_BIG.trade); }
+    }, true);
   }, [vault]);
   const big = policy.most > parseEther('2');
   const covered = useSessionsCovered(policy.at, beat);
   const need = () => { island.failed(vault ? 'No wallet connected' : 'No vault yet', vault ? 'Connect a wallet to send this.' : 'Create a vault first.'); log(vault ? 'Connect a wallet first.' : 'Create a vault first.'); };
 
   useEffect(() => {
-    let on = true;
     if (!vault) { setHot(null); return; }
-    const read = () => Promise.all([
-      pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotAvailable' }) as Promise<bigint>,
-      pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotCap' }) as Promise<bigint>,
-      balanceOf(token, vault),
-    ]).then(([free, cap, held]) => { if (on) { setHot({ free, cap, held }); setStale(false); } });
-    const stop = keepReading(read), soon = setTimeout(() => read().catch(() => {}), 3000);   // a node can be a block behind, so ask once more soon
-    return () => { on = false; clearTimeout(soon); stop(); };
+    return keepReading((at) => Promise.all([
+      pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotAvailable', blockNumber: at }) as Promise<bigint>,
+      pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotCap', blockNumber: at }) as Promise<bigint>,
+      balanceOf(token, vault, at),
+    ]), ([free, cap, held]) => { setHot({ free, cap, held }); setOldHot(false); });
   }, [vault, token, beat]);
   async function readToken(t: Address): Promise<TokenInfo> {
     const [m, pool] = await Promise.all([tokenMeta(t), readPool(t)]);
@@ -121,10 +126,9 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
     return () => clearInterval(h);
   }, [running, token]);
   useEffect(() => {
-    let on = true; setBand(null);
-    if (vault) pub.readContract({ address: vault, abi: vaultAbi, functionName: 'bandOf', args: [session.address, token] })
-      .then(([min, max]) => on && setBand({ min, max }), (e) => on && /returned no data|reverted/i.test(String(e?.message)) && setBand('old'));
-    return () => { on = false; };
+    setBand(null);
+    if (vault) return keepReading<Band | 'old'>((at) => pub.readContract({ address: vault, abi: vaultAbi, functionName: 'bandOf', args: [session.address, token], blockNumber: at })
+      .then(([min, max]) => ({ min, max }), (e) => { if (GONE(e)) return 'old'; throw e; }), setBand, true);
   }, [vault, token, beat]);
   async function addToken() {
     const got = readCoin(paste);
@@ -145,9 +149,8 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
   }
   async function fund() {
     if (!wallet || !vault) return need();
-    const other = mineAnyway || !account ? false : foreign || await madeByAnother(account, vault).catch(() => null);
-    if (other === null) return island.failed('X Layer did not answer', 'We could not check who made this vault, so nothing was sent. Try again in a moment.');
-    if (other) { setForeign(true); return island.failed('Another wallet made this vault', 'If you made its card yourself, tick the box above the button.'); }
+    if (!trusted && foreign === null) return island.failed('X Layer did not answer', 'We could not check who made this vault, so nothing was sent. Try again in a moment.');
+    if (!trusted) return island.failed('Another wallet made this vault', 'If you made its card yourself, tick the box above the button.');
     setBusy('fund'); island.pending('Giving the bot OKB', `${fundOkb} OKB into the vault`);
     try { const h = await send(wallet, vault, vaultAbi, 'depositHotNative', [], parseEther(fundOkb || '0')); log(`The bot got ${fundOkb} OKB`, explorerTx(h)); island.mined('The bot has its OKB', h); setDid('funded'); landed(); setPicked(null); }
     catch (e: any) { log('Funding failed: ' + e.message); island.failed('Funding failed', reasonOf(e)); } finally { setBusy(''); }
@@ -223,13 +226,21 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
 
   // One press: open the everyday key, sign the limits, give the bot its OKB. Whatever is already done is left out.
   const warm = useWarm({ vault, open: warmUnlocked, setOpen: setWarmUnlocked, log }), [starting, setStarting] = useState(false);
-  const asks = low || asked, gated = asks && foreign && !mineAnyway;
-  async function start(sign: boolean, give: boolean) {
+  const asks = low || asked, gated = asks && !trusted;
+  /* A page that was reloaded while a payment was on its way still shows the amount from before it. Look once more before paying again. */
+  async function paidAlready(): Promise<boolean> {
+    if (!vault || !hot) return false;
+    const free = await (pub.readContract({ address: vault, abi: vaultAbi, functionName: 'hotAvailable', blockNumber: justLanded() }) as Promise<bigint>).catch(() => null);
+    if (free === null || free <= hot.free) return false;
+    log('The bot has its OKB already, so nothing more was sent.'); island.mined('The bot has its OKB already'); landed(); return true;
+  }
+  async function start(sign: boolean, give: boolean, more = false) {
     if (!wallet || !vault) return need();
     setStarting(true);
-    try { if (sign && !((await warm.unlock()) && (await register()))) return; if (give) await fund(); } finally { setStarting(false); }
+    try { if (sign && !((await warm.unlock()) && (await register()))) return; if (give && (more || !(await paidAlready()))) await fund(); } finally { setStarting(false); }
   }
   const canSign = warm.ready && limitsOk && priced && covered !== 0;
+  const canStart = !(starting || busy === 'register' || busy === 'fund') && !stale && !gated && (!setup || canSign) && (!asks || !!adding);   // the button and the Enter key obey the same rule
 
   const warnings = (list: Address[]) => <>
     {list.filter((t) => costs[t] >= 2).map((t) => <p key={`c${t}`} className="sw-note" role="status">{nameOf(t)} takes a tax. Buying it and selling it again costs about {costs[t].toFixed(1)}% right now.</p>)}
@@ -291,8 +302,8 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
         : setup && warm.away ? <KeyAway toKey={toKey} />
         : <div className="sw-go" data-guide={setup ? (priced ? 'register' : undefined) : paid ? undefined : 'fund'}>
             {asks && purse}
-            {setup && warm.field(() => { if (canSign && !gated && !doing) start(true, asks); })}
-            <button className="primary" onClick={() => start(setup, asks)} disabled={doing || stale || gated || (setup && !canSign) || (asks && !adding)}>{doing ? word : setup ? (priced ? 'Start the bot' : 'Reading the price') : `Give the bot ${fundOkb || '0'} OKB`}</button>
+            {setup && warm.field(() => { if (canStart) start(true, asks); })}
+            <button className="primary" onClick={() => start(setup, asks)} disabled={!canStart}>{doing ? word : setup ? (priced ? 'Start the bot' : 'Reading the price') : `Give the bot ${fundOkb || '0'} OKB`}</button>
             {asks && <p>{setup ? 'Your wallet asks twice: once for the limits, once for the OKB.' : 'It comes from your wallet.'} You can take the OKB back at any time.</p>}
           </div>}
     </div>
@@ -300,9 +311,9 @@ export function SessionSwap({ wallet, account, connect, vault, warmUnlocked, set
   // It runs already: more OKB, or other limits. Each has its own button, because each is its own transaction.
   const change = (
     <div className="sw-start">
-      <div className="sw-go">{purse}<button onClick={() => start(false, true)} disabled={!account || doing || stale || (foreign && !mineAnyway) || !adding}>{busy === 'fund' ? word : `Give the bot ${fundOkb || '0'} OKB more`}</button></div>
+      <div className="sw-go">{purse}<button onClick={() => start(false, true, true)} disabled={!account || doing || stale || !trusted || !adding}>{busy === 'fund' ? word : `Give the bot ${fundOkb || '0'} OKB more`}</button></div>
       <More label="Change the limits or the coin" open={!!offered}>{limits}{may}{wrong}
-        {warm.away ? <KeyAway toKey={toKey} /> : <div className="sw-go">{warm.field()}<button onClick={() => start(true, false)} disabled={!account || doing || !canSign}>{busy === 'register' ? 'Signing them' : 'Save the new limits'}</button></div>}
+        {warm.away ? <KeyAway toKey={toKey} /> : <div className="sw-go">{warm.field()}<button onClick={() => start(true, false)} disabled={!account || doing || stale || !canSign}>{busy === 'register' ? 'Signing them' : 'Save the new limits'}</button></div>}
       </More>
     </div>
   );

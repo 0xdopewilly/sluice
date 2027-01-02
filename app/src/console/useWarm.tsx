@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Address } from 'viem';
 import { pub, vaultAbi } from '../chain';
-import { keystore, loadWarmBlob } from '../keystore';
+import { KeyMakerLost, keystore, loadWarmBlob } from '../keystore';
+import { keepReading } from './keepReading';
 import { PasswordField } from '../fx/PasswordField';
 import { island } from './tx';
 import type { LogFn } from '../site';
@@ -12,9 +13,8 @@ export function useWarm({ vault, open, setOpen, log }: { vault: Address | null; 
   const [pw, setPw] = useState(''), [bad, setBad] = useState(false), [away, setAway] = useState(false);
   // A vault made in another browser has its key there, and no password opens it here. Say so before anyone tries.
   useEffect(() => {
-    let on = true; setAway(false);
-    if (vault && !open) pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash' }).then((h) => on && setAway(!loadWarmBlob(h)), () => {});
-    return () => { on = false; };
+    setAway(false);
+    if (vault && !open) return keepReading((at) => pub.readContract({ address: vault, abi: vaultAbi, functionName: 'mldsaPkHash', blockNumber: at }), (h) => setAway(!loadWarmBlob(h)), true);
   }, [vault, open]);
   /** True once the key is open. It says what is wrong by itself. */
   async function unlock(): Promise<boolean> {
@@ -28,7 +28,10 @@ export function useWarm({ vault, open, setOpen, log }: { vault: Address | null; 
       const got = await keystore.unlockWarm(blob, pw);
       if (got.mldsaPkHash.toLowerCase() !== hash.toLowerCase()) { await keystore.lock(); island.failed('Wrong key', 'The key in this browser belongs to a different vault.'); log('The key in this browser belongs to a different vault.'); return false; }
       setOpen(true); setBad(false); setPw(''); log('The key is open.'); return true;
-    } catch { setBad(true); log('Wrong password.'); return false; }
+    } catch (e) {
+      if (e instanceof KeyMakerLost) { island.failed('The key did not open', e.message); log(e.message); return false; }   // the password may be right
+      setBad(true); log('Wrong password.'); return false;
+    }
   }
   const field = (onEnter?: () => void) => open ? null : (
     <div className="warm">

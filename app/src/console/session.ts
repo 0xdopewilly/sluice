@@ -27,26 +27,21 @@ export function useSession(vault: Address | null, key: Address, refresh: number)
   useEffect(() => {
     setInfo(last.get(id) ?? null);
     if (!vault) return;
-    let on = true;
-    const read = async () => {
+    return keepReading(async (at) => {
       const [s, epoch, killed] = await Promise.all([
-        pub.readContract({ address: vault, abi: sessionAbi, functionName: 'sessions', args: [key] }),
-        pub.readContract({ address: vault, abi: sessionAbi, functionName: 'sessionEpoch' }),
-        pub.readContract({ address: vault, abi: sessionAbi, functionName: 'killed' }),
+        pub.readContract({ address: vault, abi: sessionAbi, functionName: 'sessions', args: [key], blockNumber: at }),
+        pub.readContract({ address: vault, abi: sessionAbi, functionName: 'sessionEpoch', blockNumber: at }),
+        pub.readContract({ address: vault, abi: sessionAbi, functionName: 'killed', blockNumber: at }),
       ]);
-      if (!on) return;
       const [owner, minted, expiry, perTx, daily, spent, dayStart] = s;
       const now = Math.floor(Date.now() / 1000);
       const none = /^0x0+$/.test(owner);
-      const next: SessionInfo = {
+      return {
         state: killed ? 'killed' : none ? 'none' : minted !== epoch || now > Number(expiry) ? 'ended' : 'live',
         expiry: Number(expiry), perTx, daily,
         spent: Number(dayStart) < Math.floor(now / DAY) * DAY ? 0n : spent,   // a new UTC day starts from zero
-      };
-      last.set(id, next); setInfo(next);
-    };
-    const stop = keepReading(read);   // while it fails, the last good reading stays
-    return () => { on = false; stop(); };
+      } as SessionInfo;
+    }, (next) => { last.set(id, next); setInfo(next); });   // while it fails, the last good reading stays
   }, [vault, key, refresh]);
   return info;
 }
